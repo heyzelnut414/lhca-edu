@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LHCA교육 — 구제역·럼피스킨병 살처분·백신 소요량 자동 계산기</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="spotlight"></div>
+
+  <nav class="floating-nav">
+    <a href="/" class="nav-brand">
+      <span>🐄 LHCA교육</span>
+      <span class="nav-badge">방역 BI · v1.0</span>
+    </a>
+    <div class="nav-actions">
+      <button id="btn-geo" class="btn btn-glass btn-sm" type="button">📍 내 위치 점검</button>
+      <button id="btn-open-ingest" class="btn btn-glass btn-sm" type="button">📥 데이터 수집/업로드</button>
+      <a href="/admin" class="btn btn-primary btn-sm">🛡️ 관리자</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="hero" id="hero">
+      <div class="hero-eyebrow">가축위생방역지원본부 전국 시군별 한우·육우 사육규모 기반</div>
+      <h1>구제역·럼피스킨병<br />살처분 · 백신 소요량 자동 계산기</h1>
+      <p>반경 40km 인접 시군 자동 탐지, Open-Meteo 실시간 기상·대기질(PM10/PM2.5) 기반 전파위험도 및 최적 접종일 추천까지 한 번에 분석합니다.</p>
+    </header>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid reveal">
+      <div class="glass-card kpi-card">
+        <div class="kpi-label">모니터링 시군</div>
+        <div class="kpi-value" id="kpi-regions">-</div>
+        <div class="kpi-sub">D1 실시간 적재 기준</div>
+      </div>
+      <div class="glass-card kpi-card">
+        <div class="kpi-label">총 사육 농가</div>
+        <div class="kpi-value" id="kpi-farms">-</div>
+        <div class="kpi-sub">한우 · 육우 합계</div>
+      </div>
+      <div class="glass-card kpi-card">
+        <div class="kpi-label">총 사육 두수</div>
+        <div class="kpi-value" id="kpi-heads">-</div>
+        <div class="kpi-sub" id="kpi-species-sub">한우 - / 육우 -</div>
+      </div>
+      <div class="glass-card kpi-card">
+        <div class="kpi-label">데이터 출처</div>
+        <div class="kpi-value" style="font-size:1.25rem; margin-top:4px;">MAFRA · D1</div>
+        <div class="kpi-sub">실시간 CSV / OpenAPI 연동</div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Calculator Controls + Map -->
+    <section class="workspace-grid reveal">
+      <div class="glass-card">
+        <div class="section-title">
+          <span>⚙️ 방역 시뮬레이션 설정</span>
+          <button id="btn-clear-selection" class="btn btn-glass btn-sm" type="button">초기화</button>
+        </div>
+
+        <div class="preset-bar">
+          <button class="preset-btn" data-preset="anseong">🔥 경기 안성 구제역</button>
+          <button class="preset-btn" data-preset="hongseong">🦟 충남 홍성 럼피스킨</button>
+          <button class="preset-btn" data-preset="gyeongbuk">🐄 경북 상주·안동 광역</button>
+          <button class="preset-btn" data-preset="jeonbuk">🌾 전북 정읍·김제 권역</button>
+        </div>
+
+        <div class="segmented" id="disease-toggle">
+          <button type="button" data-disease="FMD" class="active">구제역 (FMD)</button>
+          <button type="button" data-disease="LSD">럼피스킨병 (LSD)</button>
+        </div>
+
+        <div class="form-row">
+          <label for="outbreak-farms">발생 농가 수 (호)</label>
+          <input id="outbreak-farms" class="input" type="number" min="1" max="500" value="3" />
+        </div>
+
+        <div class="filter-pair">
+          <select id="filter-sido" class="select">
+            <option value="ALL">전체 시도</option>
+          </select>
+          <input id="filter-search" class="input" type="text" placeholder="시군 검색 (예: 안성)" />
+        </div>
+
+        <div class="chip-bar" id="selected-chips">
+          <span class="region-meta">시군을 클릭해 선택하세요 (복수 선택 가능)</span>
+        </div>
+
+        <div class="region-list" id="region-list"></div>
+
+        <button id="btn-calculate" class="btn btn-primary" style="width:100%; padding:12px;" type="button">
+          🚀 살처분 · 백신 · 기상위험도 계산하기
+        </button>
+      </div>
+
+      <div class="glass-card">
+        <div class="map-header">
+          <div class="section-title" style="margin-bottom:0;">🗺️ 전국 사육 밀집도 &amp; 40km 방역대 지도</div>
+          <div class="layer-toggle" id="map-layer-toggle">
+            <button type="button" data-mode="both" class="active">히트맵+마커</button>
+            <button type="button" data-mode="heat">히트맵</button>
+            <button type="button" data-mode="markers">마커</button>
+          </div>
+        </div>
+        <div id="map"></div>
+        <p class="region-meta" style="margin-top:8px;">
+          🔴 3km 관리지역 · 🟠 10km 보호지역 · 🔵 반경 40km 인접 시군 점선 연결 (Haversine)
+        </p>
+      </div>
+    </section>
+
+    <!-- Simulation Results Panel -->
+    <section class="glass-card results-panel reveal" id="results-panel" style="display:none;">
+      <div class="section-title">
+        <span id="result-title">📊 방역 산출 결과</span>
+        <span id="risk-badge" class="risk-pill risk-medium">위험도 평가중</span>
+      </div>
+
+      <div class="result-grid">
+        <div class="result-box">
+          <div class="label">예상 살처분 두수</div>
+          <div class="val" id="res-culled" style="color:var(--accent-red);">-</div>
+          <div class="sub" id="res-culled-sub">-</div>
+        </div>
+        <div class="result-box">
+          <div class="label">필요 백신 도즈 (15% 예비)</div>
+          <div class="val" id="res-doses" style="color:var(--accent-blue);">-</div>
+          <div class="sub" id="res-vials">-</div>
+        </div>
+        <div class="result-box">
+          <div class="label">투입 방역인력 · 소독약</div>
+          <div class="val" id="res-personnel">-</div>
+          <div class="sub" id="res-disinfectant">-</div>
+        </div>
+        <div class="result-box">
+          <div class="label">추정 방역·보상 예산</div>
+          <div class="val" id="res-budget">-</div>
+          <div class="sub" id="res-nearby-sub">-</div>
+        </div>
+      </div>
+
+      <div class="weather-risk-grid">
+        <div class="result-box">
+          <div class="label">🌤️ Open-Meteo 실시간 기상 · 대기질 (대표 거점)</div>
+          <div id="weather-current" style="margin-top:8px; font-size:0.9rem;">-</div>
+          <div id="best-day-banner" style="margin-top:10px; font-size:0.84rem; font-weight:700; color:var(--accent-blue);"></div>
+          <div class="forecast-strip" id="forecast-strip"></div>
+        </div>
+        <div class="result-box">
+          <div class="label">📍 반경 40km 자동 탐지 인접 시군</div>
+          <div id="nearby-list" style="margin-top:8px; max-height:190px; overflow-y:auto; font-size:0.84rem;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BI Charts -->
+    <section class="bi-grid reveal">
+      <div class="glass-card">
+        <div class="section-title">📊 시도별 한우·육우 사육 현황</div>
+        <div class="chart-wrap"><canvas id="chart-sido-stack"></canvas></div>
+      </div>
+      <div class="glass-card">
+        <div class="section-title">🥧 축종 비중 (한우 vs 육우)</div>
+        <div class="chart-wrap"><canvas id="chart-species-donut"></canvas></div>
+      </div>
+      <div class="glass-card">
+        <div class="section-title">🏆 밀집 사육 TOP 8 시군</div>
+        <div class="chart-wrap"><canvas id="chart-top8-bar"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Live News Feed -->
+    <section class="glass-card reveal" style="margin-bottom:24px;">
+      <div class="section-title">
+        <span>📰 구제역·럼피스킨병 실시간 방역 뉴스</span>
+        <span class="region-meta" id="news-source-tag">Google News RSS</span>
+      </div>
+      <div class="news-grid" id="news-grid">
+        <div class="region-meta">뉴스를 불러오는 중...</div>
+      </div>
+    </section>
+
+    <!-- Partner Footer -->
+    <footer class="partner-footer reveal">
+      <div class="partner-brand">
+        <svg width="42" height="42" viewBox="0 0 48 48" fill="none" aria-label="가축위생방역지원본부 심볼">
+          <circle cx="24" cy="24" r="22" fill="#0071e3" fill-opacity="0.1" stroke="#0071e3" stroke-width="2"/>
+          <path d="M24 10L35 15V24C35 30.8 30.2 36.6 24 38.5C17.8 36.6 13 30.8 13 24V15L24 10Z" fill="#0071e3"/>
+          <path d="M19 24.5L22.5 28L29.5 20.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div style="font-weight:700; font-size:0.95rem;">가축위생방역지원본부 (LHCA) 데이터 기반 방역 지원 모델</div>
+          <div class="region-meta">LHCA교육 · Cloudflare Workers + D1 + Open-Meteo + OpenStreetMap</div>
+        </div>
+      </div>
+      <div class="region-meta">© 2026 LHCA교육. 공공데이터포털 OpenAPI &amp; CSV 연동 지원</div>
+    </footer>
+  </main>
+
+  <!-- Data Ingest Modal -->
+  <div class="modal-backdrop" id="ingest-modal">
+    <div class="modal-card">
+      <div class="section-title">
+        <span>📥 공공데이터 수집 / CSV 업로드</span>
+        <button id="btn-close-ingest" class="btn btn-glass btn-sm" type="button">닫기</button>
+      </div>
+
+      <div class="modal-section">
+        <h3 style="font-size:0.95rem; margin-bottom:8px;">1. 공공데이터 CSV 파일 업로드 (UTF-8 / EUC-KR 자동 디코딩)</h3>
+        <input id="csv-file" class="input" type="file" accept=".csv" style="margin-bottom:10px;" />
+        <button id="btn-upload-csv" class="btn btn-primary btn-sm" type="button">CSV 적재</button>
+        <div id="csv-status" class="status-msg"></div>
+      </div>
+
+      <div class="modal-section">
+        <h3 style="font-size:0.95rem; margin-bottom:8px;">2. 농림축산식품부(data.mafra.go.kr) OpenAPI 실시간 수집</h3>
+        <div class="form-row">
+          <label for="mafra-key">API Key (미입력 시 서버 시크릿 사용)</label>
+          <input id="mafra-key" class="input" type="password" placeholder="발급받은 MAFRA API Key" />
+        </div>
+        <div class="form-row">
+          <label for="mafra-grid">Grid ID</label>
+          <input id="mafra-grid" class="input" type="text" placeholder="예: Grid_20240626000000000668_1" />
+        </div>
+        <div class="form-row">
+          <label for="mafra-mode">수집 모드</label>
+          <select id="mafra-mode" class="select">
+            <option value="both">통합 데이터 (한우+육우)</option>
+            <option value="hanwoo">한우 데이터</option>
+            <option value="beef">육우 데이터</option>
+          </select>
+        </div>
+        <button id="btn-fetch-mafra" class="btn btn-primary btn-sm" type="button">OpenAPI 수집 및 D1 적재</button>
+        <div id="mafra-status" class="status-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

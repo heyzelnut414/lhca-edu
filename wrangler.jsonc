@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aegisfarm-kr",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "livestock-db",
+      "database_id": "85fa062e-d4c5-4c07-9e44-4ff653989004"
+    }
+  ],
+  "vars": {
+    "DEFAULT_ADMIN_PASSWORD": "ax_123"
+  }
+}

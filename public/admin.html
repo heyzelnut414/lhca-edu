@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LHCA교육 — 관리자 콘솔</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .admin-table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); white-space: nowrap; }
+    th { position: sticky; top: 0; background: #f8f8fa; font-weight: 700; color: var(--text-secondary); }
+    .lock-wrap { min-height: 75vh; display: flex; align-items: center; justify-content: center; }
+    .lock-card { width: 100%; max-width: 400px; text-align: center; }
+    .admin-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .admin-tabs button.active { background: var(--accent-blue); color: #fff; }
+  </style>
+</head>
+<body>
+  <nav class="floating-nav">
+    <a href="/" class="nav-brand">
+      <span>🛡️ LHCA교육 Admin</span>
+      <span class="nav-badge">관리자 콘솔</span>
+    </a>
+    <div class="nav-actions">
+      <a href="/" class="btn btn-glass btn-sm">← 대시보드로</a>
+      <button id="btn-logout" class="btn btn-glass btn-sm" type="button" style="display:none;">로그아웃</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Lock Screen -->
+    <section id="lock-screen" class="lock-wrap">
+      <div class="glass-card lock-card">
+        <div style="font-size:2.4rem; margin-bottom:8px;">🔐</div>
+        <h1 style="font-size:1.45rem; margin-bottom:6px;">관리자 인증</h1>
+        <p class="region-meta" style="margin-bottom:18px;">HMAC-SHA256 토큰 기반 보안 콘솔</p>
+        <form id="login-form">
+          <input id="admin-password" class="input" type="password" placeholder="관리자 비밀번호 입력" required style="margin-bottom:12px;" />
+          <button class="btn btn-primary" style="width:100%; padding:11px;" type="submit">잠금 해제</button>
+        </form>
+        <div id="login-error" class="status-msg" style="color:var(--accent-red);"></div>
+      </div>
+    </section>
+
+    <!-- Admin Dashboard -->
+    <section id="admin-dashboard" style="display:none;">
+      <div class="glass-card" style="margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h2 style="font-size:1.25rem;">시스템 운영 및 데이터 파이프라인 제어</h2>
+          <p class="region-meta" id="admin-summary-line">데이터를 불러오는 중...</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btn-collect-weather" class="btn btn-primary btn-sm" type="button">🌤️ 주요 거점 기상 일괄 수집</button>
+          <button id="btn-reseed" class="btn btn-glass btn-sm" type="button">🔄 초기 42개 시군 복원</button>
+          <button id="btn-refresh" class="btn btn-glass btn-sm" type="button">새로고침</button>
+        </div>
+      </div>
+      <div id="admin-action-msg" class="status-msg" style="margin-bottom:14px;"></div>
+
+      <div class="admin-tabs">
+        <button class="btn btn-glass btn-sm active" data-tab="ingest">📥 수집 이력</button>
+        <button class="btn btn-glass btn-sm" data-tab="sim">🧮 시뮬레이션 이력</button>
+        <button class="btn btn-glass btn-sm" data-tab="weather">🌤️ 거점 기상 스냅샷</button>
+        <button class="btn btn-glass btn-sm" data-tab="db">🗄️ 전체 DB 뷰어 (cattle_stats)</button>
+      </div>
+
+      <div class="glass-card">
+        <div id="tab-ingest" class="admin-table-wrap"></div>
+        <div id="tab-sim" class="admin-table-wrap" style="display:none;"></div>
+        <div id="tab-weather" class="admin-table-wrap" style="display:none;"></div>
+        <div id="tab-db" class="admin-table-wrap" style="display:none;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/admin.js"></script>
+</body>
+</html>
