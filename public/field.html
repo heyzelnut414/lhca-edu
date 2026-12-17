@@ -177,6 +177,29 @@
       border: 1px solid var(--border);
       font-size: 0.84rem;
     }
+    .sop-box {
+      background: linear-gradient(135deg, rgba(0, 113, 227, 0.06), rgba(40, 167, 69, 0.05));
+      border: 1px solid rgba(0, 113, 227, 0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-size: 0.77rem;
+      line-height: 1.48;
+    }
+    .sop-box ul { margin: 5px 0 0 16px; }
+    .sop-box li { margin-bottom: 2px; }
+    .purpose-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: #1d1d1f;
+      color: #fff;
+      margin-bottom: 6px;
+    }
 
     .btn {
       display: inline-flex;
@@ -646,6 +669,11 @@
           </select>
         </div>
       </div>
+      <div class="form-field">
+        <label for="sched-sop">방문 목적 (SOP 기준 자동적용)</label>
+        <select id="sched-sop"></select>
+      </div>
+      <div id="sched-sop-preview" class="sop-box"></div>
       <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:8px;">
         <div class="form-field">
           <label for="sched-farm">농가명</label>
@@ -681,6 +709,58 @@
     // 기준 내 위치 (안성시청 인근)
     const MY_POS = { lat: 37.0079, lng: 127.2797, label: '내 위치 (출발)' };
 
+    // 방역실시요령 / SOP 기반 채혈 기준 (참고 시안)
+    const SOP_TEMPLATES = {
+      cow_fmd: {
+        species: '소',
+        title: '구제역(FMD) 백신항체(SP) 예찰',
+        defaultHeads: 16,
+        breakdown: '무작위 16두 이상 (취약구간 6~12개월령 송아지 포함)',
+        tube: 'SST 혈청관 (노랑/빨강)',
+        rules: ['법정 항체양성률 기준: 80% 이상 (미달 시 행정처분)', '개체별 귀표번호 라벨링 · 1두 1바늘 준수', '2~8℃ 냉장 보관 후 2일 이내 시험소 송부'],
+      },
+      cow_brucella: {
+        species: '소',
+        title: '브루셀라병 검사 (정기·거래전)',
+        defaultHeads: 12,
+        breakdown: '12개월령 이상 대상 개체 전두수 원칙 (젖소 추적 6개월↑)',
+        tube: 'SST 혈청관',
+        rules: ['샘플링이 아닌 대상 개체 개별 전수 채혈', '거래·출하 개체 귀표번호 대조 필수(오채혈 주의)', '2~8℃ 냉장 보관 및 시료채취내역서 첨부'],
+      },
+      pig_fmd_all: {
+        species: '돼지',
+        title: '구제역(FMD) 항체 예찰 (일관사육)',
+        defaultHeads: 19,
+        breakdown: '비육돈 16두 + 모돈·종돈 3두 (총 19두)',
+        tube: 'SST 혈청관',
+        rules: ['비육돈 100~140일령 이상 고르게 안배 / 모돈 초·경산돈 혼합', '법정 항체기준: 모돈 60%↑ · 비육돈 30%↑', '2~8℃ 냉장 보관 후 2일 이내 송부'],
+      },
+      pig_fmd_fin: {
+        species: '돼지',
+        title: '구제역(FMD) 항체 예찰 (비육전문)',
+        defaultHeads: 16,
+        breakdown: '비육돈 16두',
+        tube: 'SST 혈청관',
+        rules: ['출하 대기 구간(100~140일령↑) 고르게 선정', '법정 항체기준: 비육돈 30% 이상', '개체마다 주사바늘 교체 · 냉장 송부'],
+      },
+      pig_asf: {
+        species: '돼지',
+        title: 'ASF(아프리카돼지열병) 정기예찰',
+        defaultHeads: 10,
+        breakdown: '모돈 5두 + 비육돈 5두 (총 10두)',
+        tube: 'EDTA 전혈관 (보라색, 3~7ml)',
+        rules: ['폐사체·고열·아픈 돼지 최우선 채취', '소규모(10두 미만) 농가는 전두수 채취', '2~4℃ 냉장 보관 후 48시간 이내 송부'],
+      },
+      chicken_ai: {
+        species: '닭',
+        title: '고병원성 AI(조류인플루엔자) 예찰',
+        defaultHeads: 20,
+        breakdown: '20수 (인후두 스왑 20 + 총배설강 스왑 20 + 혈청 20)',
+        tube: '수송배지 스왑 + 혈청관 (5~10점 풀링 가능)',
+        rules: ['개방형 사육사 우선 선발 · 환경분변 20점 병행', '주령 편중 금지, 시료채취내역서(주령·사양형태) 첨부', '밀폐 포장 후 냉장 상태로 신속 송부'],
+      },
+    };
+
     // 디자인 시안용 샘플 농가 & 축산물이력제 개체 데이터
     const FARMS = [
       {
@@ -690,6 +770,7 @@
         phone: '010-2345-6789',
         farmNo: '104821',
         species: '한우',
+        sopKey: 'cow_brucella',
         risk: 'low',
         riskLabel: '청정 · 소규모',
         addr: '경기도 안성시 보개면 기좌리 112',
@@ -712,6 +793,7 @@
         phone: '010-3456-7890',
         farmNo: '109334',
         species: '한우',
+        sopKey: 'cow_fmd',
         risk: 'high',
         riskLabel: '대규모 · 주의(후순위)',
         addr: '경기도 안성시 대덕면 소현리 45',
@@ -735,6 +817,7 @@
         phone: '010-4567-8901',
         farmNo: '112058',
         species: '육우',
+        sopKey: 'cow_fmd',
         risk: 'low',
         riskLabel: '청정',
         addr: '경기도 안성시 금광면 내우리 78',
@@ -756,6 +839,7 @@
         phone: '010-5678-9012',
         farmNo: '115892',
         species: '한우',
+        sopKey: 'cow_brucella',
         risk: 'medium',
         riskLabel: '일반',
         addr: '경기도 안성시 서운면 신촌리 203',
@@ -777,6 +861,7 @@
         phone: '010-6789-0123',
         farmNo: '118440',
         species: '한우',
+        sopKey: 'cow_brucella',
         risk: 'medium',
         riskLabel: '일반',
         addr: '경기도 안성시 미양면 양지리 61',
@@ -799,11 +884,11 @@
     let alertConfig = { enabled: true, channel: 'kakao', tDayBefore: true, tDepart: true, t30: true, t10: true, tArrive: false };
     let selectedCalDate = '2026-12-23';
     const SCHEDULES = [
-      { id: 101, date: '2026-12-17', time: '09:00', farm: '안성권 한우·육우 5농가', owner: '김철수 외 4명', species: '한우', heads: 15, meAlert: ['당일 08:00'], ownerAlert: ['전날', '30분 전', '10분 전'] },
-      { id: 102, date: '2026-12-18', time: '10:30', farm: '황금빛 양계농장', owner: '윤미영', species: '닭', heads: 30, meAlert: ['전날 저녁', '당일 08:00'], ownerAlert: ['전날', '30분 전'] },
-      { id: 103, date: '2026-12-23', time: '10:00', farm: '대풍 양돈농장', owner: '강민혁', species: '돼지', heads: 20, meAlert: ['전날 저녁', '당일 08:00'], ownerAlert: ['전날', '30분 전'] },
-      { id: 104, date: '2026-12-23', time: '14:00', farm: '일죽 돼지영농조합', owner: '오세훈', species: '돼지', heads: 15, meAlert: ['당일 08:00'], ownerAlert: ['전날', '30분 전'] },
-      { id: 105, date: '2026-12-28', time: '09:30', farm: '죽산 청정한우', owner: '송지연', species: '한우', heads: 12, meAlert: ['전날 저녁'], ownerAlert: ['전날', '30분 전'] },
+      { id: 101, date: '2026-12-17', time: '09:00', farm: '안성권 한우·육우 5농가', owner: '김철수 외 4명', species: '한우', heads: 15, sopKey: 'cow_fmd', meAlert: ['당일 08:00'], ownerAlert: ['전날', '30분 전', '10분 전'] },
+      { id: 102, date: '2026-12-18', time: '10:30', farm: '황금빛 양계농장', owner: '윤미영', species: '닭', heads: 20, sopKey: 'chicken_ai', meAlert: ['전날 저녁', '당일 08:00'], ownerAlert: ['전날', '30분 전'] },
+      { id: 103, date: '2026-12-23', time: '10:00', farm: '대풍 양돈농장', owner: '강민혁', species: '돼지', heads: 19, sopKey: 'pig_fmd_all', meAlert: ['전날 저녁', '당일 08:00'], ownerAlert: ['전날', '30분 전'] },
+      { id: 104, date: '2026-12-23', time: '14:00', farm: '일죽 돼지영농조합', owner: '오세훈', species: '돼지', heads: 10, sopKey: 'pig_asf', meAlert: ['당일 08:00'], ownerAlert: ['전날', '30분 전'] },
+      { id: 105, date: '2026-12-28', time: '09:30', farm: '죽산 청정한우', owner: '송지연', species: '한우', heads: 12, sopKey: 'cow_brucella', meAlert: ['전날 저녁'], ownerAlert: ['전날', '30분 전'] },
     ];
     let map, layerGroup;
 
@@ -939,9 +1024,11 @@
           const pct = targets.length ? Math.round((checked / targets.length) * 100) : 0;
           const isDone = targets.length > 0 && checked === targets.length;
           const riskTagClass = f.risk === 'high' ? 'tag-red' : f.risk === 'low' ? 'tag-green' : 'tag-orange';
+          const sop = SOP_TEMPLATES[f.sopKey] || SOP_TEMPLATES.cow_fmd;
 
           return `
           <div class="farm-card ${f.id === selectedFarmId ? 'selected' : ''} ${isDone ? 'done' : ''}" data-farm-id="${f.id}">
+            <div class="purpose-pill">🎯 ${sop.title}</div>
             <div class="farm-head">
               <div style="display:flex; gap:10px; align-items:flex-start;">
                 <span class="order-badge ${isDone ? 'done' : f.risk === 'high' ? 'high' : ''}">${isDone ? '✓' : idx + 1}</span>
@@ -1003,6 +1090,7 @@
       const targets = f.cattle.filter((c) => c.target);
       const checked = targets.filter((c) => c.checked).length;
       const filtered = f.cattle.filter((c) => c.tag.replace(/-/g, '').includes(tagFilter.replace(/-/g, '')));
+      const sop = SOP_TEMPLATES[f.sopKey] || SOP_TEMPLATES.cow_fmd;
 
       const el = document.getElementById('panel-mtrace');
       el.innerHTML = `
@@ -1019,6 +1107,13 @@
             <div class="info-item"><span>채혈 진행</span><strong style="color:var(--blue);">${checked} / ${targets.length}두</strong></div>
           </div>
           <div class="memo-box">📝 현장 메모: ${f.memo}</div>
+        </div>
+
+        <div class="sop-box">
+          <div style="font-weight:800; color:var(--blue); margin-bottom:4px;">📋 방문 목적 &amp; SOP 기준 — ${sop.title}</div>
+          <div><b>채혈 구성:</b> ${sop.breakdown}</div>
+          <div><b>사용 용기:</b> ${sop.tube}</div>
+          <ul>${sop.rules.map((r) => `<li>${r}</li>`).join('')}</ul>
         </div>
 
         <div class="alert-box">
@@ -1176,13 +1271,24 @@
                 .map((it) => {
                   const spCls = it.species === '돼지' ? 'pig' : it.species === '닭' ? 'chicken' : '';
                   const tagCls = it.species === '돼지' ? 'tag-red' : it.species === '닭' ? 'tag-orange' : 'tag-blue';
+                  const sop = SOP_TEMPLATES[it.sopKey];
                   return `
                   <div class="sched-card ${spCls}">
+                    ${sop ? `<div class="purpose-pill">🎯 ${sop.title}</div>` : ''}
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                       <strong>${it.time} · ${it.farm}</strong>
                       <span class="tag ${tagCls}">${it.species} ${it.heads}두</span>
                     </div>
                     <div style="font-size:0.74rem; color:var(--muted); margin-bottom:6px;">축주: ${it.owner}</div>
+                    ${
+                      sop
+                        ? `<div class="sop-box" style="margin:6px 0;">
+                            <div><b>📌 SOP 채혈 기준:</b> ${sop.breakdown}</div>
+                            <div><b>🧪 용기:</b> ${sop.tube}</div>
+                            <ul>${sop.rules.slice(0, 2).map((r) => `<li>${r}</li>`).join('')}</ul>
+                          </div>`
+                        : ''
+                    }
                     <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
                       <span class="tag tag-green">🙋 내 알림: ${it.meAlert.join(', ') || '없음'}</span>
                       <span class="tag">🔔 축주: ${it.ownerAlert.join(', ') || '없음'}</span>
@@ -1204,6 +1310,7 @@
       });
       document.getElementById('btn-open-sched').onclick = () => {
         document.getElementById('sched-date').value = selectedCalDate;
+        populateSopOptions();
         document.getElementById('sched-modal').classList.add('open');
       };
       el.querySelectorAll('.btn-sched-ping').forEach((b) => {
@@ -1287,6 +1394,26 @@
 
       // 새 채혈 일정 등록 모달
       const schedModal = document.getElementById('sched-modal');
+      window.populateSopOptions = () => {
+        const sp = document.getElementById('sched-species').value;
+        const group = sp === '한우' || sp === '육우' ? '소' : sp;
+        const sel = document.getElementById('sched-sop');
+        const entries = Object.entries(SOP_TEMPLATES).filter(([, v]) => v.species === group);
+        sel.innerHTML = entries.map(([k, v]) => `<option value="${k}">${v.title}</option>`).join('');
+        updateSopPreview();
+      };
+      const updateSopPreview = () => {
+        const key = document.getElementById('sched-sop').value;
+        const sop = SOP_TEMPLATES[key];
+        if (!sop) return;
+        document.getElementById('sched-heads').value = sop.defaultHeads;
+        document.getElementById('sched-sop-preview').innerHTML = `
+          <div><b>📋 SOP 자동 기준:</b> ${sop.breakdown}</div>
+          <div><b>🧪 용기:</b> ${sop.tube}</div>
+        `;
+      };
+      document.getElementById('sched-species').onchange = window.populateSopOptions;
+      document.getElementById('sched-sop').onchange = updateSopPreview;
       document.getElementById('btn-close-sched').onclick = () => schedModal.classList.remove('open');
       schedModal.onclick = (e) => { if (e.target === schedModal) schedModal.classList.remove('open'); };
       document.getElementById('btn-add-sched').onclick = () => {
@@ -1295,6 +1422,7 @@
         const date = document.getElementById('sched-date').value;
         const time = document.getElementById('sched-time').value;
         const species = document.getElementById('sched-species').value;
+        const sopKey = document.getElementById('sched-sop').value;
         const heads = Number(document.getElementById('sched-heads').value) || 1;
         const owner = document.getElementById('sched-owner').value.trim() || '축주';
         const meAlert = [
@@ -1306,7 +1434,7 @@
           document.getElementById('sched-ow-30').checked ? '30분 전' : '',
           document.getElementById('sched-ow-10').checked ? '10분 전' : '',
         ].filter(Boolean);
-        SCHEDULES.push({ id: Date.now(), date, time, farm, owner, species, heads, meAlert, ownerAlert });
+        SCHEDULES.push({ id: Date.now(), date, time, farm, owner, species, heads, sopKey, meAlert, ownerAlert });
         selectedCalDate = date;
         schedModal.classList.remove('open');
         document.getElementById('sched-farm').value = '';
