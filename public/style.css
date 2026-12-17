@@ -70,6 +70,12 @@ body {
   gap: 16px;
 }
 
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .nav-brand {
   display: flex;
   align-items: center;
@@ -79,6 +85,14 @@ body {
   font-weight: 700;
   font-size: 1.05rem;
   letter-spacing: -0.02em;
+}
+
+.nav-logo-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0, 113, 227, 0.2);
 }
 
 .nav-badge {

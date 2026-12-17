@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LHCA교육 — 관리자 콘솔</title>
+  <link rel="icon" type="image/jpeg" href="/lhca-logo.jpg" />
   <link rel="stylesheet" href="/style.css" />
   <style>
     .admin-table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
@@ -18,10 +19,14 @@
 </head>
 <body>
   <nav class="floating-nav">
-    <a href="/" class="nav-brand">
-      <span>🛡️ LHCA교육 Admin</span>
-      <span class="nav-badge">관리자 콘솔</span>
-    </a>
+    <div class="nav-left">
+      <a href="/" class="nav-brand">
+        <img src="/lhca-logo.jpg" alt="LHCA 로고" class="nav-logo-img" />
+        <span>LHCA교육 Admin</span>
+        <span class="nav-badge">관리자 콘솔</span>
+      </a>
+      <a href="/" class="btn btn-glass btn-sm">🏠 홈</a>
+    </div>
     <div class="nav-actions">
       <a href="/" class="btn btn-glass btn-sm">← 대시보드로</a>
       <button id="btn-logout" class="btn btn-glass btn-sm" type="button" style="display:none;">로그아웃</button>

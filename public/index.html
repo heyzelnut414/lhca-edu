@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LHCA교육 — 구제역·럼피스킨병 살처분·백신 소요량 자동 계산기</title>
+  <link rel="icon" type="image/jpeg" href="/lhca-logo.jpg" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="/style.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -14,10 +15,14 @@
   <div id="spotlight"></div>
 
   <nav class="floating-nav">
-    <a href="/" class="nav-brand">
-      <span>🐄 LHCA교육</span>
-      <span class="nav-badge">방역 BI · v1.0</span>
-    </a>
+    <div class="nav-left">
+      <a href="/" class="nav-brand">
+        <img src="/lhca-logo.jpg" alt="LHCA 로고" class="nav-logo-img" />
+        <span>LHCA교육</span>
+        <span class="nav-badge">방역 BI · v1.0</span>
+      </a>
+      <a href="/" class="btn btn-glass btn-sm">🏠 홈</a>
+    </div>
     <div class="nav-actions">
       <button id="btn-geo" class="btn btn-glass btn-sm" type="button">📍 내 위치 점검</button>
       <button id="btn-open-ingest" class="btn btn-glass btn-sm" type="button">📥 데이터 수집/업로드</button>
