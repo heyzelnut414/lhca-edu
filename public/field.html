@@ -115,6 +115,69 @@
       margin: 8px 0;
     }
 
+    /* Calendar UI */
+    .cal-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-dow { font-size: 0.68rem; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+    .cal-day {
+      padding: 6px 2px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 3px;
+      border: 1.5px solid transparent;
+    }
+    .cal-day:hover { background: var(--bg); }
+    .cal-day.today { background: var(--blue-soft); color: var(--blue); font-weight: 800; }
+    .cal-day.selected { border-color: var(--blue); background: #fff; }
+    .cal-day.empty { cursor: default; pointer-events: none; }
+    .cal-dots { display: flex; gap: 2px; justify-content: center; }
+    .cal-dot { width: 5px; height: 5px; border-radius: 50%; }
+    .dot-cow { background: var(--blue); }
+    .dot-pig { background: #e83e8c; }
+    .dot-chicken { background: var(--orange); }
+    .reminder-banner {
+      background: linear-gradient(135deg, rgba(232, 62, 140, 0.1), rgba(0, 113, 227, 0.08));
+      border: 1px solid rgba(232, 62, 140, 0.22);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      margin-bottom: 12px;
+    }
+    .sched-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--blue);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+    .sched-card.pig { border-left-color: #e83e8c; }
+    .sched-card.chicken { border-left-color: var(--orange); }
+    .form-field { margin-top: 9px; }
+    .form-field label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .form-field input, .form-field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -212,15 +275,15 @@
     }
     .panel-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       background: #fff;
       border-bottom: 1px solid var(--border);
     }
     .panel-tabs button {
       border: none;
       background: transparent;
-      padding: 12px 10px;
-      font-size: 0.85rem;
+      padding: 12px 6px;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--muted);
       border-bottom: 2.5px solid transparent;
@@ -453,6 +516,7 @@
       <span class="gps-pill" id="gps-status-pill"><span class="gps-dot"></span>차량 GPS 연동 · 알림 ON</span>
     </div>
     <div class="top-actions">
+      <button id="btn-open-cal" class="btn btn-soft" type="button">📅 캘린더</button>
       <button id="btn-open-alert" class="btn btn-soft" type="button">🔔 도착 알림 설정</button>
       <button id="btn-open-ezi" class="btn btn-primary" type="button">📄 농업e지 불러오기</button>
       <a href="/" class="btn btn-soft">🏠 교육 홈</a>
@@ -480,10 +544,12 @@
 
     <aside class="side-pane">
       <div class="panel-tabs">
-        <button id="tab-btn-route" class="active" type="button">🗺️ 오늘의 동선 (5)</button>
-        <button id="tab-btn-mtrace" type="button">🐄 축산물이력제 상세</button>
+        <button id="tab-btn-route" class="active" type="button">🗺️ 오늘 동선 (5)</button>
+        <button id="tab-btn-cal" type="button">📅 캘린더</button>
+        <button id="tab-btn-mtrace" type="button">🐄 이력제 상세</button>
       </div>
       <div class="panel-body" id="panel-route"></div>
+      <div class="panel-body" id="panel-cal" style="display:none;"></div>
       <div class="panel-body" id="panel-mtrace" style="display:none;"></div>
     </aside>
   </main>
@@ -534,8 +600,9 @@
         <button type="button" class="channel-btn" data-ch="ai_call">🤖 AI 비서 전화</button>
       </div>
 
-      <div style="margin-top:10px; font-size:0.8rem; font-weight:700;">자동 발송 시점 (GPS ETA 기준)</div>
+      <div style="margin-top:10px; font-size:0.8rem; font-weight:700;">자동 발송 시점 (일정 · GPS ETA 기준)</div>
       <div class="trigger-row">
+        <label><input type="checkbox" id="trig-daybefore" checked /> 전날 (18:00)</label>
         <label><input type="checkbox" id="trig-depart" checked /> 출발 시</label>
         <label><input type="checkbox" id="trig-30" checked /> 30분 전</label>
         <label><input type="checkbox" id="trig-10" checked /> 10분 전</label>
@@ -550,6 +617,61 @@
         <button id="btn-test-alert" class="btn btn-soft" style="flex:1;" type="button">🧪 테스트 발송</button>
         <button id="btn-save-alert" class="btn btn-primary" style="flex:1;" type="button">저장하기</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 새 채혈 일정 등록 모달 -->
+  <div class="modal-bg" id="sched-modal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="font-size:1.05rem;">📅 새 채혈 일정 등록</h3>
+        <button id="btn-close-sched" class="btn btn-soft btn-xs" type="button">닫기</button>
+      </div>
+      <div class="form-field">
+        <label for="sched-date">방문 날짜</label>
+        <input type="date" id="sched-date" value="2026-12-23" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-field">
+          <label for="sched-time">방문 시각</label>
+          <input type="time" id="sched-time" value="10:00" />
+        </div>
+        <div class="form-field">
+          <label for="sched-species">축종</label>
+          <select id="sched-species">
+            <option value="한우">한우</option>
+            <option value="육우">육우</option>
+            <option value="돼지" selected>돼지</option>
+            <option value="닭">닭</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:8px;">
+        <div class="form-field">
+          <label for="sched-farm">농가명</label>
+          <input type="text" id="sched-farm" placeholder="예: 대풍 양돈농장" />
+        </div>
+        <div class="form-field">
+          <label for="sched-heads">채혈 두수</label>
+          <input type="number" id="sched-heads" value="20" min="1" />
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="sched-owner">축주 성함 (알림 수신)</label>
+        <input type="text" id="sched-owner" placeholder="예: 홍길동" />
+      </div>
+      <div style="margin-top:10px; font-size:0.78rem; font-weight:700;">방역사(나) 리마인더</div>
+      <div class="trigger-row">
+        <label><input type="checkbox" id="sched-me-prev" checked /> 전날 저녁</label>
+        <label><input type="checkbox" id="sched-me-morn" checked /> 당일 오전 8시</label>
+      </div>
+      <div style="margin-top:6px; font-size:0.78rem; font-weight:700;">축주 자동 알림</div>
+      <div class="trigger-row">
+        <label><input type="checkbox" id="sched-ow-prev" checked /> 전날 (18:00)</label>
+        <label><input type="checkbox" id="sched-ow-30" checked /> 30분 전</label>
+        <label><input type="checkbox" id="sched-ow-10" /> 10분 전</label>
+      </div>
+      <button id="btn-add-sched" class="btn btn-primary" style="width:100%; padding:11px; margin-top:10px;" type="button">일정 및 알림 예약하기</button>
     </div>
   </div>
 
@@ -674,7 +796,15 @@
     let selectedFarmId = 1;
     let collectSite = 'tail'; // tail | neck
     let tagFilter = '';
-    let alertConfig = { enabled: true, channel: 'kakao', tDepart: true, t30: true, t10: true, tArrive: false };
+    let alertConfig = { enabled: true, channel: 'kakao', tDayBefore: true, tDepart: true, t30: true, t10: true, tArrive: false };
+    let selectedCalDate = '2026-12-23';
+    const SCHEDULES = [
+      { id: 101, date: '2026-12-17', time: '09:00', farm: '안성권 한우·육우 5농가', owner: '김철수 외 4명', species: '한우', heads: 15, meAlert: ['당일 08:00'], ownerAlert: ['전날', '30분 전', '10분 전'] },
+      { id: 102, date: '2026-12-18', time: '10:30', farm: '황금빛 양계농장', owner: '윤미영', species: '닭', heads: 30, meAlert: ['전날 저녁', '당일 08:00'], ownerAlert: ['전날', '30분 전'] },
+      { id: 103, date: '2026-12-23', time: '10:00', farm: '대풍 양돈농장', owner: '강민혁', species: '돼지', heads: 20, meAlert: ['전날 저녁', '당일 08:00'], ownerAlert: ['전날', '30분 전'] },
+      { id: 104, date: '2026-12-23', time: '14:00', farm: '일죽 돼지영농조합', owner: '오세훈', species: '돼지', heads: 15, meAlert: ['당일 08:00'], ownerAlert: ['전날', '30분 전'] },
+      { id: 105, date: '2026-12-28', time: '09:30', farm: '죽산 청정한우', owner: '송지연', species: '한우', heads: 12, meAlert: ['전날 저녁'], ownerAlert: ['전날', '30분 전'] },
+    ];
     let map, layerGroup;
 
     function distKm(a, b) {
@@ -751,6 +881,7 @@
 
       renderMap(ordered);
       renderRouteList(ordered);
+      renderCalendar();
       renderMtraceDetail();
     }
 
@@ -973,11 +1104,111 @@
     }
 
     function switchTab(tab) {
-      const isRoute = tab === 'route';
-      document.getElementById('tab-btn-route').classList.toggle('active', isRoute);
-      document.getElementById('tab-btn-mtrace').classList.toggle('active', !isRoute);
-      document.getElementById('panel-route').style.display = isRoute ? 'block' : 'none';
-      document.getElementById('panel-mtrace').style.display = isRoute ? 'none' : 'block';
+      document.getElementById('tab-btn-route').classList.toggle('active', tab === 'route');
+      document.getElementById('tab-btn-cal').classList.toggle('active', tab === 'cal');
+      document.getElementById('tab-btn-mtrace').classList.toggle('active', tab === 'mtrace');
+      document.getElementById('panel-route').style.display = tab === 'route' ? 'block' : 'none';
+      document.getElementById('panel-cal').style.display = tab === 'cal' ? 'block' : 'none';
+      document.getElementById('panel-mtrace').style.display = tab === 'mtrace' ? 'block' : 'none';
+    }
+
+    function renderCalendar() {
+      const el = document.getElementById('panel-cal');
+      const year = 2026;
+      const month = 11; // 12월 (0-indexed)
+      const firstDow = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayStr = '2026-12-17';
+
+      const upcomingPig = SCHEDULES.find((s) => s.date >= todayStr && s.species === '돼지');
+      const dayItems = SCHEDULES.filter((s) => s.date === selectedCalDate);
+      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const selDow = dowNames[new Date(selectedCalDate + 'T00:00:00').getDay()];
+
+      let cells = '';
+      for (let i = 0; i < firstDow; i++) cells += '<div class="cal-day empty"></div>';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `2026-12-${String(d).padStart(2, '0')}`;
+        const items = SCHEDULES.filter((s) => s.date === ds);
+        const dots = items
+          .slice(0, 3)
+          .map((it) => `<span class="cal-dot ${it.species === '돼지' ? 'dot-pig' : it.species === '닭' ? 'dot-chicken' : 'dot-cow'}"></span>`)
+          .join('');
+        const cls = ['cal-day', ds === todayStr ? 'today' : '', ds === selectedCalDate ? 'selected' : ''].join(' ');
+        cells += `<div class="${cls}" data-date="${ds}"><span>${d}</span><div class="cal-dots">${dots}</div></div>`;
+      }
+
+      el.innerHTML = `
+        ${
+          upcomingPig
+            ? `<div class="reminder-banner">
+                <strong>⏰ 다가오는 내 일정 알림</strong><br/>
+                <b>${upcomingPig.date.slice(5)} (${dowNames[new Date(upcomingPig.date + 'T00:00:00').getDay()]}) ${upcomingPig.time}</b> · <b>${upcomingPig.farm}</b> (돼지 ${upcomingPig.heads}두) 방문 예정<br/>
+                <span style="color:var(--muted); font-size:0.72rem;">축주 알림 예약: ${upcomingPig.ownerAlert.join(', ')}</span>
+              </div>`
+            : ''
+        }
+
+        <div class="cal-box">
+          <div class="cal-header">
+            <strong style="font-size:0.95rem;">2026년 12월 채혈 일정</strong>
+            <button id="btn-open-sched" class="btn btn-primary btn-xs" type="button">+ 일정 추가</button>
+          </div>
+          <div class="cal-grid">
+            ${dowNames.map((n) => `<div class="cal-dow">${n}</div>`).join('')}
+            ${cells}
+          </div>
+          <div style="display:flex; gap:10px; justify-content:center; margin-top:10px; font-size:0.7rem; color:var(--muted);">
+            <span><i class="cal-dot dot-cow" style="display:inline-block;"></i> 소(한우·육우)</span>
+            <span><i class="cal-dot dot-pig" style="display:inline-block;"></i> 돼지</span>
+            <span><i class="cal-dot dot-chicken" style="display:inline-block;"></i> 닭</span>
+          </div>
+        </div>
+
+        <div style="font-size:0.8rem; font-weight:700; margin-bottom:8px;">
+          📌 ${selectedCalDate} (${selDow}) 예정 (${dayItems.length}건)
+        </div>
+
+        ${
+          dayItems.length === 0
+            ? '<div style="padding:18px; text-align:center; font-size:0.8rem; color:var(--muted); background:#fff; border-radius:14px; border:1px solid var(--border);">등록된 채혈 일정이 없습니다.</div>'
+            : dayItems
+                .map((it) => {
+                  const spCls = it.species === '돼지' ? 'pig' : it.species === '닭' ? 'chicken' : '';
+                  const tagCls = it.species === '돼지' ? 'tag-red' : it.species === '닭' ? 'tag-orange' : 'tag-blue';
+                  return `
+                  <div class="sched-card ${spCls}">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                      <strong>${it.time} · ${it.farm}</strong>
+                      <span class="tag ${tagCls}">${it.species} ${it.heads}두</span>
+                    </div>
+                    <div style="font-size:0.74rem; color:var(--muted); margin-bottom:6px;">축주: ${it.owner}</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
+                      <span class="tag tag-green">🙋 내 알림: ${it.meAlert.join(', ') || '없음'}</span>
+                      <span class="tag">🔔 축주: ${it.ownerAlert.join(', ') || '없음'}</span>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                      <button class="btn btn-soft btn-xs btn-sched-ping" data-farm="${it.farm}" data-owner="${it.owner}" type="button">🔔 전날·30분전 미리알림 테스트</button>
+                    </div>
+                  </div>`;
+                })
+                .join('')
+        }
+      `;
+
+      el.querySelectorAll('.cal-day[data-date]').forEach((cell) => {
+        cell.onclick = () => {
+          selectedCalDate = cell.dataset.date;
+          renderCalendar();
+        };
+      });
+      document.getElementById('btn-open-sched').onclick = () => {
+        document.getElementById('sched-date').value = selectedCalDate;
+        document.getElementById('sched-modal').classList.add('open');
+      };
+      el.querySelectorAll('.btn-sched-ping').forEach((b) => {
+        b.onclick = () => showToast(`🔔 [${b.dataset.farm}] ${b.dataset.owner} 축주 및 내 알림 예약 테스트 완료!`);
+      });
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -995,7 +1226,9 @@
       });
 
       document.getElementById('tab-btn-route').onclick = () => switchTab('route');
+      document.getElementById('tab-btn-cal').onclick = () => switchTab('cal');
       document.getElementById('tab-btn-mtrace').onclick = () => switchTab('mtrace');
+      document.getElementById('btn-open-cal').onclick = () => switchTab('cal');
 
       const modal = document.getElementById('ezi-modal');
       document.getElementById('btn-open-ezi').onclick = () => modal.classList.add('open');
@@ -1012,6 +1245,7 @@
       const updateModalPreview = () => {
         const p = document.getElementById('modal-script-preview');
         const times = [
+          document.getElementById('trig-daybefore').checked ? '전날(18:00)' : '',
           document.getElementById('trig-depart').checked ? '출발 시' : '',
           document.getElementById('trig-30').checked ? '30분 전' : '',
           document.getElementById('trig-10').checked ? '10분 전' : '',
@@ -1031,7 +1265,7 @@
           updateModalPreview();
         };
       });
-      ['trig-depart', 'trig-30', 'trig-10', 'trig-arrive'].forEach((id) => {
+      ['trig-daybefore', 'trig-depart', 'trig-30', 'trig-10', 'trig-arrive'].forEach((id) => {
         document.getElementById(id).onchange = updateModalPreview;
       });
       document.getElementById('btn-test-alert').onclick = () => {
@@ -1049,6 +1283,35 @@
         alertModal.classList.remove('open');
         showToast('✅ GPS 도착 알림 설정이 저장되었습니다 (시안)');
         renderMtraceDetail();
+      };
+
+      // 새 채혈 일정 등록 모달
+      const schedModal = document.getElementById('sched-modal');
+      document.getElementById('btn-close-sched').onclick = () => schedModal.classList.remove('open');
+      schedModal.onclick = (e) => { if (e.target === schedModal) schedModal.classList.remove('open'); };
+      document.getElementById('btn-add-sched').onclick = () => {
+        const farm = document.getElementById('sched-farm').value.trim();
+        if (!farm) { showToast('농가명을 입력해주세요.'); return; }
+        const date = document.getElementById('sched-date').value;
+        const time = document.getElementById('sched-time').value;
+        const species = document.getElementById('sched-species').value;
+        const heads = Number(document.getElementById('sched-heads').value) || 1;
+        const owner = document.getElementById('sched-owner').value.trim() || '축주';
+        const meAlert = [
+          document.getElementById('sched-me-prev').checked ? '전날 저녁' : '',
+          document.getElementById('sched-me-morn').checked ? '당일 08:00' : '',
+        ].filter(Boolean);
+        const ownerAlert = [
+          document.getElementById('sched-ow-prev').checked ? '전날' : '',
+          document.getElementById('sched-ow-30').checked ? '30분 전' : '',
+          document.getElementById('sched-ow-10').checked ? '10분 전' : '',
+        ].filter(Boolean);
+        SCHEDULES.push({ id: Date.now(), date, time, farm, owner, species, heads, meAlert, ownerAlert });
+        selectedCalDate = date;
+        schedModal.classList.remove('open');
+        document.getElementById('sched-farm').value = '';
+        renderCalendar();
+        showToast(`📅 ${date} [${farm}] 일정 및 알림 예약 완료!`);
       };
     });
   </script>
