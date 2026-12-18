@@ -173,15 +173,23 @@
     }
     .k-popup {
       position: relative;
-      background: var(--canvas);
-      border-radius: 18px;
-      padding: 15px 16px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 20px;
+      padding: 16px;
       min-width: 248px;
       max-width: 280px;
-      box-shadow: var(--shadow-rail);
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.05);
       font-family: inherit;
       white-space: normal;
       cursor: default;
+      animation: kPopIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes kPopIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .k-popup::after {
       content: "";
@@ -1248,13 +1256,13 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(15, 23, 42, 0.28);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(15, 23, 42, 0.18);
+      backdrop-filter: blur(18px) saturate(1.25);
+      -webkit-backdrop-filter: blur(18px) saturate(1.25);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.28s ease, visibility 0.28s ease;
+      transition: opacity 0.36s ease, visibility 0.36s ease;
     }
     .briefing-screen.open {
       opacity: 1;
@@ -1263,24 +1271,41 @@
     }
     .briefing-card {
       width: 100%;
-      max-width: 440px;
-      background: #fff;
-      border-radius: 26px;
-      padding: 26px;
-      box-shadow: 0 28px 70px rgba(0, 12, 30, 0.22);
-      transform: translateY(12px) scale(0.98);
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 392px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 28px;
+      padding: 28px 26px 24px;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.14), 0 4px 16px rgba(15, 23, 42, 0.04);
+      transform: translateY(18px) scale(0.96);
+      opacity: 0;
+      transition: transform 0.44s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.34s ease;
       word-break: keep-all;
     }
     .briefing-screen.open .briefing-card {
       transform: translateY(0) scale(1);
+      opacity: 1;
     }
+    .briefing-card > * {
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.34s ease, transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .briefing-screen.open .briefing-card > * { opacity: 1; transform: translateY(0); }
+    .briefing-screen.open .briefing-card > :nth-child(1) { transition-delay: 0.05s; }
+    .briefing-screen.open .briefing-card > :nth-child(2) { transition-delay: 0.10s; }
+    .briefing-screen.open .briefing-card > :nth-child(3) { transition-delay: 0.13s; }
+    .briefing-screen.open .briefing-card > :nth-child(4) { transition-delay: 0.17s; }
+    .briefing-screen.open .briefing-card > :nth-child(5) { transition-delay: 0.21s; }
+    .briefing-screen.open .briefing-card > :nth-child(6) { transition-delay: 0.25s; }
     .brief-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
     .brief-agent {
       display: inline-flex;
@@ -1288,99 +1313,116 @@
       gap: 10px;
     }
     .brief-orb {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
-      background: var(--weak-bg);
-      color: var(--primary);
+      background: linear-gradient(135deg, #3182f6 0%, #5b9dff 100%);
+      color: #fff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       position: relative;
       flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(49, 130, 246, 0.26);
     }
     .brief-orb::after {
       content: '';
       position: absolute;
-      inset: -4px;
+      inset: -5px;
       border-radius: 50%;
-      border: 1.5px solid rgba(49, 130, 246, 0.28);
-      animation: briefPulse 2.2s ease-out infinite;
+      border: 1.5px solid rgba(49, 130, 246, 0.2);
+      animation: briefPulse 2.6s ease-out infinite;
+    }
+    .brief-orb.speaking svg path {
+      transform-origin: center;
+      animation: waveBob 0.75s ease-in-out infinite alternate;
+    }
+    .brief-orb.speaking svg path:nth-child(2) { animation-delay: 0.12s; }
+    .brief-orb.speaking svg path:nth-child(3) { animation-delay: 0.24s; }
+    .brief-orb.speaking svg path:nth-child(4) { animation-delay: 0.36s; }
+    .brief-orb.speaking svg path:nth-child(5) { animation-delay: 0.48s; }
+    @keyframes waveBob {
+      from { transform: scaleY(0.55); }
+      to { transform: scaleY(1.05); }
     }
     @keyframes briefPulse {
-      0% { transform: scale(0.92); opacity: 0.9; }
-      100% { transform: scale(1.22); opacity: 0; }
+      0% { transform: scale(0.92); opacity: 0.85; }
+      100% { transform: scale(1.26); opacity: 0; }
     }
     .brief-agent-name {
       font-size: 13px;
-      font-weight: 700;
-      color: var(--primary);
+      font-weight: 600;
+      color: var(--g700);
       letter-spacing: -0.01em;
     }
     .brief-tts-btn {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 32px;
+      height: 30px;
       padding: 0 11px;
       border-radius: 999px;
-      border: 1px solid var(--g200);
-      background: var(--g50);
-      color: var(--g700);
+      border: 1px solid rgba(0, 12, 30, 0.07);
+      background: rgba(242, 244, 246, 0.75);
+      color: var(--g600);
       font-family: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: background-color 0.14s ease;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
     }
-    .brief-tts-btn:hover { background: var(--g100); }
+    .brief-tts-btn:hover { background: var(--g200); color: var(--g800); }
     .brief-tts-btn.speaking {
       background: var(--weak-bg);
-      border-color: rgba(49, 130, 246, 0.3);
+      border-color: rgba(49, 130, 246, 0.22);
       color: var(--primary);
     }
     .brief-greeting {
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 700;
       color: var(--g900);
-      letter-spacing: -0.025em;
-      line-height: 1.3;
-      margin: 0 0 4px;
+      letter-spacing: -0.03em;
+      line-height: 1.28;
+      margin: 0 0 5px;
     }
     .brief-date {
       font-size: 13px;
       font-weight: 500;
       color: var(--g500);
       margin: 0 0 16px;
+      letter-spacing: -0.01em;
     }
     .brief-chips {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .brief-chip {
       display: inline-flex;
       align-items: center;
-      height: 28px;
-      padding: 0 11px;
+      height: 29px;
+      padding: 0 12px;
       border-radius: 999px;
-      background: var(--g100);
-      color: var(--g800);
+      background: rgba(242, 244, 246, 0.9);
+      color: var(--g700);
       font-size: 12.5px;
       font-weight: 600;
+      letter-spacing: -0.01em;
     }
     .brief-chip.primary {
       background: var(--weak-bg);
       color: var(--primary);
     }
     .brief-body {
-      background: var(--g50);
+      background: rgba(242, 244, 246, 0.65);
+      border: 1px solid rgba(0, 12, 30, 0.04);
       border-radius: 16px;
-      padding: 16px;
-      font-size: 14px;
-      line-height: 1.65;
-      color: var(--g800);
+      padding: 14px 16px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      letter-spacing: -0.015em;
+      color: var(--g700);
       margin-bottom: 20px;
     }
     .brief-body p { margin: 0 0 8px; }
@@ -3396,6 +3438,7 @@
     let briefSpeechText = '';
     function stopBriefSpeech() {
       try { window.speechSynthesis?.cancel(); } catch {}
+      document.querySelector('.brief-orb')?.classList.remove('speaking');
       const btn = document.getElementById('btn-brief-tts');
       if (btn) {
         btn.classList.remove('speaking');
@@ -3412,6 +3455,7 @@
         utt.lang = 'ko-KR';
         utt.rate = 1.03;
         utt.onstart = () => {
+          document.querySelector('.brief-orb')?.classList.add('speaking');
           if (btn) {
             btn.classList.add('speaking');
             btn.setAttribute('aria-pressed', 'true');
@@ -3485,9 +3529,9 @@
       const pigCnt = todayFarms.filter((f) => f.kind === 'pig').length;
       const chkCnt = todayFarms.filter((f) => f.kind === 'chicken').length;
       const parts = [];
-      if (cowCnt) parts.push(`소 ${cowCnt}곳`);
-      if (pigCnt) parts.push(`돼지 ${pigCnt}곳`);
-      if (chkCnt) parts.push(`닭 ${chkCnt}곳`);
+      if (cowCnt) parts.push(`소 ${cowCnt}호`);
+      if (pigCnt) parts.push(`돼지 ${pigCnt}호`);
+      if (chkCnt) parts.push(`닭 ${chkCnt}호`);
       const breakdown = parts.join(' · ') || '예정 없음';
 
       document.getElementById('brief-greeting').textContent = greet;
@@ -3498,15 +3542,15 @@
         ? `<span class="brief-chip" id="brief-weather-chip">${cachedWeather.label} ${cachedWeather.temp}°C</span>`
         : '<span class="brief-chip" id="brief-weather-chip">날씨 확인 중</span>';
       chipsEl.innerHTML = todayFarms.length
-        ? `<span class="brief-chip primary">오늘 ${todayFarms.length}곳</span><span class="brief-chip">${breakdown}</span>${weatherChipHtml}`
+        ? `<span class="brief-chip primary">오늘 ${todayFarms.length}호</span><span class="brief-chip">${breakdown}</span>${weatherChipHtml}`
         : `<span class="brief-chip">오늘 예정 없음</span>${weatherChipHtml}`;
 
       const bodyEl = document.getElementById('brief-body');
       const baseSpeech = todayFarms.length
-        ? `${greet}. 오늘 방문 대상 농가는 총 ${todayFarms.length}곳입니다.`
+        ? `${greet}. 오늘 방문 대상 농가는 총 ${todayFarms.length}호입니다.`
         : `${greet}. 오늘 예정된 방문 농가가 없습니다.`;
       if (todayFarms.length) {
-        bodyEl.innerHTML = `<p>오늘 방문 대상 농가는 총 <strong>${todayFarms.length}곳</strong>이에요.</p>`;
+        bodyEl.innerHTML = `<p>오늘 방문 대상 농가는 총 <strong>${todayFarms.length}호</strong>예요.</p>`;
       } else {
         bodyEl.innerHTML = '<p>오늘 예정된 방문 농가가 없어요.</p>';
       }
