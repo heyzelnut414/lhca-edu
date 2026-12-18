@@ -318,22 +318,20 @@
       border-radius: 50%;
       display: inline-block;
     }
-    .leg-inline {
+    .leg-inline { display: none; }
+    .next-leg-box {
       display: flex;
       align-items: center;
-      gap: 7px;
-      padding: 1px 0 3px 34px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--g500);
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--weak-bg);
+      color: var(--weak-fg);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
     }
-    .leg-inline .leg-bar {
-      width: 2.5px;
-      height: 12px;
-      border-radius: 99px;
-      display: inline-block;
-    }
-    body.is-dragging-route .leg-inline { display: none !important; }
 
     /* Floating Bottom-Right Buttons (next to rail) */
     .map-fab-group {
@@ -1714,9 +1712,10 @@
     }
     window._infoFarm = (id) => openFarmInfoModal(id);
 
-    function buildFarmPopupHtml(f, orderLabel) {
-      const sop = SOP[f.sopKey];
+    function buildFarmPopupHtml(f, orderLabel, farmIdx = -1, ordered = [], hasDsnf = false) {
+      const sop = SOP[f.sopKey] || { title: '거점소독 경유' };
       const { target, done } = getFarmProgress(f);
+      const nextLeg = farmIdx >= 0 ? getNextLegInfo(farmIdx, ordered, hasDsnf) : null;
       return `
         <div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
@@ -1725,9 +1724,14 @@
           </div>
           <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">농가번호 ${f.farmNo} · ${f.owner} (${f.phone})</div>
           <div style="font-size:12px; color:var(--g500); margin-bottom:6px;">${f.addr}</div>
-          <div style="font-size:12px; color:var(--g800); background:var(--g50); padding:6px 8px; border-radius:8px; margin-bottom:10px;">
+          <div style="font-size:12px; color:var(--g800); background:var(--g50); padding:6px 8px; border-radius:8px; margin-bottom:8px;">
             <strong>${sop.title}</strong> · ${done}/${target}${f.kind === 'chicken' ? '점' : '두'}
           </div>
+          ${nextLeg ? `
+            <div class="next-leg-box" style="background:${nextLeg.color}18; color:${nextLeg.color};">
+              <span>다음 → ${nextLeg.nextName}</span>
+              <span>${nextLeg.straightKm}km · 약 ${nextLeg.durStr}</span>
+            </div>` : ''}
           <div style="display:flex; gap:5px;">
             <button type="button" class="act-btn btn-kakao" style="flex:1.1; height:34px; padding:0 8px;" onclick="window._naviFarm(${f.id})">카카오내비</button>
             <button type="button" class="act-btn" style="flex:0.95; height:34px; padding:0 8px;" onclick="window._infoFarm(${f.id})">농가정보</button>
@@ -1749,6 +1753,9 @@
 
     const LEG_COLORS = ['#3182f6', '#7c5cff', '#f57800', '#e42939', '#00a896', '#d63384', '#2563eb', '#ca8a04', '#0891b2', '#9333ea'];
     let lastRouteSegments = [];
+    let straightLegLines = [];
+    let currentWaypoints = [];
+    let currentHasDsnf = false;
 
     function legColorFor(segIdx, totalSegs, hasDsnf) {
       if (hasDsnf && (segIdx === 0 || segIdx >= totalSegs - 2)) return '#03b26c';
@@ -1756,36 +1763,74 @@
       return LEG_COLORS[Math.max(0, farmIdx) % LEG_COLORS.length];
     }
 
-    function applyLegTimesToList(segments, hasDsnf) {
-      lastRouteSegments = segments || [];
-      document.querySelectorAll('.leg-inline[data-leg-idx]').forEach((el) => {
-        const idx = Number(el.dataset.legIdx);
-        const seg = segments?.[idx];
-        if (!seg) {
-          el.innerHTML = '';
-          return;
-        }
-        const color = legColorFor(idx, segments.length, hasDsnf);
-        const km = (seg.distanceM / 1000).toFixed(1);
-        const dur = formatDuration(seg.durationS);
-        const suffix = el.dataset.suffix || '';
-        el.innerHTML = `<span class="leg-bar" style="background:${color};"></span><span>${dur} · ${km}km${suffix}</span>`;
-      });
+    function drawStraightRoute(waypoints, hasDsnf, highlightIdx = -1) {
+      if (!roadLayer) return;
+      roadLayer.clearLayers();
+      straightLegLines = [];
+      currentWaypoints = waypoints || [];
+      currentHasDsnf = hasDsnf;
+      if (currentWaypoints.length < 2) return;
+      const totalSegs = currentWaypoints.length - 1;
+      for (let i = 0; i < totalSegs; i++) {
+        const a = currentWaypoints[i], b = currentWaypoints[i + 1];
+        const isDsnfLeg = hasDsnf && (i === 0 || i >= totalSegs - 2);
+        const color = legColorFor(i, totalSegs, hasDsnf);
+        const isHi = highlightIdx === i;
+        const dimmed = highlightIdx >= 0 && !isHi;
+        const coords = [[a.lat, a.lng], [b.lat, b.lng]];
+        L.polyline(coords, { color: '#fff', weight: isHi ? 9 : 6.5, opacity: dimmed ? 0.35 : 0.9 }).addTo(roadLayer);
+        const line = L.polyline(coords, {
+          color,
+          weight: isHi ? 5.5 : 3.5,
+          dashArray: isDsnfLeg ? '7, 7' : null,
+          opacity: dimmed ? 0.25 : 0.95,
+        }).addTo(roadLayer);
+        straightLegLines.push(line);
+      }
     }
 
-    async function fetchAndDrawRoadRoute(waypoints, hasDsnf) {
+    function getNextLegInfo(farmIdx, ordered, hasDsnf) {
+      const from = ordered[farmIdx];
+      if (!from) return null;
+      const { endDsnf } = getAutoDisinfectionStops(ordered);
+      let nextName = '', toPt = null, segIdx = hasDsnf ? farmIdx + 2 : farmIdx + 1;
+      if (farmIdx < ordered.length - 1) {
+        const nxt = ordered[farmIdx + 1];
+        nextName = `${farmIdx + 2}. ${nxt.name}`;
+        toPt = { lat: nxt.lat, lng: nxt.lng };
+      } else if (endDsnf) {
+        nextName = `복귀 · ${endDsnf.name}`;
+        toPt = { lat: Number(endDsnf.lat), lng: Number(endDsnf.lng) };
+      } else {
+        return null;
+      }
+      const straightKm = distKm(from, toPt);
+      const seg = lastRouteSegments?.[segIdx];
+      // 도로 API 소요시간이 있으면 사용, 없으면 직선거리 기준(시속 약 38km) 추정
+      const durS = seg ? seg.durationS : Math.round((straightKm / 38) * 3600);
+      const totalSegs = hasDsnf ? ordered.length + 3 : ordered.length;
+      const color = legColorFor(segIdx, totalSegs, hasDsnf);
+      return { nextName, straightKm: straightKm.toFixed(1), durStr: formatDuration(durS), segIdx, color };
+    }
+
+    async function fetchTotalRoadEta(waypoints, hasDsnf) {
       const seq = ++routeReqSeq;
       const etaBox = document.getElementById('eta-float');
       const etaTime = document.getElementById('eta-time');
       const etaDist = document.getElementById('eta-dist');
       const etaSrc = document.getElementById('eta-src');
       if (!waypoints || waypoints.length < 2) {
-        if (roadLayer) roadLayer.clearLayers();
         if (etaBox) etaBox.classList.add('hidden');
         return;
       }
       if (etaBox) etaBox.classList.remove('hidden');
-      if (etaTime) etaTime.textContent = '계산 중...';
+      // 즉시 직선 합계 표시 후 실제 도로 합계로 갱신
+      let sKm = 0;
+      for (let i = 0; i < waypoints.length - 1; i++) sKm += distKm(waypoints[i], waypoints[i + 1]);
+      if (etaTime) etaTime.textContent = `총 ${formatDuration(Math.round((sKm / 38) * 3600))}`;
+      if (etaDist) etaDist.textContent = `직선 ${sKm.toFixed(1)} km`;
+      if (etaSrc) { etaSrc.textContent = '계산중'; etaSrc.classList.remove('kakao'); }
+
       try {
         const base = location.protocol === 'file:' ? 'https://aegisfarm-kr.aegisfarm-kr.workers.dev' : '';
         const res = await fetch(`${base}/api/route`, {
@@ -1795,33 +1840,7 @@
         });
         const data = await res.json();
         if (seq !== routeReqSeq || !res.ok) return;
-        if (!roadLayer) return;
-        roadLayer.clearLayers();
-        const segs = Array.isArray(data.segments) ? data.segments : [];
-        segs.forEach((seg, idx) => {
-          if (!seg.coords || seg.coords.length < 2) return;
-          const isDsnfLeg = hasDsnf && (idx === 0 || idx >= segs.length - 2);
-          const color = legColorFor(idx, segs.length, hasDsnf);
-          L.polyline(seg.coords, { color: '#fff', weight: 8, opacity: 0.92 }).addTo(roadLayer);
-          L.polyline(seg.coords, {
-            color,
-            weight: 4.5,
-            dashArray: isDsnfLeg ? '7, 7' : null,
-            opacity: 0.96,
-          }).addTo(roadLayer);
-          // 구간 중간점 소요시간 미니 배지 (1분 이상인 경우)
-          if (seg.coords.length >= 2 && seg.durationS >= 60) {
-            const mid = seg.coords[Math.floor(seg.coords.length / 2)];
-            const labelIcon = L.divIcon({
-              className: '',
-              html: `<div class="leg-pill" style="border:1.5px solid ${color};"><i style="background:${color};"></i>${formatDuration(seg.durationS)}</div>`,
-              iconSize: [0, 0],
-              iconAnchor: [0, 0],
-            });
-            L.marker(mid, { icon: labelIcon, interactive: false, zIndexOffset: 50 }).addTo(roadLayer);
-          }
-        });
-        applyLegTimesToList(segs, hasDsnf);
+        lastRouteSegments = Array.isArray(data.segments) ? data.segments : [];
         const km = (data.distanceM / 1000).toFixed(1);
         const durStr = formatDuration(data.durationS);
         if (etaTime) etaTime.textContent = `총 ${durStr}`;
@@ -1837,7 +1856,7 @@
         const meta = document.getElementById('meta-text');
         if (meta) meta.textContent = `${km} km · ${durStr} · ${done}/${total}두${isManual ? ' · 수동' : ''}`;
       } catch {
-        // Fallback: keep straight-line estimate
+        if (etaSrc) etaSrc.textContent = '직선';
       }
     }
 
@@ -1882,12 +1901,10 @@
         fullWaypoints.push({ lat: Number(endDsnf.lat), lng: Number(endDsnf.lng), name: endDsnf.name });
         fullWaypoints.push({ lat: START_DEFAULT.lat, lng: START_DEFAULT.lng, name: '사무실' });
       }
-      // Subtle preview line before road route resolves
-      if (fullWaypoints.length > 1) {
-        const previewPts = fullWaypoints.map((p) => [p.lat, p.lng]);
-        L.polyline(previewPts, { color: '#90c2ff', weight: 2.5, dashArray: '4, 6', opacity: 0.65 }).addTo(roadLayer);
-      }
-      fetchAndDrawRoadRoute(fullWaypoints, !!(startDsnf && ordered.length));
+      const hasDsnf = !!(startDsnf && ordered.length);
+      // 지도에는 간소화된 번호별 색상 직선만 표시, 우측 상단 총 소요시간은 실제 도로 API 합계
+      drawStraightRoute(fullWaypoints, hasDsnf, -1);
+      fetchTotalRoadEta(fullWaypoints, hasDsnf);
 
       ordered.forEach((f, i) => {
         const { isDone } = getFarmProgress(f);
@@ -1901,7 +1918,14 @@
         const sop = SOP[f.sopKey];
         const m = L.marker([f.lat, f.lng], { icon }).addTo(layer);
         m.bindTooltip(`${i + 1}. ${f.name} · ${sop.title}`, { className: 'clean-tip', direction: 'top', offset: [0, -12] });
-        m.bindPopup(buildFarmPopupHtml(f, `${i + 1}. `), { offset: [0, -10] });
+        m.bindPopup(() => buildFarmPopupHtml(f, `${i + 1}. `, i, ordered, hasDsnf), { offset: [0, -10] });
+        m.on('popupopen', () => {
+          const nextSegIdx = hasDsnf ? i + 2 : i + 1;
+          drawStraightRoute(currentWaypoints, currentHasDsnf, nextSegIdx);
+        });
+        m.on('popupclose', () => {
+          drawStraightRoute(currentWaypoints, currentHasDsnf, -1);
+        });
         pinMap.set(f.id, m);
       });
     }
@@ -1969,6 +1993,7 @@
           <div class="stop-detail">
             <div class="stop-purpose">${sop.title}</div>
             <div class="stop-addr">${f.addr} · ${f.chute}</div>
+            ${(() => { const nl = getNextLegInfo(i, ordered, hasDsnf); return nl ? `<div class="stop-addr" style="color:${nl.color}; font-weight:600; margin-top:-6px; margin-bottom:8px;">다음 → ${nl.nextName} (${nl.straightKm}km · 약 ${nl.durStr})</div>` : ''; })()}
             <div class="stop-actions">
               <button class="act-btn btn-kakao a-navi" data-id="${f.id}" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>카카오내비
@@ -1987,7 +2012,6 @@
           </div>
         </div>`;
       }).join('')}</div>${hasDsnf ? `<div class="leg-inline" data-leg-idx="${ordered.length + 1}"></div>` : ''}${endRow}${returnLegHtml}</div>`;
-      if (lastRouteSegments.length) applyLegTimesToList(lastRouteSegments, hasDsnf);
 
       // 드래그 앤 드롭 (PC 마우스 즉시 / 태블릿 220ms 꾹 누르기)
       if (sortableInst) { sortableInst.destroy(); sortableInst = null; }
