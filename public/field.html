@@ -8,6 +8,7 @@
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
   <!-- Kakao Maps SDK & Kakao JS SDK (for KakaoNavi & bottom map test) -->
   <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=f00ec30212fc66630bd5122976a9ce4c&autoload=false" defer></script>
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" defer></script>
@@ -481,6 +482,31 @@
     .stop-row.expanded {
       background: var(--g50);
     }
+    .stop-row[data-id] {
+      cursor: grab;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: pan-y;
+    }
+    .stop-row[data-id]:active { cursor: grabbing; }
+    .sortable-ghost {
+      opacity: 0.38;
+      background: var(--weak-bg) !important;
+      border-radius: var(--r-xl);
+    }
+    .sortable-chosen {
+      background: var(--canvas) !important;
+      box-shadow: 0 10px 28px rgba(0, 12, 30, 0.14);
+      z-index: 10;
+    }
+    .drag-grip {
+      color: var(--g300);
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      margin-right: -4px;
+    }
+    .stop-row:hover .drag-grip { color: var(--g500); }
 
     .stop-main {
       display: flex;
@@ -1331,6 +1357,8 @@
     })();
 
     let mode = 'shortest';
+    let customOrderByDate = {};
+    let sortableInst = null;
     let activeDate = TODAY_DATE;
     let currentView = 'route'; // 'route' | 'cal' | 'detail'
     let selectedId = 1;
@@ -1434,6 +1462,15 @@
     function getOrdered(targetDate = activeDate) {
       const w = { low: 0, medium: 1, high: 2 };
       const pool = FARMS.filter((f) => f.date === targetDate);
+      const manual = customOrderByDate[targetDate];
+      if (Array.isArray(manual) && manual.length > 0) {
+        const orderMap = new Map(manual.map((id, idx) => [id, idx]));
+        return [...pool].sort((a, b) => {
+          const ia = orderMap.has(a.id) ? orderMap.get(a.id) : 9999;
+          const ib = orderMap.has(b.id) ? orderMap.get(b.id) : 9999;
+          return ia - ib;
+        });
+      }
       const out = [];
       let cur = MY_POS;
       while (pool.length) {
@@ -1475,6 +1512,7 @@
           MY_POS.lat = pos.coords.latitude;
           MY_POS.lng = pos.coords.longitude;
           MY_POS.label = '출발 (현재 GPS 위치)';
+          delete customOrderByDate[activeDate];
           render();
           if (currentView === 'route') fitRouteBounds(getOrdered());
           if (!silent) toast('현재 위치 기준으로 최단거리를 재계산했습니다');
@@ -1534,7 +1572,8 @@
         ? formatDateTitle(activeDate)
         : (currentView === 'cal' ? '일정 캘린더' : (FARMS.find((x) => x.id === selectedId)?.kind === 'pig' ? '돼지 채혈' : FARMS.find((x) => x.id === selectedId)?.kind === 'dsnf' ? '거점소독시설' : '축산물이력제'));
       document.getElementById('rail-sub').textContent = currentView === 'route' ? `${ordered.length}` : '';
-      document.getElementById('meta-text').textContent = `${dist.toFixed(1)} km · ${done} / ${total}두`;
+      const isManual = Array.isArray(customOrderByDate[activeDate]) && customOrderByDate[activeDate].length > 0;
+      document.getElementById('meta-text').textContent = `${dist.toFixed(1)} km · ${done} / ${total}두${isManual ? ' · 수동' : ''}`;
       renderMap(ordered);
       renderRoute(ordered);
       renderCal();
@@ -1729,7 +1768,7 @@
       const { startDsnf, endDsnf } = getAutoDisinfectionStops(ordered);
       const startRow = renderDsnfStopRow('출발 소독', startDsnf, 'start');
       const endRow = renderDsnfStopRow('복귀 소독', endDsnf, 'end');
-      el.innerHTML = `<div class="stop-list">${startRow}${ordered.map((f, i) => {
+      el.innerHTML = `<div class="stop-list">${startRow}<div id="sortable-stops">${ordered.map((f, i) => {
         const { target, done, isDone } = getFarmProgress(f);
         const sop = SOP[f.sopKey] || { title: '거점소독 경유' };
         const numCls = isDone || f.kind === 'dsnf' ? 'done' : f.kind === 'pig' ? 'high' : '';
@@ -1737,6 +1776,7 @@
         <div class="stop-row ${isDone ? 'done' : ''}" data-id="${f.id}">
           <div class="stop-main">
             <div class="stop-left">
+              <span class="drag-grip" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><circle cx="5.5" cy="3.5" r="1.2"/><circle cx="10.5" cy="3.5" r="1.2"/><circle cx="5.5" cy="8" r="1.2"/><circle cx="10.5" cy="8" r="1.2"/><circle cx="5.5" cy="12.5" r="1.2"/><circle cx="10.5" cy="12.5" r="1.2"/></svg></span>
               <span class="stop-num ${numCls}">${isDone ? '✓' : i + 1}</span>
               <span class="sp-icon-badge ${f.kind}" title="${speciesLabel(f.kind)}">${speciesIconSvg(f.kind)}</span>
               <span class="stop-name">${f.name}</span>
@@ -1763,7 +1803,33 @@
             </div>
           </div>
         </div>`;
-      }).join('')}${endRow}</div>`;
+      }).join('')}</div>${endRow}</div>`;
+
+      // 드래그 앤 드롭 (PC 마우스 즉시 / 태블릿 220ms 꾹 누르기)
+      if (sortableInst) { sortableInst.destroy(); sortableInst = null; }
+      const sortEl = document.getElementById('sortable-stops');
+      if (sortEl && window.Sortable) {
+        sortableInst = Sortable.create(sortEl, {
+          animation: 180,
+          draggable: '.stop-row[data-id]',
+          filter: 'button',
+          preventOnFilter: false,
+          delay: 220,
+          delayOnTouchOnly: true,
+          touchStartThreshold: 6,
+          ghostClass: 'sortable-ghost',
+          chosenClass: 'sortable-chosen',
+          onStart: () => { window._justDragged = true; },
+          onEnd: (evt) => {
+            setTimeout(() => { window._justDragged = false; }, 120);
+            if (evt.oldIndex === evt.newIndex) return;
+            const ids = [...sortEl.querySelectorAll('.stop-row[data-id]')].map((r) => Number(r.dataset.id));
+            customOrderByDate[activeDate] = ids;
+            render();
+            toast('동선 순서를 수동으로 변경했어요');
+          },
+        });
+      }
 
       el.querySelectorAll('.stop-row[data-id]').forEach((row) => {
         const id = Number(row.dataset.id);
@@ -1776,6 +1842,7 @@
           if (m) m.closeTooltip();
         };
         row.onclick = (e) => {
+          if (window._justDragged) return;
           if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping') || e.target.closest('.a-remove')) return;
           const f = FARMS.find((x) => x.id === id);
           if (f && f.kind === 'dsnf') {
@@ -2261,14 +2328,20 @@
         setTimeout(() => inp.focus(), 60);
       };
       document.getElementById('farm-search-input').oninput = (e) => renderFarmSearch(e.target.value);
-      document.getElementById('btn-gps').onclick = () => updateMyLocation(false);
+      document.getElementById('btn-gps').onclick = () => {
+        delete customOrderByDate[activeDate];
+        render();
+        fitRouteBounds(getOrdered());
+        updateMyLocation(false);
+      };
 
       document.querySelectorAll('#mode-seg button').forEach((b) => {
         b.onclick = () => {
           mode = b.dataset.mode;
+          delete customOrderByDate[activeDate];
           document.querySelectorAll('#mode-seg button').forEach((x) => x.classList.remove('active'));
           b.classList.add('active');
-          toast(mode === 'biosecurity' ? '방역안전 순으로 정렬됨' : '최단거리 순으로 정렬됨');
+          toast(mode === 'biosecurity' ? '방역안전 순으로 재정렬했어요' : '최단거리 순으로 재정렬했어요');
           render();
         };
       });
