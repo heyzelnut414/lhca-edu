@@ -1527,7 +1527,14 @@
       `;
 
       el.querySelectorAll('.cal-day[data-d]').forEach((c) => {
-        c.onclick = () => { calDate = c.dataset.d; renderCal(); };
+        c.onclick = () => {
+          calDate = c.dataset.d;
+          activeDate = c.dataset.d;
+          renderCal();
+          const ordered = getOrdered(calDate);
+          renderMap(ordered);
+          fitRouteBounds(ordered);
+        };
       });
       const openBtn = document.getElementById('btn-open-day-route');
       if (openBtn) {
@@ -1702,7 +1709,14 @@
         setView('route');
         render();
       };
-      document.getElementById('btn-cal').onclick = () => setView('cal');
+      document.getElementById('btn-cal').onclick = () => {
+        calDate = activeDate;
+        setView('cal');
+        renderCal();
+        const ordered = getOrdered(calDate);
+        renderMap(ordered);
+        fitRouteBounds(ordered);
+      };
       document.getElementById('btn-ezi').onclick = () => document.getElementById('modal-ezi').classList.add('open');
       document.getElementById('btn-alert').onclick = () => {
         updateAlertPreview();
