@@ -184,8 +184,8 @@
       border: 1px solid rgba(255, 255, 255, 0.9);
       border-radius: 20px;
       padding: 16px;
-      min-width: 248px;
-      max-width: 280px;
+      min-width: 268px;
+      max-width: 304px;
       box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.05);
       font-family: inherit;
       white-space: normal;
@@ -777,14 +777,14 @@
 
     /* Click-revealed drawer (expanded only on click) */
     .stop-detail {
-      padding-left: 42px;
+      padding-left: 10px;
       max-height: 0;
       opacity: 0;
       overflow: hidden;
       transition: max-height 0.24s ease, opacity 0.18s ease, margin-top 0.18s ease;
     }
     .stop-row.expanded .stop-detail {
-      max-height: 190px;
+      max-height: 260px;
       opacity: 1;
       margin-top: 8px;
     }
@@ -812,11 +812,12 @@
     .stop-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 5px;
     }
     .act-btn {
       height: 32px;
-      padding: 0 11px;
+      padding: 0 9px;
       border-radius: var(--r-sm);
       border: none;
       background: var(--g100);
@@ -828,10 +829,15 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
     }
+    .act-btn.a-call,
+    .act-btn.a-ping,
+    .act-btn.a-remove { width: 32px; padding: 0; }
     .act-btn:hover { background: var(--g200); color: var(--g900); }
-    .act-btn.primary { background: var(--weak-bg); color: var(--weak-fg); margin-left: auto; }
+    .act-btn.primary { background: var(--weak-bg); color: var(--weak-fg); margin-left: auto; padding: 0 11px; }
     .act-btn.primary:hover { background: #c9e2ff; }
     .act-btn.fill { background: var(--primary); color: #fff; }
     .act-btn.fill:hover { background: var(--primary-hover); }
@@ -1107,7 +1113,10 @@
       }
       .icon-btn { width: 40px; height: 40px; }
       .stop-row { padding: 13px 12px; }
-      .act-btn { height: 38px; padding: 0 12px; font-size: 12px; }
+      .act-btn { height: 36px; padding: 0 9px; font-size: 11.5px; }
+      .act-btn.a-call,
+      .act-btn.a-ping,
+      .act-btn.a-remove { width: 36px; padding: 0; }
       .zoom-float button { width: 44px; height: 44px; }
       .farm-done-hit { width: 46px; height: 46px; margin: -12px -10px -12px -4px; }
       .farm-done-chk { width: 24px; height: 24px; }
@@ -2022,7 +2031,7 @@
 
       <!-- 농가정보 상세 Modal (사진 + 기본정보 + 특이사항) -->
       <div class="modal-bg" id="modal-farm-info">
-        <div class="modal" style="max-width:440px;">
+        <div class="modal" style="max-width:440px; max-height:86%; overflow-y:auto;">
           <div class="modal-head">
             <h3 id="fi-title">농가정보</h3>
             <button class="icon-btn close-modal" data-target="modal-farm-info" type="button">
@@ -3001,6 +3010,11 @@
       });
       if (target && scroll) {
         target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        setTimeout(() => {
+          if (target.classList.contains('expanded')) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }, 250);
       }
     }
 
