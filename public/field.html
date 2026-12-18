@@ -1134,9 +1134,308 @@
       .zoom-float { bottom: calc(44% + 22px); left: 12px; }
       .map-fab-group { bottom: calc(44% + 22px); right: 12px; }
     }
+
+    /* Full-Screen Login & AI Briefing Overlays */
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        linear-gradient(180deg, rgba(240, 246, 242, 0.36) 0%, rgba(20, 38, 28, 0.34) 100%),
+        url('/login-bg.jpg') center / cover no-repeat,
+        linear-gradient(160deg, #dcebe2 0%, #f1f6f3 55%, #d6e4da 100%);
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+    .login-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 24px;
+      padding: 36px 28px 28px;
+      box-shadow: 0 24px 60px rgba(15, 32, 24, 0.16);
+      text-align: center;
+    }
+    .login-logo {
+      height: 30px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 10px;
+    }
+    .login-sub {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--g500);
+      margin: 0 0 26px;
+      letter-spacing: -0.01em;
+    }
+    .login-field {
+      text-align: left;
+      margin-bottom: 12px;
+    }
+    .login-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--g600);
+      margin-bottom: 6px;
+      padding-left: 2px;
+    }
+    .login-input {
+      width: 100%;
+      height: 46px;
+      border-radius: 13px;
+      border: 1.5px solid var(--g200);
+      background: #fff;
+      padding: 0 14px;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--g900);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .login-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.14);
+    }
+    .login-err {
+      min-height: 18px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--red500);
+      text-align: left;
+      margin: 4px 2px 12px;
+    }
+    .login-btn {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+    .login-btn:hover { background: var(--primary-hover); }
+    .login-btn:active { transform: scale(0.98); }
+    .login-foot {
+      margin-top: 18px;
+      font-size: 11.5px;
+      color: var(--g400);
+    }
+
+    .briefing-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 8900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+    .briefing-screen.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .briefing-card {
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border-radius: 26px;
+      padding: 26px;
+      box-shadow: 0 28px 70px rgba(0, 12, 30, 0.22);
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      word-break: keep-all;
+    }
+    .briefing-screen.open .briefing-card {
+      transform: translateY(0) scale(1);
+    }
+    .brief-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .brief-agent {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brief-orb {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--weak-bg);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .brief-orb::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(49, 130, 246, 0.28);
+      animation: briefPulse 2.2s ease-out infinite;
+    }
+    @keyframes briefPulse {
+      0% { transform: scale(0.92); opacity: 0.9; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    .brief-agent-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.01em;
+    }
+    .brief-tts-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--g200);
+      background: var(--g50);
+      color: var(--g700);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+    .brief-tts-btn:hover { background: var(--g100); }
+    .brief-tts-btn.speaking {
+      background: var(--weak-bg);
+      border-color: rgba(49, 130, 246, 0.3);
+      color: var(--primary);
+    }
+    .brief-greeting {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--g900);
+      letter-spacing: -0.025em;
+      line-height: 1.3;
+      margin: 0 0 4px;
+    }
+    .brief-date {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--g500);
+      margin: 0 0 16px;
+    }
+    .brief-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .brief-chip {
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: var(--g100);
+      color: var(--g800);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .brief-chip.primary {
+      background: var(--weak-bg);
+      color: var(--primary);
+    }
+    .brief-body {
+      background: var(--g50);
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--g800);
+      margin-bottom: 20px;
+    }
+    .brief-body p { margin: 0 0 8px; }
+    .brief-body p:last-child { margin-bottom: 0; }
+    .brief-body strong { color: var(--g900); font-weight: 700; }
   </style>
 </head>
 <body>
+  <!-- Full-Screen Login Overlay -->
+  <div class="login-screen" id="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-heading">
+    <div class="login-card">
+      <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" class="login-logo" />
+      <p class="login-sub" id="login-heading">방역 현장 동선 관리</p>
+      <form id="login-form" novalidate>
+        <div class="login-field">
+          <label for="login-id">ID</label>
+          <input type="text" id="login-id" class="login-input" placeholder="아이디 입력" autocomplete="username" autofocus />
+        </div>
+        <div class="login-field">
+          <label for="login-pw">PW</label>
+          <input type="password" id="login-pw" class="login-input" placeholder="비밀번호 입력" autocomplete="current-password" />
+        </div>
+        <div class="login-err" id="login-err" role="alert"></div>
+        <button type="submit" class="login-btn">로그인</button>
+      </form>
+      <div class="login-foot">가축위생방역지원본부 · 현장 방역사 전용</div>
+    </div>
+  </div>
+
+  <!-- AI Assistant Welcome & Daily Briefing Overlay -->
+  <div class="briefing-screen" id="briefing-screen" role="dialog" aria-modal="true" aria-labelledby="brief-greeting">
+    <div class="briefing-card">
+      <div class="brief-top">
+        <div class="brief-agent">
+          <span class="brief-orb" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v18"/>
+              <path d="M8 8v8"/>
+              <path d="M16 8v8"/>
+              <path d="M4 11v2"/>
+              <path d="M20 11v2"/>
+            </svg>
+          </span>
+          <span class="brief-agent-name">AI 방역 비서</span>
+        </div>
+        <button type="button" class="brief-tts-btn" id="btn-brief-tts" aria-pressed="false">음성 듣기</button>
+      </div>
+      <h2 class="brief-greeting" id="brief-greeting">안녕하세요, 방역사님</h2>
+      <p class="brief-date" id="brief-date"></p>
+      <div class="brief-chips" id="brief-chips"></div>
+      <div class="brief-body" id="brief-body"></div>
+      <button type="button" class="login-btn" id="btn-brief-start">지도로 시작하기</button>
+    </div>
+  </div>
+
   <div class="stage">
     <div class="app-shell" id="app-shell">
       <div id="field-map"></div>
@@ -3094,7 +3393,138 @@
     }
     window._naviDsnf = (idx) => { const d = dsnfItems[idx]; if (d) openKakaoNavi(d); };
 
+    let briefSpeechText = '';
+    function stopBriefSpeech() {
+      try { window.speechSynthesis?.cancel(); } catch {}
+      const btn = document.getElementById('btn-brief-tts');
+      if (btn) {
+        btn.classList.remove('speaking');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.textContent = '음성 듣기';
+      }
+    }
+    function playBriefSpeech() {
+      if (!briefSpeechText || !('speechSynthesis' in window)) return;
+      const btn = document.getElementById('btn-brief-tts');
+      try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(briefSpeechText);
+        utt.lang = 'ko-KR';
+        utt.rate = 1.03;
+        utt.onstart = () => {
+          if (btn) {
+            btn.classList.add('speaking');
+            btn.setAttribute('aria-pressed', 'true');
+            btn.textContent = '음성 끄기';
+          }
+        };
+        utt.onend = utt.onerror = () => stopBriefSpeech();
+        window.speechSynthesis.speak(utt);
+      } catch {
+        stopBriefSpeech();
+      }
+    }
+
+    function openAiBriefing() {
+      const hour = new Date().getHours();
+      const greet = hour < 12 ? '좋은 오전이에요, 방역사님' : (hour < 18 ? '안녕하세요, 방역사님' : '수고 많으세요, 방역사님');
+      const dows = ['일', '월', '화', '수', '목', '금', '토'];
+      const dt = new Date(TODAY_DATE + 'T00:00:00');
+      const dateStr = `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일 (${dows[dt.getDay()]})`;
+
+      const todayFarms = getOrdered(TODAY_DATE);
+      const cowCnt = todayFarms.filter((f) => f.kind === 'cow').length;
+      const pigCnt = todayFarms.filter((f) => f.kind === 'pig').length;
+      const chkCnt = todayFarms.filter((f) => f.kind === 'chicken').length;
+      const parts = [];
+      if (cowCnt) parts.push(`소 ${cowCnt}곳`);
+      if (pigCnt) parts.push(`돼지 ${pigCnt}곳`);
+      if (chkCnt) parts.push(`닭 ${chkCnt}곳`);
+      const breakdown = parts.join(' · ') || '예정 없음';
+      const firstFarm = todayFarms[0];
+      const { startDsnf } = getAutoDisinfectionStops(todayFarms);
+
+      document.getElementById('brief-greeting').textContent = greet;
+      document.getElementById('brief-date').textContent = `${dateStr} · 홍성 관할 브리핑`;
+
+      const chipsEl = document.getElementById('brief-chips');
+      chipsEl.innerHTML = todayFarms.length
+        ? `<span class="brief-chip primary">오늘 ${todayFarms.length}곳</span><span class="brief-chip">${breakdown}</span>${firstFarm ? `<span class="brief-chip">첫 방문 · ${firstFarm.name}</span>` : ''}`
+        : '<span class="brief-chip">오늘 예정 농가 없음</span>';
+
+      const bodyEl = document.getElementById('brief-body');
+      const paras = [];
+      const speechParts = [greet + '.'];
+      if (todayFarms.length) {
+        paras.push(`오늘 방문 예정 농가는 총 <strong>${todayFarms.length}곳</strong>(${breakdown.replace(/ · /g, ', ')})이에요.`);
+        speechParts.push(`오늘 방문 예정 농가는 총 ${todayFarms.length}곳, ${breakdown.replace(/ · /g, ', ')}입니다.`);
+        if (firstFarm) {
+          const dsnfText = startDsnf ? `<strong>${startDsnf.name}</strong>을 경유해 ` : '인근 거점소독시설을 경유해 ';
+          const dsnfSpeech = startDsnf ? `${startDsnf.name}을 경유해 ` : '인근 거점소독시설을 경유해 ';
+          paras.push(`구항길 380에서 출발해 ${dsnfText}1번 <strong>${firstFarm.name}</strong>부터 순서대로 안내해 드릴게요.`);
+          speechParts.push(`구항길 380에서 출발해 ${dsnfSpeech}1번 ${firstFarm.name}부터 안내해 드릴게요.`);
+        }
+        if (pigCnt > 0) {
+          paras.push(`양돈 농가 ${pigCnt}곳이 포함되어 있으니 방문 전 방역복·장화 2중 교체와 소독을 꼭 챙겨 주세요.`);
+          speechParts.push(`양돈 농가 ${pigCnt}곳이 있으니 방역복과 장화 소독을 꼭 챙겨 주세요.`);
+        }
+      } else {
+        paras.push('오늘은 예정된 채혈 농가가 없어요. 캘린더에서 다른 평일 일정을 확인하거나 새 일정을 등록해 보세요.');
+        speechParts.push('오늘은 예정된 채혈 농가가 없습니다. 캘린더에서 다른 일정을 확인해 주세요.');
+      }
+      bodyEl.innerHTML = paras.map((p) => `<p>${p}</p>`).join('');
+      briefSpeechText = speechParts.join(' ');
+
+      const screen = document.getElementById('briefing-screen');
+      screen.classList.add('open');
+      playBriefSpeech();
+      setTimeout(() => document.getElementById('btn-brief-start')?.focus(), 120);
+    }
+
+    function enterFieldApp() {
+      stopBriefSpeech();
+      const screen = document.getElementById('briefing-screen');
+      if (screen) screen.classList.remove('open');
+      if (map) {
+        map.relayout();
+        fitRouteBounds(getOrdered());
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+      const loginForm = document.getElementById('login-form');
+      const loginId = document.getElementById('login-id');
+      const loginPw = document.getElementById('login-pw');
+      const loginErr = document.getElementById('login-err');
+      if (loginForm) {
+        loginForm.onsubmit = (e) => {
+          e.preventDefault();
+          const idVal = (loginId.value || '').trim();
+          const pwVal = (loginPw.value || '').trim();
+          if (idVal === '1' && pwVal === '1') {
+            loginErr.textContent = '';
+            document.getElementById('login-screen').classList.add('hidden');
+            openAiBriefing();
+          } else {
+            loginErr.textContent = '아이디 또는 비밀번호가 맞지 않아요.';
+            loginPw.value = '';
+            loginPw.focus();
+          }
+        };
+      }
+      document.getElementById('btn-brief-tts')?.addEventListener('click', () => {
+        const btn = document.getElementById('btn-brief-tts');
+        if (btn.classList.contains('speaking')) stopBriefSpeech();
+        else playBriefSpeech();
+      });
+      document.getElementById('btn-brief-start')?.addEventListener('click', enterFieldApp);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.repeat && !e.target.closest('#login-form') && document.getElementById('briefing-screen')?.classList.contains('open')) {
+          e.preventDefault();
+          enterFieldApp();
+        }
+      });
+
       setView('cal');
       render();
       initMap(() => {
