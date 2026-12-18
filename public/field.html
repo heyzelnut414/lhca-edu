@@ -745,6 +745,9 @@
             <button id="btn-back" class="icon-btn" type="button" title="동선으로" style="display:none;">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
+            <button id="btn-add-farm" class="icon-btn" type="button" title="농가 검색 및 동선 추가">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
             <button id="btn-gps" class="icon-btn" type="button" title="현재 내 위치로 최단거리 재계산">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
             </button>
@@ -775,6 +778,21 @@
         <div class="rail-body" id="view-cal" style="display:none;"></div>
         <div class="rail-body" id="view-detail" style="display:none;"></div>
       </aside>
+
+      <!-- 농가 검색 · 추가 Modal (50개 농가 DB) -->
+      <div class="modal-bg" id="modal-add-farm">
+        <div class="modal" style="max-width:440px;">
+          <div class="modal-head">
+            <h3>농가 검색 · 동선 추가</h3>
+            <button class="icon-btn close-modal" data-target="modal-add-farm" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <input id="farm-search-input" class="input" type="text" placeholder="농가명 또는 농가번호 검색 (예: 홍동, 301012)" autocomplete="off" />
+          <div id="farm-search-count" style="font-size:11px; color:var(--ink-3); margin:8px 2px 6px;">전체 50개소</div>
+          <div id="farm-search-list" style="max-height:340px; overflow-y:auto; border-top:1px solid var(--line);"></div>
+        </div>
+      </div>
 
       <!-- 농업e지 Modal -->
       <div class="modal-bg" id="modal-ezi">
@@ -883,7 +901,8 @@
   <div class="tab-badge">Galaxy Tab 11&quot; (16:10 · 1280×800) Preview</div>
 
   <script>
-    const MY_POS = { lat: 37.0079, lng: 127.2797 };
+    // 기준 출발지: 충청남도 홍성군청 인근
+    const MY_POS = { lat: 36.6012, lng: 126.6608 };
 
     const SOP = {
       cow_fmd: {
@@ -958,23 +977,84 @@
 
     const TODAY_DATE = '2026-12-18';
 
-    // 신청 10농가: 오늘(12/18) 5농가(소3·돼지2) + 내일(12/19) 5농가(소3·돼지2)
+    // 홍성군 읍·면 좌표 중심 (50개 농가 DB 생성용)
+    const HS_TOWNS = [
+      { name: '홍성읍', lat: 36.6012, lng: 126.6608, ris: ['오관리', '고암리', '대교리', '옥암리', '남장리'] },
+      { name: '광천읍', lat: 36.5210, lng: 126.6250, ris: ['광천리', '신진리', '소암리', '상정리', '월림리'] },
+      { name: '홍북읍', lat: 36.6520, lng: 126.6780, ris: ['신경리', '대동리', '상하리', '봉신리', '갈산리'] },
+      { name: '금마면', lat: 36.6090, lng: 126.7260, ris: ['가산리', '부평리', '화양리', '죽림리', '장성리'] },
+      { name: '홍동면', lat: 36.5650, lng: 126.7050, ris: ['운월리', '팔괘리', '금평리', '효학리', '문당리'] },
+      { name: '장곡면', lat: 36.5190, lng: 126.7120, ris: ['도산리', '신동리', '옥계리', '화계리', '지정리'] },
+      { name: '은하면', lat: 36.5480, lng: 126.5780, ris: ['대천리', '장척리', '목현리', '화봉리', '유송리'] },
+      { name: '결성면', lat: 36.5660, lng: 126.5440, ris: ['읍내리', '교항리', '금곡리', '무량리', '성남리'] },
+      { name: '서부면', lat: 36.5980, lng: 126.4950, ris: ['이호리', '남당리', '어사리', '판교리', '양곡리'] },
+      { name: '갈산면', lat: 36.6380, lng: 126.5740, ris: ['상촌리', '내갈리', '운곡리', '오두리', '취생리'] },
+      { name: '구항면', lat: 36.5950, lng: 126.6040, ris: ['오봉리', '마온리', '황곡리', '청광리', '내현리'] },
+    ];
+
+    // 신청 10농가: 오늘(12/18) 5농가(소3·돼지2) + 내일(12/19) 5농가(소3·돼지2) — 전부 홍성군
     const FARMS = [
       // --- 2026-12-18 (오늘: 소 3, 돼지 2) ---
-      { id: 1, date: '2026-12-18', name: '한빛 한우농장', owner: '김철수', phone: '010-2345-6789', farmNo: '104821', species: '한우', kind: 'cow', sopKey: 'cow_brucella', risk: 'low', addr: '안성시 보개면 기좌리 112', lat: 37.0412, lng: 127.2915, chute: '유압 보정틀', memo: '오전 9~11시 농장주 상주, 진입로 양호', cattle: makeCattle(4829, rand10to50()) },
-      { id: 2, date: '2026-12-18', name: '솔바람 목장', owner: '박민수', phone: '010-4567-8901', farmNo: '112058', species: '육우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 금광면 내우리 78', lat: 36.9960, lng: 127.3260, chute: '유압 보정틀', memo: '소독시설 통과 후 주차, 외국인 근로자 1명', cattle: makeCattle(7731, rand10to50()) },
-      { id: 3, date: '2026-12-18', name: '공도 맑은목장', owner: '한상우', phone: '010-7123-4560', farmNo: '121094', species: '한우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 공도읍 건천리 88', lat: 37.0030, lng: 127.1850, chute: '유압 보정틀', memo: '우사 1동, 도착 10분 전 연락 요청', cattle: makeCattle(3340, rand10to50()) },
-      { id: 4, date: '2026-12-18', name: '대풍 양돈농장', owner: '강민혁', phone: '010-3456-7890', farmNo: '209334', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_all', risk: 'high', addr: '안성시 대덕면 소현리 45', lat: 37.0185, lng: 127.2320, chute: '일관사육', memo: '방역복·장화 2중 교체 필수, 방역안전 시 후순위', pigGroups: [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }], totalHeads: 1450 },
-      { id: 5, date: '2026-12-18', name: '서운 돼지영농', owner: '최정호', phone: '010-5678-9012', farmNo: '215892', species: '돼지', kind: 'pig', sopKey: 'pig_asf', risk: 'high', addr: '안성시 서운면 신촌리 203', lat: 36.9520, lng: 127.2690, chute: '일관사육', memo: 'ASF 정기예찰 — 폐사체·고열축 우선 채취', pigGroups: [{ label: '모돈', target: 5, done: 0 }, { label: '비육돈', target: 5, done: 0 }], totalHeads: 980 },
+      { id: 1, date: '2026-12-18', name: '홍성 한빛한우', owner: '김철수', phone: '010-2345-6789', farmNo: '301001', species: '한우', kind: 'cow', sopKey: 'cow_brucella', risk: 'low', addr: '충남 홍성군 금마면 가산리 112', lat: 36.6120, lng: 126.7180, chute: '유압 보정틀', memo: '오전 9~11시 농장주 상주, 진입로 양호', cattle: makeCattle(4829, rand10to50()) },
+      { id: 2, date: '2026-12-18', name: '홍동 솔바람목장', owner: '박민수', phone: '010-4567-8901', farmNo: '301002', species: '육우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 홍동면 문당리 78', lat: 36.5690, lng: 126.7010, chute: '유압 보정틀', memo: '소독시설 통과 후 주차, 외국인 근로자 1명', cattle: makeCattle(7731, rand10to50()) },
+      { id: 3, date: '2026-12-18', name: '구항 맑은목장', owner: '한상우', phone: '010-7123-4560', farmNo: '301003', species: '한우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 구항면 오봉리 88', lat: 36.5940, lng: 126.6090, chute: '유압 보정틀', memo: '우사 1동, 도착 10분 전 연락 요청', cattle: makeCattle(3340, rand10to50()) },
+      { id: 4, date: '2026-12-18', name: '광천 대풍양돈', owner: '강민혁', phone: '010-3456-7890', farmNo: '301004', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_all', risk: 'high', addr: '충남 홍성군 광천읍 신진리 45', lat: 36.5260, lng: 126.6310, chute: '일관사육', memo: '방역복·장화 2중 교체 필수', pigGroups: [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }], totalHeads: 1450 },
+      { id: 5, date: '2026-12-18', name: '은하 돼지영농', owner: '최정호', phone: '010-5678-9012', farmNo: '301005', species: '돼지', kind: 'pig', sopKey: 'pig_asf', risk: 'high', addr: '충남 홍성군 은하면 대천리 203', lat: 36.5510, lng: 126.5820, chute: '일관사육', memo: 'ASF 정기예찰 — 폐사체·고열축 우선 채취', pigGroups: [{ label: '모돈', target: 5, done: 0 }, { label: '비육돈', target: 5, done: 0 }], totalHeads: 980 },
 
       // --- 2026-12-19 (내일: 소 3, 돼지 2) ---
-      { id: 6, date: '2026-12-19', name: '양성 청정축산', owner: '조은별', phone: '010-8234-5671', farmNo: '124510', species: '육우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 양성면 동항리 154', lat: 37.0720, lng: 127.2180, chute: '유압 보정틀', memo: '신축 축사, 자동 소독기 가동 중', cattle: makeCattle(5109, rand10to50()) },
-      { id: 7, date: '2026-12-19', name: '원곡 솔밭한우', owner: '서동현', phone: '010-9345-6782', farmNo: '127883', species: '한우', kind: 'cow', sopKey: 'cow_brucella', risk: 'medium', addr: '안성시 원곡면 내가천리 39', lat: 37.0510, lng: 127.1620, chute: '수동 보정틀', memo: '출하 예정 개체 거래전 검사', cattle: makeCattle(6642, rand10to50()) },
-      { id: 8, date: '2026-12-19', name: '고삼 들녘농장', owner: '임태준', phone: '010-4456-7893', farmNo: '130229', species: '한우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 고삼면 가유리 27', lat: 37.0815, lng: 127.2740, chute: '유압 보정틀', memo: '고삼저수지 인근, 안개 시 진입 주의', cattle: makeCattle(7901, rand10to50()) },
-      { id: 9, date: '2026-12-19', name: '미양 산마루돈사', owner: '정수진', phone: '010-6789-0123', farmNo: '218440', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_fin', risk: 'high', addr: '안성시 미양면 양지리 61', lat: 36.9715, lng: 127.2210, chute: '비육전문', memo: '오후 1시 이후 방문 선호', pigGroups: [{ label: '비육돈', target: 16, done: 0 }], totalHeads: 1120 },
-      { id: 10, date: '2026-12-19', name: '삼죽 하늘양돈', owner: '배지훈', phone: '010-5567-8904', farmNo: '233915', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_all', risk: 'high', addr: '안성시 삼죽면 내강리 190', lat: 37.0640, lng: 127.3620, chute: '일관사육', memo: '대규모 농장 — 소독 철저', pigGroups: [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }], totalHeads: 2100 },
+      { id: 6, date: '2026-12-19', name: '홍북 청정축산', owner: '조은별', phone: '010-8234-5671', farmNo: '301006', species: '육우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 홍북읍 상하리 154', lat: 36.6490, lng: 126.6820, chute: '유압 보정틀', memo: '신축 축사, 자동 소독기 가동 중', cattle: makeCattle(5109, rand10to50()) },
+      { id: 7, date: '2026-12-19', name: '갈산 솔밭한우', owner: '서동현', phone: '010-9345-6782', farmNo: '301007', species: '한우', kind: 'cow', sopKey: 'cow_brucella', risk: 'medium', addr: '충남 홍성군 갈산면 상촌리 39', lat: 36.6350, lng: 126.5790, chute: '수동 보정틀', memo: '출하 예정 개체 거래전 검사', cattle: makeCattle(6642, rand10to50()) },
+      { id: 8, date: '2026-12-19', name: '결성 들녘농장', owner: '임태준', phone: '010-4456-7893', farmNo: '301008', species: '한우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 결성면 교항리 27', lat: 36.5690, lng: 126.5490, chute: '유압 보정틀', memo: '진입로 완만, 주차 공간 여유', cattle: makeCattle(7901, rand10to50()) },
+      { id: 9, date: '2026-12-19', name: '장곡 산마루돈사', owner: '정수진', phone: '010-6789-0123', farmNo: '301009', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_fin', risk: 'high', addr: '충남 홍성군 장곡면 도산리 61', lat: 36.5230, lng: 126.7090, chute: '비육전문', memo: '오후 1시 이후 방문 선호', pigGroups: [{ label: '비육돈', target: 16, done: 0 }], totalHeads: 1120 },
+      { id: 10, date: '2026-12-19', name: '서부 하늘양돈', owner: '배지훈', phone: '010-5567-8904', farmNo: '301010', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_all', risk: 'high', addr: '충남 홍성군 서부면 이호리 190', lat: 36.6020, lng: 126.5040, chute: '일관사육', memo: '대규모 농장 — 소독 철저', pigGroups: [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }], totalHeads: 2100 },
     ];
     FARMS.forEach((f) => { if (f.kind === 'cow') f.totalHeads = f.cattle.length; });
+
+    // 백그라운드 홍성군 농가 DB 50개 생성 (검색/+ 추가용)
+    const FARM_DB = (() => {
+      const prefixes = ['황금', '푸른', '새벽', '늘푸른', '행복', '미소', '햇살', '산들', '고향', '태양', '으뜸', '사랑', '우정', '대성', '풍년', '반석', '드림', '자연', '청솔', '한울'];
+      const cowSuffix = ['한우농장', '한우목장', '축산', '육우목장', '영농조합'];
+      const pigSuffix = ['양돈농장', '돈사', '양돈영농', '돼지농장'];
+      const surnames = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오', '서', '신', '권', '황', '안', '송', '류', '홍'];
+      const given = ['민수', '영호', '지훈', '성민', '현우', '수진', '은지', '정호', '동현', '태준', '상우', '미영', '준호', '재현', '선영', '경수', '병철', '영숙', '기태', '승호'];
+      const db = [...FARMS.map((f) => ({ ...f }))];
+      for (let i = 11; i <= 50; i++) {
+        const town = HS_TOWNS[(i * 3) % HS_TOWNS.length];
+        const ri = town.ris[i % town.ris.length];
+        const isPig = i % 3 === 0;
+        const kind = isPig ? 'pig' : 'cow';
+        const species = isPig ? '돼지' : (i % 4 === 0 ? '육우' : '한우');
+        const pfx = prefixes[(i * 7) % prefixes.length];
+        const sfx = isPig ? pigSuffix[i % pigSuffix.length] : cowSuffix[i % cowSuffix.length];
+        const owner = surnames[(i * 5) % surnames.length] + given[(i * 11) % given.length];
+        const latOff = (((i * 17) % 41) - 20) * 0.0011;
+        const lngOff = (((i * 23) % 41) - 20) * 0.0013;
+        const farmNo = String(301000 + i);
+        const cattle = isPig ? null : makeCattle(2000 + i * 73, 10 + ((i * 13) % 41));
+        const pigSop = i % 6 === 0 ? 'pig_asf' : (i % 2 === 0 ? 'pig_fmd_fin' : 'pig_fmd_all');
+        db.push({
+          id: i,
+          date: null,
+          name: `${town.name.replace(/[읍면]/, '')} ${pfx}${sfx}`,
+          owner,
+          phone: `010-${String(2000 + i * 37).slice(-4)}-${String(4000 + i * 53).slice(-4)}`,
+          farmNo,
+          species,
+          kind,
+          sopKey: isPig ? pigSop : (i % 2 === 0 ? 'cow_fmd' : 'cow_brucella'),
+          risk: isPig ? 'high' : (i % 5 === 0 ? 'medium' : 'low'),
+          addr: `충남 홍성군 ${town.name} ${ri} ${10 + ((i * 19) % 280)}`,
+          lat: Number((town.lat + latOff).toFixed(4)),
+          lng: Number((town.lng + lngOff).toFixed(4)),
+          chute: isPig ? (pigSop === 'pig_fmd_fin' ? '비육전문' : '일관사육') : (i % 5 === 0 ? '수동 보정틀' : '유압 보정틀'),
+          memo: `${town.name} 등록 농가 (도착 전 연락 권장)`,
+          cattle,
+          pigGroups: isPig ? (pigSop === 'pig_asf' ? [{ label: '모돈', target: 5, done: 0 }, { label: '비육돈', target: 5, done: 0 }] : pigSop === 'pig_fmd_fin' ? [{ label: '비육돈', target: 16, done: 0 }] : [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }]) : null,
+          totalHeads: isPig ? 600 + ((i * 97) % 1800) : cattle.length,
+        });
+      }
+      return db;
+    })();
 
     const SCHEDULES = [
       { id: 101, date: '2026-12-21', time: '10:30', farm: '황금빛 양계농장', owner: '윤미영', species: '닭', heads: 20, sopKey: 'chicken_ai', me: true, ow: true },
@@ -1054,7 +1134,7 @@
           if (!silent) toast('현재 위치 기준으로 최단거리를 재계산했습니다');
         },
         () => {
-          if (!silent) toast('위치 권한이 거부되어 기본 출발지(안성)를 사용합니다');
+          if (!silent) toast('위치 권한이 거부되어 기본 출발지(홍성)를 사용합니다');
         },
         { enableHighAccuracy: true, timeout: 6000 }
       );
@@ -1069,7 +1149,7 @@
     }
 
     function initMap() {
-      map = L.map('field-map', { zoomControl: false }).setView([37.022, 127.275], 12);
+      map = L.map('field-map', { zoomControl: false }).setView([36.6012, 126.6608], 12);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
@@ -1493,12 +1573,77 @@
         `[${ch} · ${ts}] 가축위생방역지원본부입니다. 방역 차량이 곧 도착 예정입니다. 대상 가축 보정 준비를 부탁드립니다.`;
     }
 
+    function renderFarmSearch(query = '') {
+      const q = query.trim().toLowerCase();
+      const matched = FARM_DB.filter((f) =>
+        !q ||
+        f.name.toLowerCase().includes(q) ||
+        f.farmNo.includes(q) ||
+        f.owner.toLowerCase().includes(q) ||
+        f.addr.toLowerCase().includes(q)
+      );
+      document.getElementById('farm-search-count').textContent = `전체 등록 농가 ${FARM_DB.length}개소 · 검색 결과 ${matched.length}건`;
+      const listEl = document.getElementById('farm-search-list');
+      if (matched.length === 0) {
+        listEl.innerHTML = '<div style="padding:28px; text-align:center; font-size:12px; color:var(--ink-3);">일치하는 농가가 없습니다.</div>';
+        return;
+      }
+      const inCurrent = new Set(FARMS.filter((f) => f.date === activeDate).map((f) => f.farmNo));
+      listEl.innerHTML = matched.map((f) => {
+        const added = inCurrent.has(f.farmNo);
+        return `
+        <div class="tag-row" style="padding:10px 4px;">
+          <div style="min-width:0; padding-right:8px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <strong style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.name}</strong>
+              <span class="sp-tag ${f.kind === 'pig' ? 'pig' : ''}">${f.kind === 'pig' ? '돼지' : '소'}</span>
+            </div>
+            <div class="tag-sub">No. ${f.farmNo} · ${f.owner} · ${f.addr}</div>
+          </div>
+          <button type="button" class="act-btn ${added ? '' : 'primary'} btn-pick-farm" data-no="${f.farmNo}" ${added ? 'disabled style="opacity:0.45;cursor:default;"' : ''}>
+            ${added ? '추가됨' : '추가'}
+          </button>
+        </div>`;
+      }).join('');
+
+      listEl.querySelectorAll('.btn-pick-farm').forEach((b) => {
+        b.onclick = () => {
+          const src = FARM_DB.find((x) => x.farmNo === b.dataset.no);
+          if (!src) return;
+          const existing = FARMS.find((x) => x.farmNo === src.farmNo);
+          if (existing) {
+            existing.date = activeDate;
+          } else {
+            FARMS.push({
+              ...src,
+              date: activeDate,
+              cattle: src.cattle ? src.cattle.map((c) => ({ ...c, checked: false })) : null,
+              pigGroups: src.pigGroups ? src.pigGroups.map((g) => ({ ...g, done: 0 })) : null,
+            });
+          }
+          renderFarmSearch(document.getElementById('farm-search-input').value);
+          setView('route');
+          render();
+          fitRouteBounds(getOrdered());
+          toast(`${src.name} 동선에 추가됨`);
+        };
+      });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       initMap();
       render();
       fitRouteBounds(getOrdered());
       updateMyLocation(true);
 
+      document.getElementById('btn-add-farm').onclick = () => {
+        const inp = document.getElementById('farm-search-input');
+        inp.value = '';
+        renderFarmSearch('');
+        document.getElementById('modal-add-farm').classList.add('open');
+        setTimeout(() => inp.focus(), 60);
+      };
+      document.getElementById('farm-search-input').oninput = (e) => renderFarmSearch(e.target.value);
       document.getElementById('btn-gps').onclick = () => updateMyLocation(false);
 
       document.querySelectorAll('#mode-seg button').forEach((b) => {
