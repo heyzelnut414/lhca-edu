@@ -165,30 +165,30 @@
     }
     .leaflet-tooltip.clean-tip::before { border-top-color: rgba(25, 31, 40, 0.94); }
 
-    /* Top-Left Floating Official Logo Only */
+    /* Top-Left Floating Official Logo Only (Transparent over map) */
     .logo-float {
       position: absolute;
-      top: 20px;
+      top: 18px;
       left: 20px;
       z-index: 600;
       display: inline-flex;
       align-items: center;
-      padding: 11px 18px;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
-      border-radius: var(--r-xl);
-      box-shadow: var(--shadow-chip);
+      padding: 4px 2px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
       text-decoration: none;
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.16s ease, opacity 0.16s ease;
     }
     .logo-float:hover {
       transform: translateY(-1px);
-      box-shadow: var(--shadow-rail);
+      opacity: 0.88;
     }
     .logo-float img {
-      height: 25px;
+      height: 30px;
       width: auto;
       display: block;
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 1px 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 2px 6px rgba(0, 12, 30, 0.14));
     }
 
     /* Right Floating Route Rail (TDS) */
@@ -710,8 +710,8 @@
 
     /* Tablet Portrait (Galaxy Tab 11" portrait 711~880px) & Mobile */
     @media (max-width: 899px) {
-      .logo-float { top: 12px; left: 12px; padding: 8px 13px; }
-      .logo-float img { height: 21px; }
+      .logo-float { top: 14px; left: 14px; padding: 2px; }
+      .logo-float img { height: 24px; }
       .rail {
         top: auto;
         left: 12px;
