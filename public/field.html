@@ -1572,11 +1572,11 @@
     let customOrderByDate = {};
     let sortableInst = null;
     let activeDate = TODAY_DATE;
-    let currentView = 'route'; // 'route' | 'cal' | 'detail'
+    let currentView = 'cal'; // 'cal' | 'route' | 'detail'
     let selectedId = 1;
     let tagQuery = '';
     let showAllCattle = false;
-    let calDate = '2026-12-21';
+    let calDate = TODAY_DATE;
     function isWeekendDate(ds) {
       if (!ds) return false;
       const dow = new Date(ds + 'T00:00:00').getDay();
@@ -2837,10 +2837,9 @@
         c.onclick = () => {
           calDate = c.dataset.d;
           activeDate = c.dataset.d;
-          renderCal();
-          const ordered = getOrdered(calDate);
-          renderMap(ordered);
-          fitRouteBounds(ordered);
+          const ordered = getOrdered(activeDate);
+          renderRoute(ordered);
+          setView('route');
         };
       });
       const openBtn = document.getElementById('btn-open-day-route');
@@ -2877,7 +2876,8 @@
         const ordered = getOrdered();
         title.textContent = formatDateTitle(activeDate);
         sub.textContent = String(ordered.length);
-        back.style.display = activeDate === TODAY_DATE ? 'none' : 'inline-flex';
+        back.style.display = 'inline-flex';
+        back.title = '캘린더로';
         tools.classList.remove('pinned');
         meta.classList.remove('hidden');
         rail.classList.remove('tall');
@@ -2885,10 +2885,18 @@
           renderMap(ordered);
           fitRouteBounds(ordered);
         }
+      } else if (v === 'cal') {
+        title.textContent = '일정 캘린더';
+        sub.textContent = '';
+        back.style.display = 'none';
+        tools.classList.add('pinned');
+        meta.classList.add('hidden');
+        rail.classList.add('tall');
       } else {
-        title.textContent = v === 'cal' ? '일정 캘린더' : (FARMS.find((x) => x.id === selectedId)?.kind === 'pig' ? '돼지 채혈' : '축산물이력제');
+        title.textContent = FARMS.find((x) => x.id === selectedId)?.kind === 'pig' ? '돼지 채혈' : '축산물이력제';
         sub.textContent = '';
         back.style.display = 'inline-flex';
+        back.title = '동선으로';
         tools.classList.add('pinned');
         meta.classList.add('hidden');
         rail.classList.add('tall');
@@ -3072,6 +3080,7 @@
     window._naviDsnf = (idx) => { const d = dsnfItems[idx]; if (d) openKakaoNavi(d); };
 
     document.addEventListener('DOMContentLoaded', () => {
+      setView('cal');
       render();
       initMap(() => {
         renderMap(getOrdered());
@@ -3128,8 +3137,11 @@
       });
 
       document.getElementById('btn-back').onclick = () => {
-        if (currentView === 'route' && activeDate !== TODAY_DATE) {
-          activeDate = TODAY_DATE;
+        if (currentView === 'route') {
+          calDate = activeDate;
+          setView('cal');
+          renderCal();
+          return;
         }
         setView('route');
         render();
