@@ -191,6 +191,30 @@
       filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 1px 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 2px 6px rgba(0, 12, 30, 0.14));
     }
 
+    /* Floating Recalculate Button (bottom-right next to rail) */
+    .recalc-float {
+      position: absolute;
+      bottom: 20px;
+      right: 396px;
+      z-index: 600;
+      height: 44px;
+      padding: 0 14px;
+      border: none;
+      border-radius: var(--r-lg);
+      background: var(--canvas);
+      color: var(--g800);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-chip);
+      cursor: pointer;
+    }
+    .recalc-float:hover { background: var(--g50); color: var(--g900); box-shadow: var(--shadow-rail); }
+    .recalc-float svg { width: 16px; height: 16px; stroke-width: 2; color: var(--primary); }
+
     /* Right Floating Route Rail (TDS) */
     .rail {
       position: absolute;
@@ -705,6 +729,7 @@
     /* Galaxy Tab 11" Landscape (1024px ~ 1366px, 16:10) */
     @media (min-width: 900px) and (max-width: 1366px) and (orientation: landscape) {
       .rail { width: 348px; top: 14px; right: 14px; bottom: 14px; }
+      .recalc-float { bottom: 14px; right: 376px; }
       .logo-float { top: 14px; left: 14px; padding: 10px 15px; }
     }
 
@@ -730,6 +755,7 @@
         border-bottom-color: var(--line);
       }
       .leaflet-control-zoom { margin: 0 0 calc(44vh + 22px) 12px !important; }
+      .recalc-float { bottom: calc(44% + 22px); right: 12px; }
     }
   </style>
 </head>
@@ -743,12 +769,18 @@
         <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" />
       </a>
 
+      <!-- Bottom-Right Floating Recalculate Button (next to rail) -->
+      <button id="btn-gps" class="recalc-float" type="button" title="현재 위치 기준 최단거리 재계산">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        재계산
+      </button>
+
       <!-- Right Floating Route Rail -->
       <aside class="rail" id="rail">
         <div class="rail-head">
           <div class="rail-title-wrap">
-            <h1 class="rail-title" id="rail-title">오늘 동선</h1>
-            <span class="rail-sub" id="rail-sub">10</span>
+            <h1 class="rail-title" id="rail-title">12월 18일 (금)</h1>
+            <span class="rail-sub" id="rail-sub">5</span>
           </div>
           <div class="rail-tools" id="rail-tools">
             <button id="btn-back" class="icon-btn" type="button" title="동선으로" style="display:none;">
@@ -756,9 +788,6 @@
             </button>
             <button id="btn-add-farm" class="icon-btn" type="button" title="농가 검색 및 동선 추가">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
-            </button>
-            <button id="btn-gps" class="icon-btn" type="button" title="현재 내 위치로 최단거리 재계산">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
             </button>
             <button id="btn-cal" class="icon-btn" type="button" title="일정 캘린더">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
@@ -1175,6 +1204,12 @@
       window.addEventListener('resize', () => map.invalidateSize());
     }
 
+    function formatDateTitle(ds) {
+      const dows = ['일', '월', '화', '수', '목', '금', '토'];
+      const d = new Date(ds + 'T00:00:00');
+      return `${d.getMonth() + 1}월 ${d.getDate()}일 (${dows[d.getDay()]})`;
+    }
+
     function render() {
       const ordered = getOrdered();
       let dist = 0, total = 0, done = 0, prev = MY_POS;
@@ -1184,9 +1219,8 @@
         total += p.target;
         done += p.done;
       });
-      const dateLabel = activeDate === TODAY_DATE ? '오늘 동선' : `${activeDate.slice(5).replace('-', '/')} 동선`;
       document.getElementById('rail-title').textContent = currentView === 'route'
-        ? dateLabel
+        ? formatDateTitle(activeDate)
         : (currentView === 'cal' ? '일정 캘린더' : (FARMS.find((x) => x.id === selectedId)?.kind === 'pig' ? '돼지 채혈' : '축산물이력제'));
       document.getElementById('rail-sub').textContent = currentView === 'route' ? `${ordered.length}` : '';
       document.getElementById('meta-text').textContent = `${dist.toFixed(1)} km · ${done} / ${total}두`;
@@ -1565,7 +1599,7 @@
       const rail = document.getElementById('rail');
       if (v === 'route') {
         const ordered = getOrdered();
-        title.textContent = activeDate === TODAY_DATE ? '오늘 동선' : `${activeDate.slice(5).replace('-', '/')} 동선`;
+        title.textContent = formatDateTitle(activeDate);
         sub.textContent = String(ordered.length);
         back.style.display = activeDate === TODAY_DATE ? 'none' : 'inline-flex';
         tools.classList.remove('pinned');
