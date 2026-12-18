@@ -6,8 +6,8 @@
   <title>가축위생방역지원본부 — 현장 채혈 동선</title>
   <link rel="icon" type="image/png" href="/lhca-official-logo.png" />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg-stage: #EAE9E4;
@@ -88,7 +88,7 @@
     }
     body.preview-tab11 .tab-badge { display: block; }
 
-    /* Full-bleed Muted Map */
+    /* Full-bleed Muted Map (OSM via Leaflet + CSS grayscale) */
     #field-map {
       position: absolute;
       inset: 0;
@@ -96,6 +96,9 @@
       height: 100%;
       z-index: 1;
       background: #F3F3F1;
+    }
+    .leaflet-tile-pane {
+      filter: grayscale(100%) contrast(0.9) brightness(1.05);
     }
     /* Subtle minimalist Leaflet zoom controls */
     .leaflet-control-zoom {
@@ -467,6 +470,44 @@
       color: var(--ink-2);
     }
     .sop-list { margin: 6px 0 0 15px; font-size: 12px; color: var(--ink-2); line-height: 1.55; }
+    .sop-hover { cursor: default; }
+    .sop-hover-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .sop-hover-head span { font-size: 11px; color: var(--ink-3); font-weight: 500; }
+    .sop-hover-body {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.24s ease, opacity 0.18s ease, margin-top 0.18s ease;
+    }
+    .sop-hover:hover .sop-hover-body,
+    .sop-hover.open .sop-hover-body {
+      max-height: 220px;
+      opacity: 1;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+    .more-btn {
+      width: 100%;
+      height: 34px;
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .more-btn:hover { background: var(--surface-hover); color: var(--ink); }
 
     .input {
       width: 100%;
@@ -856,122 +897,40 @@
       },
     };
 
-    // 오늘 채혈 예정 10개 농가 (안성권 샘플)
+    // 10~50두 랜덤 이력번호 생성기 (시안용)
+    function makeCattle(prefix, count) {
+      const sexes = ['암', '암', '암', '거세', '수'];
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const last4 = String(1000 + i * 7 + (prefix % 9)).padStart(4, '0').slice(-4);
+        const age = 8 + ((i * 5 + prefix) % 42);
+        const sex = sexes[(i + prefix) % sexes.length];
+        out.push({
+          tag: `0021-${prefix}-${last4}`,
+          sex,
+          age,
+          target: age >= 12,
+          checked: false,
+        });
+      }
+      return out;
+    }
+    const rand10to50 = () => Math.floor(Math.random() * 41) + 10;
+
+    // 오늘 채혈 예정 10개 농가 (안성권 샘플, 이력제 10~50두 랜덤 부여)
     const FARMS = [
-      {
-        id: 1, name: '한빛 한우농장', owner: '김철수', phone: '010-2345-6789', farmNo: '104821',
-        species: '한우', sopKey: 'cow_brucella', risk: 'low', addr: '안성시 보개면 기좌리 112',
-        lat: 37.0412, lng: 127.2915, totalHeads: 38, chute: '유압 보정틀',
-        memo: '오전 9~11시 농장주 상주, 진입로 양호',
-        cattle: [
-          { tag: '0021-4829-1034', sex: '암', age: 28, target: true, checked: false },
-          { tag: '0021-4829-1039', sex: '암', age: 34, target: true, checked: false },
-          { tag: '0021-4829-1052', sex: '거세', age: 19, target: true, checked: false },
-          { tag: '0021-4829-1088', sex: '암', age: 11, target: false, checked: false },
-        ],
-      },
-      {
-        id: 2, name: '푸른들 축산', owner: '이영희', phone: '010-3456-7890', farmNo: '109334',
-        species: '한우', sopKey: 'cow_fmd', risk: 'high', addr: '안성시 대덕면 소현리 45',
-        lat: 37.0185, lng: 127.2320, totalHeads: 145, chute: '수동 보정틀',
-        memo: '2동 3번 칸 암소(4412) 예민 — 보정 주의',
-        cattle: [
-          { tag: '0021-6012-4412', sex: '암', age: 42, target: true, checked: false },
-          { tag: '0021-6012-4418', sex: '암', age: 31, target: true, checked: false },
-          { tag: '0021-6012-4425', sex: '거세', age: 24, target: true, checked: false },
-          { tag: '0021-6012-4431', sex: '암', age: 27, target: true, checked: false },
-        ],
-      },
-      {
-        id: 3, name: '솔바람 목장', owner: '박민수', phone: '010-4567-8901', farmNo: '112058',
-        species: '육우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 금광면 내우리 78',
-        lat: 36.9960, lng: 127.3260, totalHeads: 52, chute: '유압 보정틀',
-        memo: '소독시설 통과 후 주차, 외국인 근로자 1명',
-        cattle: [
-          { tag: '0021-7731-8801', sex: '거세', age: 18, target: true, checked: false },
-          { tag: '0021-7731-8807', sex: '거세', age: 20, target: true, checked: false },
-          { tag: '0021-7731-8815', sex: '거세', age: 16, target: true, checked: false },
-        ],
-      },
-      {
-        id: 4, name: '서운 한우영농', owner: '최정호', phone: '010-5678-9012', farmNo: '115892',
-        species: '한우', sopKey: 'cow_brucella', risk: 'medium', addr: '안성시 서운면 신촌리 203',
-        lat: 36.9520, lng: 127.2690, totalHeads: 74, chute: '보정틀 없음',
-        memo: '보정틀 없음 — 보조 인력·로프 확인 필요',
-        cattle: [
-          { tag: '0021-8904-2203', sex: '암', age: 36, target: true, checked: false },
-          { tag: '0021-8904-2219', sex: '암', age: 29, target: true, checked: false },
-          { tag: '0021-8904-2244', sex: '암', age: 40, target: true, checked: false },
-        ],
-      },
-      {
-        id: 5, name: '미양 산마루농장', owner: '정수진', phone: '010-6789-0123', farmNo: '118440',
-        species: '한우', sopKey: 'cow_brucella', risk: 'medium', addr: '안성시 미양면 양지리 61',
-        lat: 36.9715, lng: 127.2210, totalHeads: 60, chute: '유압 보정틀',
-        memo: '오후 1시 이후 방문 선호',
-        cattle: [
-          { tag: '0021-9120-5502', sex: '암', age: 25, target: true, checked: false },
-          { tag: '0021-9120-5511', sex: '암', age: 33, target: true, checked: false },
-        ],
-      },
-      {
-        id: 6, name: '공도 맑은목장', owner: '한상우', phone: '010-7123-4560', farmNo: '121094',
-        species: '한우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 공도읍 건천리 88',
-        lat: 37.0030, lng: 127.1850, totalHeads: 41, chute: '유압 보정틀',
-        memo: '우사 1동, 도착 10분 전 연락 요청',
-        cattle: [
-          { tag: '0021-3340-7102', sex: '암', age: 22, target: true, checked: false },
-          { tag: '0021-3340-7109', sex: '거세', age: 15, target: true, checked: false },
-          { tag: '0021-3340-7118', sex: '암', age: 30, target: true, checked: false },
-        ],
-      },
-      {
-        id: 7, name: '양성 청정축산', owner: '조은별', phone: '010-8234-5671', farmNo: '124510',
-        species: '육우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 양성면 동항리 154',
-        lat: 37.0720, lng: 127.2180, totalHeads: 68, chute: '유압 보정틀',
-        memo: '신축 축사, 자동 소독기 가동 중',
-        cattle: [
-          { tag: '0021-5109-6301', sex: '거세', age: 19, target: true, checked: false },
-          { tag: '0021-5109-6308', sex: '거세', age: 21, target: true, checked: false },
-          { tag: '0021-5109-6314', sex: '거세', age: 17, target: true, checked: false },
-          { tag: '0021-5109-6320', sex: '거세', age: 20, target: true, checked: false },
-        ],
-      },
-      {
-        id: 8, name: '원곡 솔밭한우', owner: '서동현', phone: '010-9345-6782', farmNo: '127883',
-        species: '한우', sopKey: 'cow_brucella', risk: 'medium', addr: '안성시 원곡면 내가천리 39',
-        lat: 37.0510, lng: 127.1620, totalHeads: 55, chute: '수동 보정틀',
-        memo: '출하 예정 3두 거래전 검사',
-        cattle: [
-          { tag: '0021-6642-3011', sex: '암', age: 38, target: true, checked: false },
-          { tag: '0021-6642-3019', sex: '암', age: 44, target: true, checked: false },
-          { tag: '0021-6642-3027', sex: '거세', age: 29, target: true, checked: false },
-        ],
-      },
-      {
-        id: 9, name: '고삼 들녘농장', owner: '임태준', phone: '010-4456-7893', farmNo: '130229',
-        species: '한우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 고삼면 가유리 27',
-        lat: 37.0815, lng: 127.2740, totalHeads: 49, chute: '유압 보정틀',
-        memo: '고삼저수지 인근, 안개 시 진입 주의',
-        cattle: [
-          { tag: '0021-7901-9402', sex: '암', age: 26, target: true, checked: false },
-          { tag: '0021-7901-9408', sex: '암', age: 14, target: true, checked: false },
-          { tag: '0021-7901-9415', sex: '암', age: 32, target: true, checked: false },
-        ],
-      },
-      {
-        id: 10, name: '삼죽 하늘목장', owner: '배지훈', phone: '010-5567-8904', farmNo: '133915',
-        species: '한우', sopKey: 'cow_fmd', risk: 'high', addr: '안성시 삼죽면 내강리 190',
-        lat: 37.0640, lng: 127.3620, totalHeads: 162, chute: '유압 보정틀',
-        memo: '대규모 농장 — 방역안전 모드 시 후순위 권장',
-        cattle: [
-          { tag: '0021-8422-1104', sex: '암', age: 35, target: true, checked: false },
-          { tag: '0021-8422-1112', sex: '암', age: 28, target: true, checked: false },
-          { tag: '0021-8422-1120', sex: '거세', age: 23, target: true, checked: false },
-          { tag: '0021-8422-1129', sex: '암', age: 41, target: true, checked: false },
-        ],
-      },
+      { id: 1, name: '한빛 한우농장', owner: '김철수', phone: '010-2345-6789', farmNo: '104821', species: '한우', sopKey: 'cow_brucella', risk: 'low', addr: '안성시 보개면 기좌리 112', lat: 37.0412, lng: 127.2915, chute: '유압 보정틀', memo: '오전 9~11시 농장주 상주, 진입로 양호', cattle: makeCattle(4829, rand10to50()) },
+      { id: 2, name: '푸른들 축산', owner: '이영희', phone: '010-3456-7890', farmNo: '109334', species: '한우', sopKey: 'cow_fmd', risk: 'high', addr: '안성시 대덕면 소현리 45', lat: 37.0185, lng: 127.2320, chute: '수동 보정틀', memo: '2동 3번 칸 암소 예민 — 보정 주의', cattle: makeCattle(6012, rand10to50()) },
+      { id: 3, name: '솔바람 목장', owner: '박민수', phone: '010-4567-8901', farmNo: '112058', species: '육우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 금광면 내우리 78', lat: 36.9960, lng: 127.3260, chute: '유압 보정틀', memo: '소독시설 통과 후 주차, 외국인 근로자 1명', cattle: makeCattle(7731, rand10to50()) },
+      { id: 4, name: '서운 한우영농', owner: '최정호', phone: '010-5678-9012', farmNo: '115892', species: '한우', sopKey: 'cow_brucella', risk: 'medium', addr: '안성시 서운면 신촌리 203', lat: 36.9520, lng: 127.2690, chute: '보정틀 없음', memo: '보정틀 없음 — 보조 인력·로프 확인 필요', cattle: makeCattle(8904, rand10to50()) },
+      { id: 5, name: '미양 산마루농장', owner: '정수진', phone: '010-6789-0123', farmNo: '118440', species: '한우', sopKey: 'cow_brucella', risk: 'medium', addr: '안성시 미양면 양지리 61', lat: 36.9715, lng: 127.2210, chute: '유압 보정틀', memo: '오후 1시 이후 방문 선호', cattle: makeCattle(9120, rand10to50()) },
+      { id: 6, name: '공도 맑은목장', owner: '한상우', phone: '010-7123-4560', farmNo: '121094', species: '한우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 공도읍 건천리 88', lat: 37.0030, lng: 127.1850, chute: '유압 보정틀', memo: '우사 1동, 도착 10분 전 연락 요청', cattle: makeCattle(3340, rand10to50()) },
+      { id: 7, name: '양성 청정축산', owner: '조은별', phone: '010-8234-5671', farmNo: '124510', species: '육우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 양성면 동항리 154', lat: 37.0720, lng: 127.2180, chute: '유압 보정틀', memo: '신축 축사, 자동 소독기 가동 중', cattle: makeCattle(5109, rand10to50()) },
+      { id: 8, name: '원곡 솔밭한우', owner: '서동현', phone: '010-9345-6782', farmNo: '127883', species: '한우', sopKey: 'cow_brucella', risk: 'medium', addr: '안성시 원곡면 내가천리 39', lat: 37.0510, lng: 127.1620, chute: '수동 보정틀', memo: '출하 예정 개체 거래전 검사', cattle: makeCattle(6642, rand10to50()) },
+      { id: 9, name: '고삼 들녘농장', owner: '임태준', phone: '010-4456-7893', farmNo: '130229', species: '한우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 고삼면 가유리 27', lat: 37.0815, lng: 127.2740, chute: '유압 보정틀', memo: '고삼저수지 인근, 안개 시 진입 주의', cattle: makeCattle(7901, rand10to50()) },
+      { id: 10, name: '삼죽 하늘목장', owner: '배지훈', phone: '010-5567-8904', farmNo: '133915', species: '한우', sopKey: 'cow_fmd', risk: 'high', addr: '안성시 삼죽면 내강리 190', lat: 37.0640, lng: 127.3620, chute: '유압 보정틀', memo: '대규모 농장 — 방역안전 모드 시 후순위 권장', cattle: makeCattle(8422, rand10to50()) },
     ];
+    FARMS.forEach((f) => { f.totalHeads = f.cattle.length; });
 
     const SCHEDULES = [
       { id: 1, date: '2026-12-18', time: '09:00', farm: '안성권 한우·육우 10농가', owner: '김철수 외 9명', species: '한우', heads: 32, sopKey: 'cow_fmd', me: true, ow: true },
@@ -982,9 +941,10 @@
     ];
 
     let mode = 'shortest';
+    let currentView = 'route'; // 'route' | 'cal' | 'detail'
     let selectedId = 1;
-    let site = 'tail';
     let tagQuery = '';
+    let showAllCattle = false;
     let calDate = '2026-12-23';
     let alertCfg = { enabled: true, ch: 'kakao', prev: true, t30: true, t10: true };
     let map, layer;
@@ -1024,13 +984,14 @@
 
     function initMap() {
       map = L.map('field-map', { zoomControl: false }).setView([37.022, 127.275], 12);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
       }).addTo(map);
       L.control.zoom({ position: 'bottomleft' }).addTo(map);
       layer = L.layerGroup().addTo(map);
+      setTimeout(() => map.invalidateSize(), 200);
+      window.addEventListener('resize', () => map.invalidateSize());
     }
 
     function render() {
@@ -1050,6 +1011,27 @@
 
     function renderMap(ordered) {
       layer.clearLayers();
+
+      // 상세(농가 선택) 화면에서는 좌측 지도에 해당 농가 1개만 표시
+      if (currentView === 'detail') {
+        const f = ordered.find((x) => x.id === selectedId) || ordered[0];
+        const idx = ordered.findIndex((x) => x.id === f.id);
+        const targets = f.cattle.filter((c) => c.target);
+        const isDone = targets.length > 0 && targets.every((c) => c.checked);
+        const cls = isDone ? 'done' : f.risk === 'high' ? 'high' : '';
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="pin ${cls}" style="width:34px;height:34px;font-size:13px;">${isDone ? '✓' : idx + 1}</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+        });
+        L.marker([f.lat, f.lng], { icon })
+          .bindTooltip(`${idx + 1}. ${f.name} · ${f.addr}`, { className: 'clean-tip', direction: 'top', offset: [0, -16], permanent: true })
+          .addTo(layer);
+        map.setView([f.lat, f.lng], 14, { animate: true });
+        return;
+      }
+
       // Start point (my location)
       L.circleMarker([MY_POS.lat, MY_POS.lng], {
         radius: 6, color: '#fff', weight: 2.5, fillColor: '#1F6E43', fillOpacity: 1,
@@ -1077,12 +1059,16 @@
         const sop = SOP[f.sopKey];
         const m = L.marker([f.lat, f.lng], { icon }).addTo(layer);
         m.bindTooltip(`${i + 1}. ${f.name} · ${sop.title}`, { className: 'clean-tip', direction: 'top', offset: [0, -12] });
-        m.on('click', () => {
-          selectedId = f.id;
-          setView('detail');
-          renderDetail();
-        });
+        m.on('click', () => openFarmDetail(f.id));
       });
+    }
+
+    function openFarmDetail(id) {
+      selectedId = id;
+      tagQuery = '';
+      showAllCattle = false;
+      setView('detail');
+      render();
     }
 
     function renderRoute(ordered) {
@@ -1129,14 +1115,7 @@
         };
         row.onclick = (e) => {
           if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping')) return;
-          selectedId = id;
-          if (e.target.closest('.a-detail')) {
-            setView('detail');
-            renderDetail();
-          } else {
-            el.querySelectorAll('.stop-row.expanded').forEach((r) => r !== row && r.classList.remove('expanded'));
-            row.classList.toggle('expanded');
-          }
+          openFarmDetail(id);
         };
       });
       el.querySelectorAll('.a-navi').forEach((b) => (b.onclick = () => toast(`${b.dataset.name} 길안내 실행`)));
@@ -1150,6 +1129,8 @@
       const targets = f.cattle.filter((c) => c.target);
       const checked = targets.filter((c) => c.checked).length;
       const list = f.cattle.filter((c) => c.tag.replace(/-/g, '').includes(tagQuery.replace(/-/g, '')));
+      const visibleList = showAllCattle ? list : list.slice(0, 10);
+      const remain = list.length - visibleList.length;
       const el = document.getElementById('view-detail');
 
       el.innerHTML = `
@@ -1167,25 +1148,26 @@
           <div class="note-line">${f.memo}</div>
         </div>
 
-        <div class="block subtle">
-          <div class="block-label">SOP 기준 · ${sop.title}</div>
-          <div style="font-size:12.5px; font-weight:600; color:var(--ink);">${sop.breakdown}</div>
-          <div style="font-size:11.5px; color:var(--ink-2); margin-top:2px;">용기: ${sop.tube}</div>
-          <ul class="sop-list">${sop.rules.map((r) => `<li>${r}</li>`).join('')}</ul>
+        <div class="block subtle sop-hover" id="sop-hover">
+          <div class="sop-hover-head">
+            <div>SOP · ${sop.title}</div>
+            <span>마우스 올려 확인</span>
+          </div>
+          <div class="sop-hover-body">
+            <div style="font-size:12px; font-weight:600; color:var(--ink);">${sop.breakdown}</div>
+            <div style="font-size:11.5px; color:var(--ink-2); margin-top:2px;">용기: ${sop.tube}</div>
+            <ul class="sop-list">${sop.rules.map((r) => `<li>${r}</li>`).join('')}</ul>
+          </div>
         </div>
 
         <div class="block">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <span class="block-label" style="margin:0;">축산물이력제</span>
+            <span class="block-label" style="margin:0;">축산물이력제 (${f.totalHeads}두)</span>
             <span style="font-size:12px; font-weight:700; color:${checked === targets.length ? 'var(--lhca-green)' : 'var(--ink)'};">${checked} / ${targets.length}두</span>
-          </div>
-          <div class="seg" style="width:100%; margin-bottom:8px;">
-            <button type="button" id="st-tail" class="${site === 'tail' ? 'active' : ''}" style="flex:1; padding:5px 0;">꼬리 채혈</button>
-            <button type="button" id="st-neck" class="${site === 'neck' ? 'active' : ''}" style="flex:1; padding:5px 0;">목 채혈</button>
           </div>
           <input id="tag-q" class="input" type="text" placeholder="귀표 뒤 4자리 검색" value="${tagQuery}" style="margin-bottom:6px;" />
           <div>
-            ${list.map((c) => {
+            ${visibleList.map((c) => {
               const p = c.tag.split('-');
               return `
               <label class="tag-row ${c.target ? '' : 'non-target'}" style="cursor:${c.target ? 'pointer' : 'default'};">
@@ -1199,14 +1181,21 @@
               </label>`;
             }).join('')}
           </div>
+          ${list.length > 10
+            ? `<button id="btn-more-cattle" class="more-btn" type="button">${showAllCattle ? '접기' : `더보기 (+${remain}두)`}</button>`
+            : ''}
         </div>
       `;
 
-      document.getElementById('st-tail').onclick = () => { site = 'tail'; renderDetail(); };
-      document.getElementById('st-neck').onclick = () => { site = 'neck'; renderDetail(); };
+      document.getElementById('sop-hover').onclick = (e) => e.currentTarget.classList.toggle('open');
+      const moreBtn = document.getElementById('btn-more-cattle');
+      if (moreBtn) {
+        moreBtn.onclick = () => { showAllCattle = !showAllCattle; renderDetail(); };
+      }
       const q = document.getElementById('tag-q');
       q.oninput = (e) => {
         tagQuery = e.target.value;
+        showAllCattle = false;
         renderDetail();
         const nq = document.getElementById('tag-q');
         nq.focus();
@@ -1216,7 +1205,7 @@
         chk.onchange = () => {
           const it = f.cattle.find((c) => c.tag === chk.dataset.tag);
           if (it) it.checked = chk.checked;
-          if (chk.checked) toast(`${chk.dataset.tag.slice(-4)}번 (${site === 'tail' ? '꼬리' : '목'}) 완료`);
+          if (chk.checked) toast(`${chk.dataset.tag.slice(-4)}번 채혈 완료`);
           render();
         };
       });
@@ -1285,6 +1274,7 @@
     }
 
     function setView(v) {
+      currentView = v;
       document.getElementById('view-route').style.display = v === 'route' ? 'block' : 'none';
       document.getElementById('view-cal').style.display = v === 'cal' ? 'block' : 'none';
       document.getElementById('view-detail').style.display = v === 'detail' ? 'block' : 'none';
@@ -1301,6 +1291,12 @@
         tools.classList.remove('pinned');
         meta.classList.remove('hidden');
         rail.classList.remove('tall');
+        if (map && layer) {
+          const ordered = getOrdered();
+          renderMap(ordered);
+          const bounds = L.latLngBounds([[MY_POS.lat, MY_POS.lng], ...ordered.map((f) => [f.lat, f.lng])]);
+          map.fitBounds(bounds.pad(0.18));
+        }
       } else {
         title.textContent = v === 'cal' ? '일정 캘린더' : '축산물이력제';
         sub.textContent = '';
