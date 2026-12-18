@@ -1974,7 +1974,10 @@
           center: new kakao.maps.LatLng(START_DEFAULT.lat, START_DEFAULT.lng),
           level: 7,
         });
-        kakao.maps.event.addListener(map, 'click', () => closePopup(true));
+        kakao.maps.event.addListener(map, 'click', () => {
+        if (Date.now() - lastLineClickAt < 150) return;
+        closePopup(true);
+      });
         window.addEventListener('resize', () => { if (map) map.relayout(); });
         if (onReady) onReady();
       });
@@ -2116,6 +2119,29 @@
       return LEG_COLORS[Math.max(0, farmIdx) % LEG_COLORS.length];
     }
 
+    let lastLineClickAt = 0;
+    function selectRouteLeg(segIdx) {
+      lastLineClickAt = Date.now();
+      const totalSegs = currentWaypoints.length - 1;
+      if (segIdx < 0 || segIdx >= totalSegs) return;
+      drawStraightRoute(currentWaypoints, currentHasDsnf, segIdx);
+      const ordered = getOrdered();
+      const activeFarms = ordered.filter((f) => !getFarmProgress(f).isDone);
+      const hasDsnf = currentHasDsnf;
+      const firstFarmLeg = hasDsnf ? 2 : 1;
+      const activeIdx = segIdx - firstFarmLeg;
+      if (activeIdx >= 0 && activeIdx < activeFarms.length) {
+        const f = activeFarms[activeIdx];
+        const origIdx = ordered.findIndex((x) => x.id === f.id);
+        openPopup(f.lat, f.lng, buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf));
+        fitLegBounds(segIdx, f.lat, f.lng);
+      } else {
+        closePopup(false);
+        const a = currentWaypoints[segIdx];
+        fitLegBounds(segIdx, a?.lat, a?.lng);
+      }
+    }
+
     function drawStraightRoute(waypoints, hasDsnf, highlightIdx = -1) {
       if (!map || !window.kakao) return;
       clearOverlays(roadOverlays);
@@ -2151,7 +2177,17 @@
           strokeOpacity: dimmed ? 0.3 : 1,
           zIndex: isHi ? 9 : 3,
         });
-        roadOverlays.push(casing, line);
+        const hitLine = new kakao.maps.Polyline({
+          map, path,
+          strokeWeight: 24,
+          strokeColor: '#000000',
+          strokeOpacity: 0.001,
+          zIndex: isHi ? 12 : 6,
+        });
+        const segIndex = i;
+        kakao.maps.event.addListener(hitLine, 'click', () => selectRouteLeg(segIndex));
+        kakao.maps.event.addListener(line, 'click', () => selectRouteLeg(segIndex));
+        roadOverlays.push(casing, line, hitLine);
         straightLegLines.push(line);
 
         if (isHi) {
@@ -2165,6 +2201,7 @@
           pillEl.className = 'leg-pill';
           pillEl.style.cssText = `border:2px solid ${color}; font-size:12px; padding:4px 10px; box-shadow:0 4px 14px rgba(0,12,30,0.22);`;
           pillEl.innerHTML = `<i style="background:${color}; width:7px; height:7px;"></i>${text}`;
+          pillEl.onclick = (e) => e.stopPropagation();
           const pillOv = new kakao.maps.CustomOverlay({
             map,
             position: new kakao.maps.LatLng(midPt[0], midPt[1]),
@@ -2519,7 +2556,13 @@
       el.querySelectorAll('.stop-row[data-dsnf-key]').forEach((row) => {
         row.onclick = (e) => {
           if (e.target.closest('.a-dsnf-navi')) return;
+          const willExpand = !row.classList.contains('expanded');
           row.classList.toggle('expanded');
+          if (willExpand && currentWaypoints.length >= 2) {
+            const key = row.dataset.dsnfKey;
+            const segIdx = key === 'start' ? 1 : currentWaypoints.length - 2;
+            selectRouteLeg(segIdx);
+          }
         };
       });
       el.querySelectorAll('.a-dsnf-navi').forEach((b) => {
