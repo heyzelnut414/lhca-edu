@@ -3425,7 +3425,55 @@
       }
     }
 
-    function openAiBriefing() {
+    let cachedWeather = null;
+    function wmoToKorean(code) {
+      if (code === 0) return '맑음';
+      if (code === 1 || code === 2) return '구름 조금';
+      if (code === 3) return '흐림';
+      if (code === 45 || code === 48) return '안개';
+      if (code >= 51 && code <= 57) return '이슬비';
+      if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return '비';
+      if ((code >= 71 && code <= 77) || code === 85 || code === 86) return '눈';
+      if (code >= 95) return '천둥번개';
+      return '맑음';
+    }
+    async function fetchWeatherAt(lat, lng, isGps) {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code&timezone=Asia%2FSeoul`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const cur = data?.current;
+      if (!cur || typeof cur.temperature_2m !== 'number') return null;
+      return {
+        temp: Math.round(cur.temperature_2m),
+        label: wmoToKorean(cur.weather_code),
+        isGps,
+      };
+    }
+    async function fetchBriefWeather() {
+      let lat = MY_POS.lat, lng = MY_POS.lng, isGps = false;
+      if (navigator.geolocation) {
+        try {
+          const pos = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+              enableHighAccuracy: false,
+              timeout: 1800,
+              maximumAge: 300000,
+            });
+          });
+          lat = pos.coords.latitude;
+          lng = pos.coords.longitude;
+          isGps = true;
+        } catch {}
+      }
+      try {
+        const w = await fetchWeatherAt(lat, lng, isGps);
+        if (w) { cachedWeather = w; return w; }
+      } catch {}
+      return cachedWeather;
+    }
+
+    async function openAiBriefing() {
       const hour = new Date().getHours();
       const greet = hour < 12 ? '좋은 오전이에요, 방역사님' : (hour < 18 ? '안녕하세요, 방역사님' : '수고 많으세요, 방역사님');
       const dows = ['일', '월', '화', '수', '목', '금', '토'];
@@ -3441,34 +3489,47 @@
       if (pigCnt) parts.push(`돼지 ${pigCnt}곳`);
       if (chkCnt) parts.push(`닭 ${chkCnt}곳`);
       const breakdown = parts.join(' · ') || '예정 없음';
-      const firstFarm = todayFarms[0];
-      const { startDsnf } = getAutoDisinfectionStops(todayFarms);
 
       document.getElementById('brief-greeting').textContent = greet;
       document.getElementById('brief-date').textContent = `${dateStr} · 홍성 관할 브리핑`;
 
       const chipsEl = document.getElementById('brief-chips');
+      const weatherChipHtml = cachedWeather
+        ? `<span class="brief-chip" id="brief-weather-chip">${cachedWeather.label} ${cachedWeather.temp}°C</span>`
+        : '<span class="brief-chip" id="brief-weather-chip">날씨 확인 중</span>';
       chipsEl.innerHTML = todayFarms.length
-        ? `<span class="brief-chip primary">오늘 ${todayFarms.length}곳</span><span class="brief-chip">${breakdown}</span>`
-        : '<span class="brief-chip">오늘 예정 없음</span>';
+        ? `<span class="brief-chip primary">오늘 ${todayFarms.length}곳</span><span class="brief-chip">${breakdown}</span>${weatherChipHtml}`
+        : `<span class="brief-chip">오늘 예정 없음</span>${weatherChipHtml}`;
 
       const bodyEl = document.getElementById('brief-body');
+      const baseSpeech = todayFarms.length
+        ? `${greet}. 오늘 방문 대상 농가는 총 ${todayFarms.length}곳입니다.`
+        : `${greet}. 오늘 예정된 방문 농가가 없습니다.`;
       if (todayFarms.length) {
         const listHtml = todayFarms
           .map((f, i) => `<div style="display:flex; align-items:center; justify-content:space-between; padding:4px 0;${i ? ' border-top:1px solid var(--g200);' : ''}"><span><strong style="margin-right:6px;">${i + 1}.</strong>${f.name}</span><span style="font-size:12px; color:var(--g500);">${speciesLabel(f.kind)}</span></div>`)
           .join('');
         bodyEl.innerHTML = `<p style="margin-bottom:10px;">오늘 방문 대상 농가는 총 <strong>${todayFarms.length}곳</strong>이에요.</p>${listHtml}`;
-        const names = todayFarms.map((f) => f.name).join(', ');
-        briefSpeechText = `${greet}. 오늘 방문 대상 농가는 총 ${todayFarms.length}곳입니다. ${names}입니다.`;
       } else {
         bodyEl.innerHTML = '<p>오늘 예정된 방문 농가가 없어요.</p>';
-        briefSpeechText = `${greet}. 오늘 예정된 방문 농가가 없습니다.`;
       }
+      briefSpeechText = baseSpeech;
 
       const screen = document.getElementById('briefing-screen');
       screen.classList.add('open');
-      playBriefSpeech();
       setTimeout(() => document.getElementById('btn-brief-start')?.focus(), 120);
+
+      const w = await fetchBriefWeather();
+      if (!screen.classList.contains('open')) return;
+      const wChip = document.getElementById('brief-weather-chip');
+      if (w) {
+        const locLabel = w.isGps ? '현 위치' : '홍성';
+        if (wChip) wChip.textContent = `${locLabel} ${w.label} ${w.temp}°C`;
+        briefSpeechText = `${baseSpeech} ${locLabel} 날씨는 ${w.label}, 기온은 ${w.temp}도입니다.`;
+      } else if (wChip) {
+        wChip.remove();
+      }
+      playBriefSpeech();
     }
 
     function enterFieldApp() {
