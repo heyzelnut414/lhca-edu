@@ -9,26 +9,46 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
+    /* Tokens from oh-my-design/design-md/toss/DESIGN.md (TDS) */
     :root {
-      --bg-stage: #EAE9E4;
-      --surface: #FFFFFF;
-      --surface-subtle: #F7F7F5;
-      --surface-hover: #F2F2EF;
-      --ink: #141413;
-      --ink-2: #575652;
-      --ink-3: #8E8D87;
-      --line: #E6E5E0;
-      --line-strong: #D4D3CC;
-      --accent: #18181B;
-      --lhca-green: #1F6E43;
-      --lhca-green-bg: #EEF6F1;
-      --lhca-red: #C42B1C;
-      --lhca-red-bg: #FCEFEE;
-      --shadow-float: 0 12px 36px rgba(20, 20, 19, 0.08), 0 2px 6px rgba(20, 20, 19, 0.04);
-      --shadow-chip: 0 4px 16px rgba(20, 20, 19, 0.06), 0 1px 2px rgba(20, 20, 19, 0.04);
-      --radius-lg: 20px;
-      --radius-md: 12px;
-      --radius-sm: 8px;
+      --primary: #3182f6;
+      --primary-hover: #2272eb;
+      --weak-bg: #e8f3ff;
+      --weak-fg: #1b64da;
+      --canvas: #ffffff;
+      --g50: #f9fafb;
+      --g100: #f2f4f6;
+      --g200: #e5e8eb;
+      --g300: #d1d6db;
+      --g400: #b0b8c1;
+      --g500: #8b95a1;
+      --g600: #6b7684;
+      --g700: #4e5968;
+      --g800: #333d4b;
+      --g900: #191f28;
+      --green50: #f0faf6;
+      --green500: #03b26c;
+      --red50: #ffeeee;
+      --red500: #f04452;
+      --red600: #e42939;
+      --bg-stage: #e5e8eb;
+      --shadow-rail: 0 18px 48px rgba(0, 12, 30, 0.14), 0 2px 8px rgba(0, 12, 30, 0.05);
+      --shadow-chip: 0 6px 20px rgba(0, 12, 30, 0.10), 0 1px 3px rgba(0, 12, 30, 0.04);
+      --r-sm: 8px;
+      --r-md: 10px;
+      --r-lg: 14px;
+      --r-xl: 16px;
+      --r-panel: 24px;
+      /* Semantic aliases mapped to TDS */
+      --ink: var(--g900);
+      --ink-2: var(--g700);
+      --ink-3: var(--g500);
+      --line: var(--g200);
+      --line-strong: var(--g300);
+      --surface: var(--canvas);
+      --surface-subtle: var(--g100);
+      --lhca-green: var(--green500);
+      --lhca-red: var(--red500);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -36,14 +56,21 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
       background: var(--bg-stage);
-      color: var(--ink);
+      color: var(--g900);
       -webkit-font-smoothing: antialiased;
       word-break: keep-all;
       overflow-wrap: break-word;
       font-feature-settings: "tnum" on, "lnum" on;
       font-variant-numeric: tabular-nums;
+    }
+
+    button { transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease; }
+    button:active { transform: scale(0.96); }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 1px #8ac0ff, 0 0 0 3px #b8d9ff;
     }
 
     /* Device Frame (for 11" Galaxy Tab 16:10 preview on desktop) */
@@ -99,108 +126,112 @@
       z-index: 1;
       background: #F3F3F1;
     }
-    /* Subtle minimalist Leaflet zoom controls */
+    /* TDS Leaflet controls */
     .leaflet-control-zoom {
-      border: 1px solid var(--line) !important;
-      border-radius: var(--radius-md) !important;
+      border: none !important;
+      border-radius: var(--r-lg) !important;
       overflow: hidden;
       box-shadow: var(--shadow-chip) !important;
-      margin: 0 0 18px 18px !important;
+      margin: 0 0 20px 20px !important;
     }
     .leaflet-control-zoom a {
-      width: 36px !important;
-      height: 36px !important;
-      line-height: 34px !important;
-      color: var(--ink) !important;
-      background: var(--surface) !important;
-      border-bottom: 1px solid var(--line) !important;
-      font-weight: 400 !important;
-      font-size: 16px !important;
+      width: 40px !important;
+      height: 40px !important;
+      line-height: 38px !important;
+      color: var(--g800) !important;
+      background: var(--canvas) !important;
+      border-bottom: 1px solid var(--g100) !important;
+      font-weight: 500 !important;
+      font-size: 18px !important;
     }
     .leaflet-control-zoom a:last-child { border-bottom: none !important; }
-    .leaflet-control-zoom a:hover { background: var(--surface-subtle) !important; }
+    .leaflet-control-zoom a:hover { background: var(--g50) !important; }
     .leaflet-control-attribution {
       font-size: 10px !important;
-      background: rgba(255,255,255,0.65) !important;
-      color: var(--ink-3) !important;
+      background: rgba(255,255,255,0.75) !important;
+      color: var(--g500) !important;
+      border-radius: 6px 0 0 0;
     }
     .leaflet-tooltip.clean-tip {
-      background: var(--ink);
+      background: rgba(25, 31, 40, 0.94);
       color: #fff;
       border: none;
-      border-radius: 8px;
-      padding: 6px 10px;
+      border-radius: 10px;
+      padding: 7px 12px;
       font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 12, 30, 0.22);
     }
-    .leaflet-tooltip.clean-tip::before { border-top-color: var(--ink); }
+    .leaflet-tooltip.clean-tip::before { border-top-color: rgba(25, 31, 40, 0.94); }
 
     /* Top-Left Floating Official Logo Only */
     .logo-float {
       position: absolute;
-      top: 18px;
-      left: 18px;
+      top: 20px;
+      left: 20px;
       z-index: 600;
       display: inline-flex;
       align-items: center;
-      padding: 10px 16px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 14px;
+      padding: 11px 18px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-radius: var(--r-xl);
       box-shadow: var(--shadow-chip);
       text-decoration: none;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .logo-float:hover {
       transform: translateY(-1px);
-      box-shadow: var(--shadow-float);
+      box-shadow: var(--shadow-rail);
     }
     .logo-float img {
-      height: 24px;
+      height: 25px;
       width: auto;
       display: block;
     }
 
-    /* Right Floating Route Rail */
+    /* Right Floating Route Rail (TDS) */
     .rail {
       position: absolute;
-      top: 18px;
-      right: 18px;
-      bottom: 18px;
-      width: 332px;
+      top: 20px;
+      right: 20px;
+      bottom: 20px;
+      width: 360px;
       z-index: 600;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-float);
+      background: var(--canvas);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-rail);
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
     .rail-head {
-      padding: 16px 18px 14px;
-      border-bottom: 1px solid var(--line);
+      padding: 20px 20px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       flex-shrink: 0;
     }
-    .rail-title-wrap { display: flex; align-items: baseline; gap: 8px; }
+    .rail-title-wrap { display: flex; align-items: center; gap: 8px; }
     .rail-title {
-      font-size: 15px;
+      font-size: 20px;
       font-weight: 700;
+      line-height: 28px;
       letter-spacing: -0.025em;
-      color: var(--ink);
+      color: var(--g900);
     }
     .rail-sub {
       font-size: 12px;
-      font-weight: 500;
-      color: var(--ink-3);
+      font-weight: 700;
+      color: var(--weak-fg);
+      background: var(--weak-bg);
+      padding: 2px 8px;
+      border-radius: 6px;
     }
+    .rail-sub:empty { display: none; }
 
     .rail-tools {
       display: flex;
@@ -210,152 +241,129 @@
       transition: opacity 0.2s ease;
     }
     .rail:hover .rail-tools,
-    .rail-tools.pinned {
-      opacity: 1;
-    }
+    .rail-tools.pinned { opacity: 1; }
 
     .icon-btn {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border: none;
       background: transparent;
-      color: var(--ink-2);
-      border-radius: var(--radius-sm);
+      color: var(--g600);
+      border-radius: var(--r-md);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.14s ease, color 0.14s ease;
     }
-    .icon-btn:hover { background: var(--surface-subtle); color: var(--ink); }
-    .icon-btn.active { background: var(--ink); color: #fff; }
-    .icon-btn svg { width: 16px; height: 16px; stroke-width: 1.75; }
+    .icon-btn:hover { background: var(--g100); color: var(--g900); }
+    .icon-btn.active { background: var(--weak-bg); color: var(--primary); }
+    .icon-btn svg { width: 17px; height: 17px; stroke-width: 1.9; }
 
-    /* Subtle hover-reveal route mode & distance bar */
+    /* Hover-reveal meta bar */
     .rail-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 18px;
+      padding: 0 20px;
       max-height: 0;
       opacity: 0;
       overflow: hidden;
-      border-bottom: 1px solid transparent;
       transition: all 0.22s ease;
       flex-shrink: 0;
     }
     .rail:hover .rail-meta,
     .rail-meta.pinned {
-      max-height: 44px;
+      max-height: 46px;
       opacity: 1;
-      padding: 9px 18px;
-      border-bottom-color: var(--line);
+      padding: 0 20px 12px;
     }
     .rail-meta.hidden { display: none !important; }
-    .meta-text { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+    .meta-text { font-size: 13px; color: var(--g600); font-weight: 500; }
     .seg {
       display: inline-flex;
-      background: var(--surface-subtle);
-      padding: 2px;
-      border-radius: 7px;
-      border: 1px solid var(--line);
+      background: var(--g100);
+      padding: 3px;
+      border-radius: 10px;
     }
     .seg button {
       border: none;
       background: transparent;
       font-family: inherit;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
-      color: var(--ink-2);
-      padding: 3px 8px;
-      border-radius: 5px;
+      color: var(--g600);
+      padding: 4px 10px;
+      border-radius: 7px;
       cursor: pointer;
     }
     .seg button.active {
-      background: var(--surface);
-      color: var(--ink);
-      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      background: var(--canvas);
+      color: var(--g900);
+      box-shadow: 0 1px 3px rgba(0, 12, 30, 0.08);
     }
 
     .sp-tag {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: var(--surface-subtle);
-      color: var(--ink-2);
-      border: 1px solid var(--line);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--weak-bg);
+      color: var(--weak-fg);
       flex-shrink: 0;
     }
     .sp-tag.pig {
-      background: var(--lhca-red-bg);
-      color: var(--lhca-red);
-      border-color: rgba(196, 43, 28, 0.2);
+      background: var(--red50);
+      color: var(--red600);
     }
     .counter-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--line);
-      font-size: 13px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--g100);
+      font-size: 14px;
     }
     .counter-row:last-child { border-bottom: none; }
-    .counter-ctrl { display: inline-flex; align-items: center; gap: 6px; }
+    .counter-ctrl { display: inline-flex; align-items: center; gap: 8px; }
     .cnt-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      color: var(--ink);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: var(--g100);
+      color: var(--g900);
       font-weight: 700;
+      font-size: 15px;
       cursor: pointer;
     }
-    .cnt-btn:hover { background: var(--surface-subtle); }
+    .cnt-btn:hover { background: var(--g200); }
 
     .rail-body {
       flex: 1;
       overflow-y: auto;
-      padding: 10px 10px 14px;
+      padding: 4px 12px 16px;
       scrollbar-width: thin;
-      scrollbar-color: var(--line-strong) transparent;
+      scrollbar-color: var(--g200) transparent;
     }
 
-    /* Timeline Route List (Scandinavian Minimal) */
-    .stop-list { position: relative; }
+    /* TDS Airy Route List */
     .stop-row {
-      position: relative;
-      padding: 10px 10px 10px 12px;
-      border-radius: var(--radius-md);
+      padding: 12px;
+      border-radius: var(--r-xl);
       cursor: pointer;
-      transition: background 0.14s ease;
+      transition: background-color 0.16s ease;
+      margin-bottom: 2px;
     }
     .stop-row:hover,
     .stop-row.expanded {
-      background: var(--surface-subtle);
+      background: var(--g50);
     }
-    /* Vertical connector line */
-    .stop-row:not(:last-child)::before {
-      content: "";
-      position: absolute;
-      left: 23px;
-      top: 32px;
-      bottom: -8px;
-      width: 1px;
-      background: var(--line);
-      z-index: 0;
-    }
-    .stop-row:hover::before,
-    .stop-row.expanded::before { background: var(--line-strong); }
 
     .stop-main {
-      position: relative;
-      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
     .stop-left {
       display: flex;
@@ -364,51 +372,51 @@
       min-width: 0;
     }
     .stop-num {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--surface);
-      border: 1.5px solid var(--ink);
-      color: var(--ink);
-      font-size: 11px;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: var(--weak-bg);
+      color: var(--primary);
+      font-size: 13px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: all 0.14s ease;
+      transition: all 0.16s ease;
     }
     .stop-row:hover .stop-num,
     .stop-row.expanded .stop-num {
-      background: var(--ink);
+      background: var(--primary);
       color: #fff;
     }
-    .stop-num.high { border-color: var(--lhca-red); color: var(--lhca-red); }
-    .stop-row:hover .stop-num.high { background: var(--lhca-red); color: #fff; }
-    .stop-num.done { background: var(--lhca-green); border-color: var(--lhca-green); color: #fff; }
+    .stop-num.high { background: var(--red50); color: var(--red500); }
+    .stop-row:hover .stop-num.high,
+    .stop-row.expanded .stop-num.high { background: var(--red500); color: #fff; }
+    .stop-num.done { background: var(--green500); color: #fff; }
 
     .stop-name {
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 600;
       letter-spacing: -0.015em;
-      color: var(--ink);
+      color: var(--g900);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .stop-row.done .stop-name { color: var(--ink-3); text-decoration: line-through; }
+    .stop-row.done .stop-name { color: var(--g400); text-decoration: line-through; }
 
     .stop-count {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--ink-3);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--g500);
       flex-shrink: 0;
     }
-    .stop-row.done .stop-count { color: var(--lhca-green); font-weight: 600; }
+    .stop-row.done .stop-count { color: var(--green500); }
 
-    /* Hover-revealed drawer inside stop row */
+    /* Hover-revealed drawer */
     .stop-detail {
-      padding-left: 36px;
+      padding-left: 42px;
       max-height: 0;
       opacity: 0;
       overflow: hidden;
@@ -416,20 +424,20 @@
     }
     .stop-row:hover .stop-detail,
     .stop-row.expanded .stop-detail {
-      max-height: 180px;
+      max-height: 190px;
       opacity: 1;
       margin-top: 8px;
     }
     .stop-purpose {
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 600;
-      color: var(--ink);
+      color: var(--g700);
       margin-bottom: 2px;
     }
     .stop-addr {
-      font-size: 11.5px;
-      color: var(--ink-3);
-      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--g500);
+      margin-bottom: 10px;
     }
     .stop-actions {
       display: flex;
@@ -437,85 +445,87 @@
       gap: 6px;
     }
     .act-btn {
-      height: 30px;
-      padding: 0 10px;
-      border-radius: 7px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink-2);
+      height: 32px;
+      padding: 0 11px;
+      border-radius: var(--r-sm);
+      border: none;
+      background: var(--g100);
+      color: var(--g700);
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      gap: 4px;
       cursor: pointer;
-      transition: all 0.12s ease;
     }
-    .act-btn:hover { border-color: var(--line-strong); color: var(--ink); background: var(--surface-hover); }
-    .act-btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; margin-left: auto; }
-    .act-btn.primary:hover { background: #2d2d30; }
-    .act-btn svg { width: 13px; height: 13px; stroke-width: 1.8; }
+    .act-btn:hover { background: var(--g200); color: var(--g900); }
+    .act-btn.primary { background: var(--weak-bg); color: var(--weak-fg); margin-left: auto; }
+    .act-btn.primary:hover { background: #c9e2ff; }
+    .act-btn.fill { background: var(--primary); color: #fff; }
+    .act-btn.fill:hover { background: var(--primary-hover); }
+    .act-btn.danger { background: var(--red50); color: var(--red600); }
+    .act-btn.danger:hover { background: #ffd4d6; }
+    .act-btn svg { width: 14px; height: 14px; stroke-width: 1.9; }
 
-    /* Map Pins */
+    /* TDS Map Pins */
     .pin {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      background: var(--ink);
+      background: var(--primary);
       color: #fff;
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 2px solid #fff;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.22);
+      border: 3px solid #fff;
+      box-shadow: 0 4px 12px rgba(0, 12, 30, 0.28);
       transition: transform 0.14s ease;
     }
     .pin:hover { transform: scale(1.14); }
-    .pin.high { background: var(--lhca-red); }
-    .pin.done { background: var(--lhca-green); }
+    .pin.high { background: var(--red500); }
+    .pin.done { background: var(--green500); }
 
-    /* Detail / Mtrace / SOP Views */
+    /* Detail / Mtrace / SOP Views (Tonal, no harsh borders) */
     .block {
-      border: 1px solid var(--line);
-      border-radius: var(--radius-md);
-      padding: 14px;
+      border-radius: var(--r-xl);
+      padding: 16px;
       margin-bottom: 10px;
-      background: var(--surface);
+      background: var(--g50);
     }
-    .block.subtle { background: var(--surface-subtle); }
+    .block.subtle { background: var(--g100); }
     .block-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      color: var(--ink-3);
-      text-transform: uppercase;
-      margin-bottom: 8px;
-    }
-    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .kv span { display: block; font-size: 11px; color: var(--ink-3); }
-    .kv strong { font-size: 12.5px; font-weight: 600; color: var(--ink); }
-    .note-line {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--line);
       font-size: 12px;
-      color: var(--ink-2);
+      font-weight: 700;
+      color: var(--g600);
+      margin-bottom: 10px;
     }
-    .sop-list { margin: 6px 0 0 15px; font-size: 12px; color: var(--ink-2); line-height: 1.55; }
-    .sop-hover { cursor: default; }
+    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .kv span { display: block; font-size: 11.5px; color: var(--g500); margin-bottom: 2px; }
+    .kv strong { font-size: 13.5px; font-weight: 600; color: var(--g900); }
+    .note-line {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--r-md);
+      background: var(--canvas);
+      font-size: 12.5px;
+      color: var(--g700);
+    }
+    .sop-list { margin: 8px 0 0 16px; font-size: 12.5px; color: var(--g700); line-height: 1.6; }
+    .sop-hover { cursor: pointer; }
     .sop-hover-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
-      color: var(--ink);
+      color: var(--g800);
     }
-    .sop-hover-head span { font-size: 11px; color: var(--ink-3); font-weight: 500; }
+    .sop-hover-head span { font-size: 11.5px; color: var(--g500); font-weight: 500; }
     .sop-hover-body {
       max-height: 0;
       opacity: 0;
@@ -524,100 +534,100 @@
     }
     .sop-hover:hover .sop-hover-body,
     .sop-hover.open .sop-hover-body {
-      max-height: 220px;
+      max-height: 240px;
       opacity: 1;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid var(--line);
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--g200);
     }
     .more-btn {
       width: 100%;
-      height: 34px;
-      margin-top: 8px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      background: var(--surface-subtle);
-      color: var(--ink-2);
+      height: 40px;
+      margin-top: 10px;
+      border: none;
+      border-radius: var(--r-md);
+      background: var(--canvas);
+      color: var(--g700);
       font-family: inherit;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
-    .more-btn:hover { background: var(--surface-hover); color: var(--ink); }
+    .more-btn:hover { background: var(--g200); color: var(--g900); }
 
     .input {
       width: 100%;
-      height: 36px;
-      padding: 0 12px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
+      height: 42px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: var(--r-md);
       font-family: inherit;
-      font-size: 12.5px;
-      color: var(--ink);
-      background: var(--surface);
-      outline: none;
+      font-size: 14px;
+      color: var(--g900);
+      background: var(--g100);
     }
-    .input:focus { border-color: var(--ink); }
+    .input::placeholder { color: var(--g500); }
+    .input:focus { background: var(--canvas); border-color: var(--primary); }
 
     .tag-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--line);
-      font-size: 12.5px;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--g100);
+      font-size: 13.5px;
     }
     .tag-row:last-child { border-bottom: none; }
     .tag-row.non-target { opacity: 0.45; }
-    .tag-code { font-weight: 600; letter-spacing: 0.01em; color: var(--ink-2); }
-    .tag-code b { color: var(--ink); font-weight: 800; }
-    .tag-sub { font-size: 11px; color: var(--ink-3); }
+    .tag-code { font-weight: 500; letter-spacing: 0.01em; color: var(--g600); }
+    .tag-code b { color: var(--g900); font-weight: 700; }
+    .tag-sub { font-size: 12px; color: var(--g500); margin-top: 2px; }
     .chk {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--lhca-green);
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
       cursor: pointer;
     }
 
     /* Calendar */
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
-    .cal-dow { font-size: 10.5px; font-weight: 600; color: var(--ink-3); padding: 4px 0 6px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+    .cal-dow { font-size: 11px; font-weight: 600; color: var(--g500); padding: 4px 0 8px; }
     .cal-day {
-      height: 38px;
-      border-radius: 8px;
+      height: 40px;
+      border-radius: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 3px;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 500;
+      color: var(--g800);
       cursor: pointer;
-      border: 1px solid transparent;
     }
-    .cal-day:hover { background: var(--surface-subtle); }
-    .cal-day.today { font-weight: 800; background: var(--surface-subtle); }
-    .cal-day.selected { border-color: var(--ink); background: var(--surface); font-weight: 700; }
+    .cal-day:hover { background: var(--g100); }
+    .cal-day.today { font-weight: 700; color: var(--primary); background: var(--weak-bg); }
+    .cal-day.selected { background: var(--g900); color: #fff; font-weight: 700; }
+    .cal-day.selected .dot { background: #fff; }
     .cal-day.empty { pointer-events: none; }
-    .dots { display: flex; gap: 2px; }
-    .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--ink); }
-    .dot.pig { background: var(--lhca-red); }
-    .dot.chicken { background: var(--lhca-green); }
+    .dots { display: flex; gap: 3px; }
+    .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--primary); }
+    .dot.pig { background: var(--red500); }
+    .dot.chicken { background: var(--green500); }
 
     .sched-item {
-      border: 1px solid var(--line);
-      border-radius: var(--radius-md);
-      padding: 12px;
+      border-radius: var(--r-lg);
+      padding: 14px;
       margin-bottom: 8px;
-      background: var(--surface);
+      background: var(--g50);
     }
 
-    /* Minimal Modal */
+    /* TDS Modal */
     .modal-bg {
       position: absolute;
       inset: 0;
       z-index: 2000;
-      background: rgba(20, 20, 19, 0.28);
+      background: rgba(0, 12, 30, 0.36);
       display: none;
       align-items: center;
       justify-content: center;
@@ -626,51 +636,50 @@
     .modal-bg.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 400px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      box-shadow: var(--shadow-float);
+      max-width: 420px;
+      background: var(--canvas);
+      border-radius: var(--r-panel);
+      padding: 24px;
+      box-shadow: var(--shadow-rail);
       max-height: 90%;
       overflow-y: auto;
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .modal-head h3 { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
-    .field { margin-top: 10px; }
-    .field label { display: block; font-size: 11px; font-weight: 600; color: var(--ink-3); margin-bottom: 4px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--g900); }
+    .field { margin-top: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--g600); margin-bottom: 6px; }
     .btn-full {
       width: 100%;
-      height: 38px;
-      border-radius: 9px;
-      border: 1px solid var(--ink);
-      background: var(--ink);
+      height: 48px;
+      border-radius: var(--r-xl);
+      border: none;
+      background: var(--primary);
       color: #fff;
       font-family: inherit;
-      font-size: 12.5px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 14px;
+      margin-top: 16px;
     }
-    .btn-full:hover { background: #2d2d30; }
-    .btn-full.ghost { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
-    .btn-full.ghost:hover { background: var(--surface-subtle); }
+    .btn-full:hover { background: var(--primary-hover); }
+    .btn-full.ghost { background: var(--g100); color: var(--g700); }
+    .btn-full.ghost:hover { background: var(--g200); }
 
-    .check-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--ink-2); }
-    .check-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    .check-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; font-size: 13px; color: var(--g700); }
+    .check-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 
-    /* Toast */
+    /* TDS Toast */
     .toast {
       position: absolute;
-      bottom: 22px;
+      bottom: 24px;
       left: 50%;
       transform: translateX(-50%) translateY(10px);
-      background: var(--ink);
+      background: rgba(25, 31, 40, 0.92);
       color: #fff;
-      padding: 9px 16px;
+      padding: 11px 20px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 500;
+      font-size: 13px;
+      font-weight: 600;
       opacity: 0;
       pointer-events: none;
       transition: all 0.2s ease;
@@ -1111,12 +1120,16 @@
     }
 
     function fitRouteBounds(ordered) {
-      if (!map || !ordered.length) return;
+      if (!map) return;
+      if (!ordered.length) {
+        map.setView([MY_POS.lat, MY_POS.lng], 13, { animate: true });
+        return;
+      }
       const bounds = L.latLngBounds([[MY_POS.lat, MY_POS.lng], ...ordered.map((f) => [f.lat, f.lng])]);
       const isWide = window.innerWidth >= 900;
       map.fitBounds(bounds, {
-        paddingTopLeft: [48, 76],
-        paddingBottomRight: isWide ? [380, 48] : [36, Math.round(window.innerHeight * 0.48)],
+        paddingTopLeft: [48, 84],
+        paddingBottomRight: isWide ? [410, 48] : [36, Math.round(window.innerHeight * 0.48)],
         maxZoom: 13,
       });
     }
@@ -1208,16 +1221,17 @@
 
       // Start point (구항길 380 / my location)
       L.circleMarker([MY_POS.lat, MY_POS.lng], {
-        radius: 7, color: '#fff', weight: 2.5, fillColor: '#1F6E43', fillOpacity: 1,
-      }).bindTooltip(MY_POS.label, { className: 'clean-tip', direction: 'top', offset: [0, -6] }).addTo(layer);
+        radius: 8, color: '#fff', weight: 3, fillColor: '#03b26c', fillOpacity: 1,
+      }).bindTooltip(MY_POS.label, { className: 'clean-tip', direction: 'top', offset: [0, -8] }).addTo(layer);
 
-      // Route polyline
+      // Route polyline with crisp white casing (Toss/KakaoT style)
       const pts = [[MY_POS.lat, MY_POS.lng], ...ordered.map((f) => [f.lat, f.lng])];
+      L.polyline(pts, { color: '#ffffff', weight: 7, opacity: 0.9 }).addTo(layer);
       L.polyline(pts, {
-        color: mode === 'biosecurity' ? '#1F6E43' : '#18181B',
-        weight: 2.5,
-        dashArray: mode === 'biosecurity' ? '6, 6' : null,
-        opacity: 0.78,
+        color: mode === 'biosecurity' ? '#03b26c' : '#3182f6',
+        weight: 4,
+        dashArray: mode === 'biosecurity' ? '8, 8' : null,
+        opacity: 0.95,
       }).addTo(layer);
 
       ordered.forEach((f, i) => {
@@ -1247,6 +1261,10 @@
 
     function renderRoute(ordered) {
       const el = document.getElementById('view-route');
+      if (ordered.length === 0) {
+        el.innerHTML = '<div style="padding:48px 16px; text-align:center; font-size:14px; color:var(--g500); line-height:1.6;">등록된 농가가 없어요.<br/>상단 <strong style="color:var(--g800);">+</strong> 버튼으로 농가를 추가해 보세요.</div>';
+        return;
+      }
       el.innerHTML = `<div class="stop-list">${ordered.map((f, i) => {
         const { target, done, isDone } = getFarmProgress(f);
         const sop = SOP[f.sopKey];
@@ -1274,6 +1292,9 @@
               <button class="act-btn a-ping" data-owner="${f.owner}" type="button" title="도착 알림">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
               </button>
+              <button class="act-btn danger a-remove" data-no="${f.farmNo}" data-name="${f.name}" type="button" title="동선에서 제거">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
               <button class="act-btn primary a-detail" type="button">${f.kind === 'pig' ? '채혈' : '이력제'}</button>
             </div>
           </div>
@@ -1291,13 +1312,22 @@
           if (m) m.closeTooltip();
         };
         row.onclick = (e) => {
-          if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping')) return;
+          if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping') || e.target.closest('.a-remove')) return;
           openFarmDetail(id);
         };
       });
-      el.querySelectorAll('.a-navi').forEach((b) => (b.onclick = () => toast(`${b.dataset.name} 길안내 실행`)));
-      el.querySelectorAll('.a-call').forEach((b) => (b.onclick = () => toast(`${b.dataset.phone} 연결`)));
-      el.querySelectorAll('.a-ping').forEach((b) => (b.onclick = () => toast(`${b.dataset.owner} 축주 도착 알림 발송`)));
+      el.querySelectorAll('.a-navi').forEach((b) => (b.onclick = () => toast(`${b.dataset.name} 길안내를 실행할게요`)));
+      el.querySelectorAll('.a-call').forEach((b) => (b.onclick = () => toast(`${b.dataset.phone}로 연결할게요`)));
+      el.querySelectorAll('.a-ping').forEach((b) => (b.onclick = () => toast(`${b.dataset.owner} 축주께 도착 알림을 보냈어요`)));
+      el.querySelectorAll('.a-remove').forEach((b) => {
+        b.onclick = () => {
+          const target = FARMS.find((x) => x.farmNo === b.dataset.no);
+          if (target) target.date = null;
+          render();
+          fitRouteBounds(getOrdered());
+          toast(`${b.dataset.name}을(를) 동선에서 제거했어요`);
+        };
+      });
     }
 
     function renderDetail() {
@@ -1594,16 +1624,16 @@
       listEl.innerHTML = matched.map((f) => {
         const added = inCurrent.has(f.farmNo);
         return `
-        <div class="tag-row" style="padding:10px 4px;">
-          <div style="min-width:0; padding-right:8px;">
+        <div class="tag-row" style="padding:11px 4px;">
+          <div style="min-width:0; padding-right:10px;">
             <div style="display:flex; align-items:center; gap:6px;">
-              <strong style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.name}</strong>
+              <strong style="font-size:14px; color:var(--g900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.name}</strong>
               <span class="sp-tag ${f.kind === 'pig' ? 'pig' : ''}">${f.kind === 'pig' ? '돼지' : '소'}</span>
             </div>
             <div class="tag-sub">No. ${f.farmNo} · ${f.owner} · ${f.addr}</div>
           </div>
-          <button type="button" class="act-btn ${added ? '' : 'primary'} btn-pick-farm" data-no="${f.farmNo}" ${added ? 'disabled style="opacity:0.45;cursor:default;"' : ''}>
-            ${added ? '추가됨' : '추가'}
+          <button type="button" class="act-btn ${added ? 'danger' : 'fill'} btn-pick-farm" data-no="${f.farmNo}" data-added="${added ? '1' : '0'}">
+            ${added ? '제거' : '추가'}
           </button>
         </div>`;
       }).join('');
@@ -1613,6 +1643,14 @@
           const src = FARM_DB.find((x) => x.farmNo === b.dataset.no);
           if (!src) return;
           const existing = FARMS.find((x) => x.farmNo === src.farmNo);
+          if (b.dataset.added === '1') {
+            if (existing) existing.date = null;
+            renderFarmSearch(document.getElementById('farm-search-input').value);
+            render();
+            fitRouteBounds(getOrdered());
+            toast(`${src.name}을(를) 동선에서 제거했어요`);
+            return;
+          }
           if (existing) {
             existing.date = activeDate;
           } else {
@@ -1627,7 +1665,7 @@
           setView('route');
           render();
           fitRouteBounds(getOrdered());
-          toast(`${src.name} 동선에 추가됨`);
+          toast(`${src.name}을(를) 동선에 추가했어요`);
         };
       });
     }
