@@ -210,14 +210,21 @@
     }
     .k-popup-close:hover { background: var(--g100); color: var(--g800); }
     .pin-start {
-      width: 16px;
-      height: 16px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       background: var(--g900);
-      border: 3px solid #fff;
-      box-shadow: 0 3px 10px rgba(0, 12, 30, 0.35);
+      color: #fff;
+      border: 2.5px solid #fff;
+      box-shadow: 0 4px 12px rgba(0, 12, 30, 0.32);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
+      transition: transform 0.14s ease;
     }
+    .pin-start:hover { transform: scale(1.1); }
+    .pin-start svg { width: 16px; height: 16px; flex-shrink: 0; }
     .btn-kakao {
       background: #FEE500;
       color: #191919;
@@ -724,9 +731,25 @@
       gap: 8px;
       flex-shrink: 0;
     }
+    .farm-done-hit {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      margin: -10px -8px -10px -4px;
+      border-radius: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.14s ease, transform 0.12s ease;
+    }
+    .farm-done-hit:hover { background: rgba(0, 12, 30, 0.05); }
+    .farm-done-hit:active { transform: scale(0.94); }
     .farm-done-chk {
-      width: 18px;
-      height: 18px;
+      width: 22px;
+      height: 22px;
+      margin: 0;
       accent-color: var(--green500);
       cursor: pointer;
     }
@@ -1069,6 +1092,8 @@
       .stop-row { padding: 13px 12px; }
       .act-btn { height: 38px; padding: 0 12px; font-size: 12px; }
       .zoom-float button { width: 44px; height: 44px; }
+      .farm-done-hit { width: 46px; height: 46px; margin: -12px -10px -12px -4px; }
+      .farm-done-chk { width: 24px; height: 24px; }
     }
 
     /* Galaxy Tab 11" Landscape (1024px ~ 1366px, 16:10) */
@@ -1751,6 +1776,13 @@
           <circle cx="14" cy="11" r="0.7" fill="${color}" stroke="none"/>
         </svg>`;
       }
+      if (kind === 'home') {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+          <path d="M9.5 21v-6h5v6"/>
+        </svg>`;
+      }
       if (kind === 'dsnf') {
         return `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
@@ -2196,6 +2228,8 @@
       // 출발지 핀 (구항길 380 / 현재 위치)
       const startEl = document.createElement('div');
       startEl.className = 'pin-start';
+      startEl.innerHTML = speciesIconSvg('home', '#fff');
+      startEl.setAttribute('aria-label', MY_POS.label || '출발지');
       startEl.onmouseenter = () => showTip(MY_POS.lat, MY_POS.lng, MY_POS.label, 1.8);
       startEl.onmouseleave = hideTip;
       pinOverlays.push(new kakao.maps.CustomOverlay({
@@ -2307,7 +2341,9 @@
               ${isDone
                 ? '<span class="visited-badge">방문완료</span>'
                 : `<span class="stop-count">${f.kind === 'dsnf' ? '경유' : `${done}/${target}`}</span>`}
-              <input type="checkbox" class="farm-done-chk" data-id="${f.id}" ${isDone ? 'checked' : ''} title="방문완료 체크" />
+              <label class="farm-done-hit" title="방문완료 체크">
+                <input type="checkbox" class="farm-done-chk" data-id="${f.id}" ${isDone ? 'checked' : ''} aria-label="${f.name} 방문완료 체크" />
+              </label>
             </div>
           </div>
           <div class="stop-detail">
@@ -2340,7 +2376,7 @@
         sortableInst = Sortable.create(sortEl, {
           animation: 180,
           draggable: '.stop-row[data-id]',
-          filter: 'button, input',
+          filter: 'button, input, label, .farm-done-hit',
           preventOnFilter: false,
           delay: 220,
           delayOnTouchOnly: true,
@@ -2377,7 +2413,7 @@
         };
         row.onclick = (e) => {
           if (window._justDragged) return;
-          if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping') || e.target.closest('.a-remove') || e.target.closest('.farm-done-chk')) return;
+          if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping') || e.target.closest('.a-remove') || e.target.closest('.farm-done-hit') || e.target.closest('.farm-done-chk')) return;
           if (e.target.closest('.a-detail')) {
             const f = FARMS.find((x) => x.id === id);
             if (f && f.kind === 'dsnf') {
