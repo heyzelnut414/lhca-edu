@@ -711,18 +711,35 @@
     .input:focus { background: var(--canvas); border-color: var(--primary); }
 
     .tag-row {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 8px;
+      padding: 11px 10px;
       border-bottom: 1px solid var(--g100);
-      font-size: 13.5px;
+      border-radius: 10px;
+      font-size: 14px;
+      transition: background-color 0.15s ease;
     }
     .tag-row:last-child { border-bottom: none; }
-    .tag-row.non-target { opacity: 0.45; }
+    .tag-row.is-done { background: var(--green50); border-bottom-color: transparent; margin-bottom: 4px; }
+    .tag-info { position: relative; flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+    .tag-done-cover {
+      position: absolute;
+      inset: -4px 8px -4px -4px;
+      background: var(--green50);
+      color: var(--green500);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-left: 2px;
+      border-radius: 8px;
+    }
     .tag-code { font-weight: 500; letter-spacing: 0.01em; color: var(--g600); }
     .tag-code b { color: var(--g900); font-weight: 700; }
-    .tag-sub { font-size: 12px; color: var(--g500); margin-top: 2px; }
+    .tag-sub { font-size: 11.5px; color: var(--g400); }
     .chk {
       width: 20px;
       height: 20px;
@@ -1821,28 +1838,27 @@
               </div>`).join('')}
           </div>`;
       } else {
-        const list = f.cattle.filter((c) => c.tag.replace(/-/g, '').includes(tagQuery.replace(/-/g, '')));
+        const list = f.cattle.filter((c) => c.target && c.tag.replace(/-/g, '').includes(tagQuery.replace(/-/g, '')));
         const visibleList = showAllCattle ? list : list.slice(0, 10);
         const remain = list.length - visibleList.length;
         bodyHtml = `
           <div class="block">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="block-label" style="margin:0;">축산물이력제 (${f.totalHeads}두)</span>
-              <span style="font-size:12px; font-weight:700; color:${isDone ? 'var(--lhca-green)' : 'var(--ink)'};">${done} / ${target}두</span>
+              <span class="block-label" style="margin:0;">축산물이력제</span>
+              <span style="font-size:12.5px; font-weight:700; color:${isDone ? 'var(--lhca-green)' : 'var(--g700)'};">${done} / ${target}두</span>
             </div>
-            <input id="tag-q" class="input" type="text" placeholder="귀표 뒤 4자리 검색" value="${tagQuery}" style="margin-bottom:6px;" />
+            <input id="tag-q" class="input" type="text" placeholder="귀표 뒤 4자리 검색" value="${tagQuery}" style="margin-bottom:6px; background:var(--canvas);" />
             <div>
               ${visibleList.map((c) => {
                 const p = c.tag.split('-');
                 return `
-                <label class="tag-row ${c.target ? '' : 'non-target'}" style="cursor:${c.target ? 'pointer' : 'default'};">
-                  <div>
-                    <div class="tag-code">${p[0]}-${p[1]}-<b>${p[2]}</b></div>
-                    <div class="tag-sub">${c.sex} · ${c.age}개월령</div>
+                <label class="tag-row ${c.checked ? 'is-done' : ''}" style="cursor:pointer;">
+                  <div class="tag-info">
+                    <span class="tag-code">${p[0]}-${p[1]}-<b>${p[2]}</b></span>
+                    <span class="tag-sub">${c.sex} · ${c.age}개월</span>
+                    ${c.checked ? '<div class="tag-done-cover"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>채혈완료</div>' : ''}
                   </div>
-                  ${c.target
-                    ? `<input type="checkbox" class="chk c-chk" data-tag="${c.tag}" ${c.checked ? 'checked' : ''} />`
-                    : `<span style="font-size:11px; color:var(--lhca-red); font-weight:600;">제외</span>`}
+                  <input type="checkbox" class="chk c-chk" data-tag="${c.tag}" ${c.checked ? 'checked' : ''} style="accent-color:var(--green500);" />
                 </label>`;
               }).join('')}
             </div>
