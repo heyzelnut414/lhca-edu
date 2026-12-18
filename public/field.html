@@ -218,6 +218,28 @@
       color: #191919;
     }
     .btn-kakao:hover { background: #F5DC00; color: #000; }
+    .farm-photo {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 12px;
+      display: block;
+      margin-bottom: 12px;
+      background: var(--g200);
+      cursor: pointer;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--g100);
+      font-size: 13px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-row span { color: var(--g500); font-size: 12px; flex-shrink: 0; }
+    .info-row strong { color: var(--g900); font-weight: 600; text-align: right; }
 
     /* Top-Left Floating Official Logo Only (Transparent over map) */
     .logo-float {
@@ -885,6 +907,19 @@
         <div class="rail-body" id="view-detail" style="display:none;"></div>
       </aside>
 
+      <!-- 농가정보 상세 Modal (사진 + 기본정보 + 특이사항) -->
+      <div class="modal-bg" id="modal-farm-info">
+        <div class="modal" style="max-width:440px;">
+          <div class="modal-head">
+            <h3 id="fi-title">농가정보</h3>
+            <button class="icon-btn close-modal" data-target="modal-farm-info" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div id="fi-body"></div>
+        </div>
+      </div>
+
       <!-- 농가 검색 · 추가 Modal (50개 농가 DB) -->
       <div class="modal-bg" id="modal-add-farm">
         <div class="modal" style="max-width:440px;">
@@ -1360,6 +1395,51 @@
       renderDetail();
     }
 
+    function farmNotes(f) {
+      const base = [f.memo];
+      if (f.kind === 'cow') {
+        base.push(`진입로: 1톤 방역차량 진입 가능 · 소독시설 확인 완료`);
+        base.push(`보정/안전: ${f.chute} 사용, 채혈 전 축주 입회 권장`);
+      } else if (f.kind === 'pig') {
+        base.push(`방역: 2중 울타리 및 차량 소독아치 통과 필수`);
+        base.push(`출입: 외부인 돈사 내부 출입 시 방역복·장화 2중 교체`);
+      } else {
+        base.push(`방역: 가금사 진입 전 전실 소독 및 전용 장화 착용`);
+      }
+      return base;
+    }
+
+    function openFarmInfoModal(id) {
+      const f = FARMS.find((x) => x.id === id) || FARM_DB.find((x) => x.id === id);
+      if (!f) return;
+      const sop = SOP[f.sopKey];
+      document.getElementById('fi-title').textContent = `${f.name} · 농가정보`;
+      document.getElementById('fi-body').innerHTML = `
+        <div class="block" style="padding:12px 16px;">
+          <div class="info-row"><span>농가번호</span><strong>${f.farmNo}</strong></div>
+          <div class="info-row"><span>축주명</span><strong>${f.owner}</strong></div>
+          <div class="info-row"><span>전화번호</span><strong>${f.phone}</strong></div>
+          <div class="info-row"><span>주소</span><strong>${f.addr}</strong></div>
+          <div class="info-row"><span>축종 · 사육규모</span><strong>${f.species} ${f.totalHeads.toLocaleString()}두</strong></div>
+          <div class="info-row"><span>${f.kind === 'cow' ? '보정 시설' : '사육 형태'}</span><strong>${f.chute}</strong></div>
+          <div class="info-row"><span>예정 검사</span><strong>${sop.title}</strong></div>
+        </div>
+        <div class="block subtle" style="padding:14px 16px;">
+          <div class="block-label" style="margin-bottom:6px;">농가 특이사항</div>
+          <ul class="sop-list" style="margin-top:0;">
+            ${farmNotes(f).map((n) => `<li>${n}</li>`).join('')}
+          </ul>
+          <button type="button" class="act-btn" style="margin-top:10px;" onclick="toast('현장 사진 추가 기능 (시안)')">현장 사진 추가</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-full btn-kakao" style="margin-top:8px;" onclick="window._naviFarm(${f.id})">카카오내비 길찾기</button>
+          <button type="button" class="btn-full" style="margin-top:8px;" onclick="document.getElementById('modal-farm-info').classList.remove('open'); window._openFarm(${f.id});">${f.kind === 'cow' ? '이력제 보기' : '채혈 열기'}</button>
+        </div>
+      `;
+      document.getElementById('modal-farm-info').classList.add('open');
+    }
+    window._infoFarm = (id) => openFarmInfoModal(id);
+
     function buildFarmPopupHtml(f, orderLabel) {
       const sop = SOP[f.sopKey];
       const { target, done } = getFarmProgress(f);
@@ -1369,14 +1449,15 @@
             <strong style="font-size:14.5px; color:var(--g900);">${orderLabel}${f.name}</strong>
             <span class="sp-tag ${f.kind}">${speciesLabel(f.kind)}</span>
           </div>
-          <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">No. ${f.farmNo} · ${f.owner} (${f.phone})</div>
+          <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">농가번호 ${f.farmNo} · ${f.owner} (${f.phone})</div>
           <div style="font-size:12px; color:var(--g500); margin-bottom:6px;">${f.addr}</div>
           <div style="font-size:12px; color:var(--g800); background:var(--g50); padding:6px 8px; border-radius:8px; margin-bottom:10px;">
             <strong>${sop.title}</strong> · ${done}/${target}${f.kind === 'chicken' ? '점' : '두'}
           </div>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="act-btn btn-kakao" style="flex:1.2; height:34px;" onclick="window._naviFarm(${f.id})">카카오내비</button>
-            <button type="button" class="act-btn primary" style="flex:1; height:34px; margin-left:0;" onclick="window._openFarm(${f.id})">${f.kind === 'cow' ? '이력제' : '상세'}</button>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="act-btn btn-kakao" style="flex:1.1; height:34px; padding:0 8px;" onclick="window._naviFarm(${f.id})">카카오내비</button>
+            <button type="button" class="act-btn" style="flex:0.95; height:34px; padding:0 8px;" onclick="window._infoFarm(${f.id})">농가정보</button>
+            <button type="button" class="act-btn primary" style="flex:0.85; height:34px; padding:0 8px; margin-left:0;" onclick="window._openFarm(${f.id})">${f.kind === 'cow' ? '이력제' : '채혈'}</button>
           </div>
         </div>
       `;
@@ -1580,17 +1661,18 @@
 
       el.innerHTML = `
         <div class="block">
-          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;">
-            <strong style="font-size:15px; letter-spacing:-0.02em;">${f.name}</strong>
-            <span style="font-size:11px; color:var(--ink-3);">No. ${f.farmNo}</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:16px; letter-spacing:-0.02em;">${f.name}</strong>
+            <button type="button" id="btn-detail-info" class="act-btn" style="height:28px; font-size:11.5px;">농가정보</button>
           </div>
-          <div class="kv-grid">
-            <div class="kv"><span>축주</span><strong>${f.owner}</strong></div>
-            <div class="kv"><span>연락처</span><strong>${f.phone}</strong></div>
-            <div class="kv"><span>축종 · 사육</span><strong>${f.species} ${f.totalHeads}두</strong></div>
-            <div class="kv"><span>${f.kind === 'pig' ? '사육 형태' : '보정 시설'}</span><strong>${f.chute}</strong></div>
+          <div class="info-row"><span>농가번호</span><strong>${f.farmNo}</strong></div>
+          <div class="info-row"><span>축주명</span><strong>${f.owner}</strong></div>
+          <div class="info-row"><span>전화번호</span><strong>${f.phone}</strong></div>
+          <div class="info-row"><span>주소</span><strong>${f.addr}</strong></div>
+          <div class="note-line">
+            <div style="font-size:11px; font-weight:700; color:var(--g500); margin-bottom:4px;">특이사항</div>
+            ${f.memo}
           </div>
-          <div class="note-line">${f.memo}</div>
           <div style="display:flex; gap:6px; margin-top:12px;">
             <button type="button" id="btn-detail-navi" class="act-btn btn-kakao" style="flex:1; height:38px;">카카오내비 길찾기</button>
             <button type="button" id="btn-detail-call" class="act-btn" style="height:38px; padding:0 14px;">전화</button>
@@ -1611,6 +1693,7 @@
         ${bodyHtml}
       `;
 
+      document.getElementById('btn-detail-info').onclick = () => openFarmInfoModal(f.id);
       document.getElementById('btn-detail-navi').onclick = () => openKakaoNavi(f);
       document.getElementById('btn-detail-call').onclick = () => toast(`${f.phone}로 연결할게요`);
       document.getElementById('sop-hover').onclick = (e) => e.currentTarget.classList.toggle('open');
