@@ -1175,9 +1175,9 @@
       margin: 0 auto 10px;
     }
     .login-sub {
-      font-size: 13.5px;
-      font-weight: 500;
-      color: var(--g500);
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--g700);
       margin: 0 0 26px;
       letter-spacing: -0.01em;
     }
@@ -1393,7 +1393,7 @@
   <div class="login-screen" id="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-heading">
     <div class="login-card">
       <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" class="login-logo" />
-      <p class="login-sub" id="login-heading">방역 현장 동선 관리</p>
+      <p class="login-sub" id="login-heading">팜스플러스</p>
       <form id="login-form" novalidate>
         <div class="login-field">
           <label for="login-id">ID</label>
@@ -3449,31 +3449,21 @@
 
       const chipsEl = document.getElementById('brief-chips');
       chipsEl.innerHTML = todayFarms.length
-        ? `<span class="brief-chip primary">오늘 ${todayFarms.length}곳</span><span class="brief-chip">${breakdown}</span>${firstFarm ? `<span class="brief-chip">첫 방문 · ${firstFarm.name}</span>` : ''}`
-        : '<span class="brief-chip">오늘 예정 농가 없음</span>';
+        ? `<span class="brief-chip primary">오늘 ${todayFarms.length}곳</span><span class="brief-chip">${breakdown}</span>`
+        : '<span class="brief-chip">오늘 예정 없음</span>';
 
       const bodyEl = document.getElementById('brief-body');
-      const paras = [];
-      const speechParts = [greet + '.'];
       if (todayFarms.length) {
-        paras.push(`오늘 방문 예정 농가는 총 <strong>${todayFarms.length}곳</strong>(${breakdown.replace(/ · /g, ', ')})이에요.`);
-        speechParts.push(`오늘 방문 예정 농가는 총 ${todayFarms.length}곳, ${breakdown.replace(/ · /g, ', ')}입니다.`);
-        if (firstFarm) {
-          const dsnfText = startDsnf ? `<strong>${startDsnf.name}</strong>을 경유해 ` : '인근 거점소독시설을 경유해 ';
-          const dsnfSpeech = startDsnf ? `${startDsnf.name}을 경유해 ` : '인근 거점소독시설을 경유해 ';
-          paras.push(`구항길 380에서 출발해 ${dsnfText}1번 <strong>${firstFarm.name}</strong>부터 순서대로 안내해 드릴게요.`);
-          speechParts.push(`구항길 380에서 출발해 ${dsnfSpeech}1번 ${firstFarm.name}부터 안내해 드릴게요.`);
-        }
-        if (pigCnt > 0) {
-          paras.push(`양돈 농가 ${pigCnt}곳이 포함되어 있으니 방문 전 방역복·장화 2중 교체와 소독을 꼭 챙겨 주세요.`);
-          speechParts.push(`양돈 농가 ${pigCnt}곳이 있으니 방역복과 장화 소독을 꼭 챙겨 주세요.`);
-        }
+        const listHtml = todayFarms
+          .map((f, i) => `<div style="display:flex; align-items:center; justify-content:space-between; padding:4px 0;${i ? ' border-top:1px solid var(--g200);' : ''}"><span><strong style="margin-right:6px;">${i + 1}.</strong>${f.name}</span><span style="font-size:12px; color:var(--g500);">${speciesLabel(f.kind)}</span></div>`)
+          .join('');
+        bodyEl.innerHTML = `<p style="margin-bottom:10px;">오늘 방문 대상 농가는 총 <strong>${todayFarms.length}곳</strong>이에요.</p>${listHtml}`;
+        const names = todayFarms.map((f) => f.name).join(', ');
+        briefSpeechText = `${greet}. 오늘 방문 대상 농가는 총 ${todayFarms.length}곳입니다. ${names}입니다.`;
       } else {
-        paras.push('오늘은 예정된 채혈 농가가 없어요. 캘린더에서 다른 평일 일정을 확인하거나 새 일정을 등록해 보세요.');
-        speechParts.push('오늘은 예정된 채혈 농가가 없습니다. 캘린더에서 다른 일정을 확인해 주세요.');
+        bodyEl.innerHTML = '<p>오늘 예정된 방문 농가가 없어요.</p>';
+        briefSpeechText = `${greet}. 오늘 예정된 방문 농가가 없습니다.`;
       }
-      bodyEl.innerHTML = paras.map((p) => `<p>${p}</p>`).join('');
-      briefSpeechText = speechParts.join(' ');
 
       const screen = document.getElementById('briefing-screen');
       screen.classList.add('open');
