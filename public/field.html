@@ -6,12 +6,10 @@
   <title>가축위생방역지원본부 — 현장 채혈 동선</title>
   <link rel="icon" type="image/png" href="/lhca-official-logo.png" />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
-  <!-- Kakao Maps SDK & Kakao JS SDK (for KakaoNavi & bottom map test) -->
-  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=f00ec30212fc66630bd5122976a9ce4c&autoload=false" defer></script>
-  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" defer></script>
+  <!-- Kakao Maps JS SDK & Kakao JS SDK -->
+  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=f00ec30212fc66630bd5122976a9ce4c&autoload=false"></script>
+  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js"></script>
   <style>
     /* Tokens from oh-my-design/design-md/toss/DESIGN.md (TDS) */
     :root {
@@ -121,7 +119,7 @@
     }
     body.preview-tab11 .tab-badge { display: block; }
 
-    /* Full-bleed Map (OSM via Leaflet) */
+    /* Full-bleed Kakao Map */
     #field-map {
       position: absolute;
       inset: 0;
@@ -130,90 +128,96 @@
       z-index: 1;
       background: #F3F3F1;
     }
-    /* TDS Leaflet controls */
-    .leaflet-control-zoom {
-      border: none !important;
-      border-radius: var(--r-lg) !important;
-      overflow: hidden;
-      box-shadow: var(--shadow-chip) !important;
-      margin: 0 0 20px 20px !important;
-    }
-    .leaflet-control-zoom a {
-      width: 40px !important;
-      height: 40px !important;
-      line-height: 38px !important;
-      color: var(--g800) !important;
-      background: var(--canvas) !important;
-      border-bottom: 1px solid var(--g100) !important;
-      font-weight: 500 !important;
-      font-size: 18px !important;
-    }
-    .leaflet-control-zoom a:last-child { border-bottom: none !important; }
-    .leaflet-control-zoom a:hover { background: var(--g50) !important; }
-    .leaflet-control-attribution {
-      font-size: 10px !important;
-      background: rgba(255,255,255,0.75) !important;
-      color: var(--g500) !important;
-      border-radius: 6px 0 0 0;
-    }
-    .leaflet-tooltip.clean-tip {
-      background: rgba(25, 31, 40, 0.94);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 7px 12px;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0, 12, 30, 0.22);
-    }
-    .leaflet-tooltip.clean-tip::before { border-top-color: rgba(25, 31, 40, 0.94); }
-    .leaflet-popup-content-wrapper {
-      border-radius: 16px !important;
-      box-shadow: var(--shadow-rail) !important;
-      padding: 0 !important;
-      overflow: hidden;
-    }
-    .leaflet-popup-content { margin: 14px 16px !important; font-family: inherit !important; min-width: 220px; }
-    .leaflet-popup-tip { background: #fff !important; }
 
-    /* Bottom Kakao Map Test Card (does not touch main Leaflet map) */
-    .kakao-test-wrap {
+    /* TDS Floating Zoom Controls (bottom-left) */
+    .zoom-float {
       position: absolute;
       bottom: 20px;
-      left: 72px;
+      left: 20px;
       z-index: 600;
-      width: 280px;
+      display: flex;
+      flex-direction: column;
       background: var(--canvas);
-      border-radius: 16px;
+      border-radius: var(--r-lg);
       box-shadow: var(--shadow-chip);
       overflow: hidden;
     }
-    .kakao-test-head {
-      padding: 8px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11.5px;
-      font-weight: 700;
+    .zoom-float button {
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: var(--canvas);
       color: var(--g800);
-      background: var(--g50);
+      font-size: 19px;
+      font-weight: 500;
       cursor: pointer;
-    }
-    .kakao-test-status { font-size: 10.5px; font-weight: 600; color: var(--g500); }
-    #kakao-test-map {
-      width: 100%;
-      height: 140px;
-      background: var(--g100);
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
-      color: var(--g500);
-      text-align: center;
-      padding: 10px;
     }
-    .kakao-test-wrap.collapsed #kakao-test-map { display: none; }
+    .zoom-float button:first-child { border-bottom: 1px solid var(--g100); }
+    .zoom-float button:hover { background: var(--g50); color: var(--g900); }
+
+    /* Kakao CustomOverlay Tooltip & Popup */
+    .k-tip {
+      background: rgba(25, 31, 40, 0.94);
+      color: #fff;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 12, 30, 0.22);
+      pointer-events: none;
+    }
+    .k-popup {
+      position: relative;
+      background: var(--canvas);
+      border-radius: 18px;
+      padding: 15px 16px;
+      min-width: 248px;
+      max-width: 280px;
+      box-shadow: var(--shadow-rail);
+      font-family: inherit;
+      white-space: normal;
+      cursor: default;
+    }
+    .k-popup::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -7px;
+      transform: translateX(-50%) rotate(45deg);
+      width: 14px;
+      height: 14px;
+      background: var(--canvas);
+      box-shadow: 3px 3px 6px rgba(0, 12, 30, 0.06);
+    }
+    .k-popup-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--g400);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .k-popup-close:hover { background: var(--g100); color: var(--g800); }
+    .pin-start {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--g900);
+      border: 3px solid #fff;
+      box-shadow: 0 3px 10px rgba(0, 12, 30, 0.35);
+      cursor: pointer;
+    }
     .btn-kakao {
       background: #FEE500;
       color: #191919;
@@ -309,7 +313,6 @@
       font-weight: 700;
       box-shadow: 0 2px 8px rgba(0, 12, 30, 0.16);
       white-space: nowrap;
-      transform: translate(-50%, -50%);
       pointer-events: none;
     }
     .leg-pill i {
@@ -738,10 +741,10 @@
       border: 2.5px solid #fff;
       box-shadow: 0 4px 12px rgba(0, 12, 30, 0.28);
       white-space: nowrap;
-      transform: translate(-50%, -50%);
+      cursor: pointer;
       transition: transform 0.14s ease;
     }
-    .pin:hover { transform: translate(-50%, -50%) scale(1.1); }
+    .pin:hover { transform: scale(1.1); }
     .pin.high { background: var(--red500); }
     .pin.done { background: var(--green500); }
     .pin svg { width: 15px; height: 15px; flex-shrink: 0; }
@@ -986,7 +989,7 @@
       .icon-btn { width: 40px; height: 40px; }
       .stop-row { padding: 13px 12px; }
       .act-btn { height: 38px; padding: 0 12px; font-size: 12px; }
-      .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 42px !important; }
+      .zoom-float button { width: 44px; height: 44px; }
     }
 
     /* Galaxy Tab 11" Landscape (1024px ~ 1366px, 16:10) */
@@ -1020,9 +1023,8 @@
         padding: 8px 16px;
         border-bottom-color: var(--line);
       }
-      .leaflet-control-zoom { margin: 0 0 calc(44vh + 22px) 12px !important; }
+      .zoom-float { bottom: calc(44% + 22px); left: 12px; }
       .map-fab-group { bottom: calc(44% + 22px); right: 12px; }
-      .kakao-test-wrap { bottom: calc(44% + 22px); left: 64px; width: 150px; }
     }
   </style>
 </head>
@@ -1043,13 +1045,10 @@
         <span class="eta-src" id="eta-src">도로</span>
       </div>
 
-      <!-- Bottom Kakao Map SDK Test Widget (main map untouched) -->
-      <div class="kakao-test-wrap" id="kakao-test-wrap">
-        <div class="kakao-test-head" id="kakao-test-toggle">
-          <span>카카오맵 연결 테스트</span>
-          <span class="kakao-test-status" id="kakao-test-status">확인 중...</span>
-        </div>
-        <div id="kakao-test-map">카카오맵 SDK 로딩 중...</div>
+      <!-- Bottom-Left Floating Zoom Controls -->
+      <div class="zoom-float">
+        <button id="btn-zoom-in" type="button" aria-label="확대">+</button>
+        <button id="btn-zoom-out" type="button" aria-label="축소">−</button>
       </div>
 
       <!-- Bottom-Right Floating Buttons (next to rail) -->
@@ -1267,34 +1266,6 @@
       toast(`${farm.name} 카카오내비(웹) 길찾기를 열었어요`);
     }
 
-    function initKakaoTestMap() {
-      const statusEl = document.getElementById('kakao-test-status');
-      const boxEl = document.getElementById('kakao-test-map');
-      if (window.Kakao && !Kakao.isInitialized()) {
-        try { Kakao.init(KAKAO_JS_KEY); } catch (e) {}
-      }
-      if (!window.kakao || !window.kakao.maps) {
-        statusEl.textContent = '미연결';
-        statusEl.style.color = 'var(--red500)';
-        boxEl.innerHTML = 'SDK 로드 실패<br/>Kakao Developers &gt; Web 도메인에<br/>현재 주소를 등록해 주세요.';
-        return;
-      }
-      window.kakao.maps.load(() => {
-        try {
-          boxEl.innerHTML = '';
-          const center = new kakao.maps.LatLng(START_DEFAULT.lat, START_DEFAULT.lng);
-          const kmap = new kakao.maps.Map(boxEl, { center, level: 5 });
-          new kakao.maps.Marker({ position: center, map: kmap });
-          statusEl.textContent = '연결됨';
-          statusEl.style.color = 'var(--green500)';
-        } catch (err) {
-          statusEl.textContent = '오류';
-          statusEl.style.color = 'var(--red500)';
-          boxEl.textContent = '지도 초기화 실패: ' + (err?.message || '도메인/키 확인');
-        }
-      });
-    }
-
     // 기준 출발지: 충청남도 홍성군 홍성읍 구항길 380 (가축위생방역지원본부 충남도본부 서부사무소)
     const START_DEFAULT = { lat: 36.5884, lng: 126.6579, label: '출발 · 구항길 380 (서부사무소)' };
     const MY_POS = { ...START_DEFAULT };
@@ -1479,11 +1450,72 @@
     let showAllCattle = false;
     let calDate = '2026-12-19';
     let alertCfg = { enabled: true, ch: 'kakao', prev: true, t30: true, t10: true };
-    let map, layer, roadLayer, dsnfLayer;
+    let map = null;
+    let roadOverlays = [];
+    let pinOverlays = [];
+    let dsnfOverlays = [];
+    let activePopup = null;
+    let activeTip = null;
     let routeReqSeq = 0;
     let dsnfItems = [];
     let showDsnf = true;
     let pinMap = new Map();
+
+    function clearOverlays(arr) {
+      arr.forEach((o) => o && o.setMap(null));
+      arr.length = 0;
+    }
+
+    function hideTip() {
+      if (activeTip) { activeTip.setMap(null); activeTip = null; }
+    }
+
+    function showTip(lat, lng, text, yOffset = 1.65) {
+      hideTip();
+      if (!map || !window.kakao) return;
+      const el = document.createElement('div');
+      el.className = 'k-tip';
+      el.textContent = text;
+      activeTip = new kakao.maps.CustomOverlay({
+        map,
+        position: new kakao.maps.LatLng(lat, lng),
+        content: el,
+        xAnchor: 0.5,
+        yAnchor: yOffset,
+        zIndex: 40,
+      });
+    }
+
+    function closePopup(restoreLines = true) {
+      if (activePopup) { activePopup.setMap(null); activePopup = null; }
+      if (restoreLines && activeHighlightIdx >= 0) {
+        drawStraightRoute(currentWaypoints, currentHasDsnf, -1);
+      }
+    }
+
+    function openPopup(lat, lng, innerHtml, onClose) {
+      closePopup(false);
+      hideTip();
+      if (!map || !window.kakao) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'k-popup';
+      wrap.innerHTML = `<button type="button" class="k-popup-close" aria-label="닫기">×</button>${innerHtml}`;
+      wrap.addEventListener('click', (e) => e.stopPropagation());
+      wrap.addEventListener('mousedown', (e) => e.stopPropagation());
+      wrap.querySelector('.k-popup-close').onclick = () => {
+        closePopup(true);
+        if (onClose) onClose();
+      };
+      activePopup = new kakao.maps.CustomOverlay({
+        map,
+        position: new kakao.maps.LatLng(lat, lng),
+        content: wrap,
+        xAnchor: 0.5,
+        yAnchor: 1.14,
+        zIndex: 60,
+        clickable: true,
+      });
+    }
 
     const distKm = (a, b) => {
       const R = 6371, r = (d) => (d * Math.PI) / 180;
@@ -1603,18 +1635,21 @@
     }
 
     function fitRouteBounds(ordered) {
-      if (!map) return;
-      if (!ordered.length) {
-        map.setView([MY_POS.lat, MY_POS.lng], 13, { animate: true });
+      if (!map || !window.kakao) return;
+      const list = (ordered || []).filter((f) => !getFarmProgress(f).isDone);
+      if (!list.length) {
+        map.setCenter(new kakao.maps.LatLng(MY_POS.lat, MY_POS.lng));
+        map.setLevel(6, { animate: true });
         return;
       }
-      const bounds = L.latLngBounds([[MY_POS.lat, MY_POS.lng], ...ordered.map((f) => [f.lat, f.lng])]);
+      const bounds = new kakao.maps.LatLngBounds();
+      bounds.extend(new kakao.maps.LatLng(MY_POS.lat, MY_POS.lng));
+      list.forEach((f) => bounds.extend(new kakao.maps.LatLng(f.lat, f.lng)));
+      const { startDsnf, endDsnf } = getAutoDisinfectionStops(list);
+      if (startDsnf) bounds.extend(new kakao.maps.LatLng(Number(startDsnf.lat), Number(startDsnf.lng)));
+      if (endDsnf) bounds.extend(new kakao.maps.LatLng(Number(endDsnf.lat), Number(endDsnf.lng)));
       const isWide = window.innerWidth >= 900;
-      map.fitBounds(bounds, {
-        paddingTopLeft: [48, 84],
-        paddingBottomRight: isWide ? [410, 48] : [36, Math.round(window.innerHeight * 0.48)],
-        maxZoom: 13,
-      });
+      map.setBounds(bounds, 88, isWide ? 404 : 36, isWide ? 64 : Math.round(window.innerHeight * 0.48), 64);
     }
 
     function updateMyLocation(silent = false) {
@@ -1647,18 +1682,21 @@
       el._t = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
-    function initMap() {
-      map = L.map('field-map', { zoomControl: false }).setView([START_DEFAULT.lat, START_DEFAULT.lng], 12);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19,
-      }).addTo(map);
-      L.control.zoom({ position: 'bottomleft' }).addTo(map);
-      roadLayer = L.layerGroup().addTo(map);
-      layer = L.layerGroup().addTo(map);
-      dsnfLayer = L.layerGroup().addTo(map);
-      setTimeout(() => map.invalidateSize(), 200);
-      window.addEventListener('resize', () => map.invalidateSize());
+    function initMap(onReady) {
+      if (!window.kakao || !window.kakao.maps) {
+        document.getElementById('field-map').innerHTML =
+          '<div style="display:flex;height:100%;align-items:center;justify-content:center;text-align:center;color:var(--g600);font-size:14px;padding:24px;">카카오맵 SDK를 불러오지 못했습니다.<br/>Kakao Developers Web 도메인 등록을 확인해 주세요.</div>';
+        return;
+      }
+      kakao.maps.load(() => {
+        map = new kakao.maps.Map(document.getElementById('field-map'), {
+          center: new kakao.maps.LatLng(START_DEFAULT.lat, START_DEFAULT.lng),
+          level: 7,
+        });
+        kakao.maps.event.addListener(map, 'click', () => closePopup(true));
+        window.addEventListener('resize', () => { if (map) map.relayout(); });
+        if (onReady) onReady();
+      });
     }
 
     function formatDateTitle(ds) {
@@ -1794,8 +1832,8 @@
     }
 
     function drawStraightRoute(waypoints, hasDsnf, highlightIdx = -1) {
-      if (!roadLayer) return;
-      roadLayer.clearLayers();
+      if (!map || !window.kakao) return;
+      clearOverlays(roadOverlays);
       straightLegLines = [];
       currentWaypoints = waypoints || [];
       currentHasDsnf = hasDsnf;
@@ -1808,17 +1846,25 @@
         const color = legColorFor(i, totalSegs, hasDsnf);
         const isHi = highlightIdx === i;
         const dimmed = highlightIdx >= 0 && !isHi;
-        const coords = [[a.lat, a.lng], [b.lat, b.lng]];
-        L.polyline(coords, { color: '#fff', weight: isHi ? 9 : 6.5, opacity: dimmed ? 0.3 : 0.9 }).addTo(roadLayer);
-        const line = L.polyline(coords, {
-          color,
-          weight: isHi ? 5.5 : 3.5,
-          dashArray: isDsnfLeg ? '7, 7' : null,
-          opacity: dimmed ? 0.2 : 0.95,
-        }).addTo(roadLayer);
+        const path = [new kakao.maps.LatLng(a.lat, a.lng), new kakao.maps.LatLng(b.lat, b.lng)];
+        const casing = new kakao.maps.Polyline({
+          map, path,
+          strokeWeight: isHi ? 9 : 6.5,
+          strokeColor: '#ffffff',
+          strokeOpacity: dimmed ? 0.3 : 0.9,
+          zIndex: isHi ? 8 : 2,
+        });
+        const line = new kakao.maps.Polyline({
+          map, path,
+          strokeWeight: isHi ? 5.5 : 3.5,
+          strokeColor: color,
+          strokeStyle: isDsnfLeg ? 'shortdash' : 'solid',
+          strokeOpacity: dimmed ? 0.2 : 0.95,
+          zIndex: isHi ? 9 : 3,
+        });
+        roadOverlays.push(casing, line);
         straightLegLines.push(line);
 
-        // 클릭해 하이라이트된 구간 직선 위에만 내비 기준 실제 주행거리·소요시간 배지 표시
         if (isHi) {
           const midLat = (a.lat + b.lat) / 2;
           const midLng = (a.lng + b.lng) / 2;
@@ -1826,13 +1872,19 @@
           const text = seg
             ? `${formatDuration(seg.durationS)} · ${(seg.distanceM / 1000).toFixed(1)}km`
             : `약 ${formatDuration(Math.round((distKm(a, b) / 38) * 3600))}`;
-          const pillIcon = L.divIcon({
-            className: '',
-            html: `<div class="leg-pill" style="border:2px solid ${color}; font-size:12px; padding:4px 10px; box-shadow:0 4px 14px rgba(0,12,30,0.22);"><i style="background:${color}; width:7px; height:7px;"></i>${text}</div>`,
-            iconSize: [0, 0],
-            iconAnchor: [0, 0],
+          const pillEl = document.createElement('div');
+          pillEl.className = 'leg-pill';
+          pillEl.style.cssText = `border:2px solid ${color}; font-size:12px; padding:4px 10px; box-shadow:0 4px 14px rgba(0,12,30,0.22);`;
+          pillEl.innerHTML = `<i style="background:${color}; width:7px; height:7px;"></i>${text}`;
+          const pillOv = new kakao.maps.CustomOverlay({
+            map,
+            position: new kakao.maps.LatLng(midLat, midLng),
+            content: pillEl,
+            xAnchor: 0.5,
+            yAnchor: 0.5,
+            zIndex: 35,
           });
-          L.marker([midLat, midLng], { icon: pillIcon, interactive: false, zIndexOffset: 500 }).addTo(roadLayer);
+          roadOverlays.push(pillOv);
         }
       }
     }
@@ -1911,40 +1963,49 @@
     }
 
     function renderMap(ordered) {
-      layer.clearLayers();
-      if (roadLayer) roadLayer.clearLayers();
+      if (!map || !window.kakao) return;
+      clearOverlays(pinOverlays);
+      clearOverlays(roadOverlays);
+      closePopup(false);
+      hideTip();
       pinMap.clear();
 
       // 상세(농가 선택) 화면에서는 좌측 지도에 해당 농가 1개만 표시
       if (currentView === 'detail') {
         const f = ordered.find((x) => x.id === selectedId) || FARMS.find((x) => x.id === selectedId) || ordered[0];
+        if (!f) return;
         const idx = ordered.findIndex((x) => x.id === f.id);
         const { isDone } = getFarmProgress(f);
         const cls = isDone ? 'done' : f.kind === 'pig' ? 'high' : '';
-        const icon = L.divIcon({
-          className: '',
-          html: `<div class="pin ${cls}" style="height:34px;padding:0 11px 0 9px;font-size:13px;">${speciesIconSvg(f.kind, '#fff')}<span>${isDone ? '✓' : (idx >= 0 ? idx + 1 : '')}</span></div>`,
-          iconSize: [0, 0],
-          iconAnchor: [0, 0],
+        const pinEl = document.createElement('div');
+        pinEl.className = `pin ${cls}`;
+        pinEl.style.cssText = 'height:34px;padding:0 11px 0 9px;font-size:13px;';
+        pinEl.innerHTML = `${speciesIconSvg(f.kind, '#fff')}<span>${isDone ? '✓' : (idx >= 0 ? idx + 1 : '')}</span>`;
+        const ov = new kakao.maps.CustomOverlay({
+          map, position: new kakao.maps.LatLng(f.lat, f.lng),
+          content: pinEl, xAnchor: 0.5, yAnchor: 0.5, zIndex: 20, clickable: true,
         });
-        L.marker([f.lat, f.lng], { icon })
-          .bindPopup(buildFarmPopupHtml(f, idx >= 0 ? `${idx + 1}. ` : ''), { offset: [0, -10] })
-          .addTo(layer)
-          .openPopup();
-        map.setView([f.lat, f.lng], 14, { animate: true });
+        pinOverlays.push(ov);
+        openPopup(f.lat, f.lng, buildFarmPopupHtml(f, idx >= 0 ? `${idx + 1}. ` : ''));
+        map.setCenter(new kakao.maps.LatLng(f.lat, f.lng));
+        map.setLevel(4, { animate: true });
         document.getElementById('eta-float')?.classList.add('hidden');
         return;
       }
 
-      // Start point (구항길 380 / my location)
-      L.circleMarker([MY_POS.lat, MY_POS.lng], {
-        radius: 8, color: '#fff', weight: 3, fillColor: '#191f28', fillOpacity: 1,
-      }).bindTooltip(MY_POS.label, { className: 'clean-tip', direction: 'top', offset: [0, -8] }).addTo(layer);
+      // 출발지 핀 (구항길 380 / 현재 위치)
+      const startEl = document.createElement('div');
+      startEl.className = 'pin-start';
+      startEl.onmouseenter = () => showTip(MY_POS.lat, MY_POS.lng, MY_POS.label, 1.8);
+      startEl.onmouseleave = hideTip;
+      pinOverlays.push(new kakao.maps.CustomOverlay({
+        map, position: new kakao.maps.LatLng(MY_POS.lat, MY_POS.lng),
+        content: startEl, xAnchor: 0.5, yAnchor: 0.5, zIndex: 18, clickable: true,
+      }));
 
       const activeFarms = ordered.filter((f) => !getFarmProgress(f).isDone);
       const { startDsnf, endDsnf } = getAutoDisinfectionStops(activeFarms);
 
-      // Full ordered waypoints for real-road routing API (unvisited farms only)
       const fullWaypoints = [{ lat: MY_POS.lat, lng: MY_POS.lng, name: '출발' }];
       if (startDsnf && activeFarms.length) fullWaypoints.push({ lat: Number(startDsnf.lat), lng: Number(startDsnf.lng), name: startDsnf.name });
       activeFarms.forEach((f) => fullWaypoints.push({ lat: f.lat, lng: f.lng, name: f.name }));
@@ -1953,31 +2014,34 @@
         fullWaypoints.push({ lat: START_DEFAULT.lat, lng: START_DEFAULT.lng, name: '사무실' });
       }
       const hasDsnf = !!(startDsnf && activeFarms.length);
-      // 지도에는 간소화된 번호별 색상 직선만 표시, 우측 상단 총 소요시간은 실제 도로 API 합계
       drawStraightRoute(fullWaypoints, hasDsnf, -1);
       fetchTotalRoadEta(fullWaypoints, hasDsnf);
 
       activeFarms.forEach((f, activeIdx) => {
         const origIdx = ordered.findIndex((x) => x.id === f.id);
         const cls = f.kind === 'pig' ? 'high' : '';
-        const icon = L.divIcon({
-          className: '',
-          html: `<div class="pin ${cls}">${speciesIconSvg(f.kind, '#fff')}<span>${origIdx + 1}</span></div>`,
-          iconSize: [0, 0],
-          iconAnchor: [0, 0],
-        });
         const sop = SOP[f.sopKey] || { title: '거점소독 경유' };
-        const m = L.marker([f.lat, f.lng], { icon }).addTo(layer);
-        m.bindTooltip(`${origIdx + 1}. ${f.name} · ${sop.title}`, { className: 'clean-tip', direction: 'top', offset: [0, -12] });
-        m.bindPopup(() => buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf), { offset: [0, -10] });
-        m.on('popupopen', () => {
+        const tipText = `${origIdx + 1}. ${f.name} · ${sop.title}`;
+        const pinEl = document.createElement('div');
+        pinEl.className = `pin ${cls}`;
+        pinEl.innerHTML = `${speciesIconSvg(f.kind, '#fff')}<span>${origIdx + 1}</span>`;
+        pinEl.onmouseenter = () => showTip(f.lat, f.lng, tipText, 1.8);
+        pinEl.onmouseleave = hideTip;
+        pinEl.onclick = (e) => {
+          e.stopPropagation();
           const nextSegIdx = hasDsnf ? activeIdx + 2 : activeIdx + 1;
           drawStraightRoute(currentWaypoints, currentHasDsnf, nextSegIdx);
+          openPopup(f.lat, f.lng, buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf));
+        };
+        const ov = new kakao.maps.CustomOverlay({
+          map, position: new kakao.maps.LatLng(f.lat, f.lng),
+          content: pinEl, xAnchor: 0.5, yAnchor: 0.5, zIndex: 20, clickable: true,
         });
-        m.on('popupclose', () => {
-          drawStraightRoute(currentWaypoints, currentHasDsnf, -1);
+        pinOverlays.push(ov);
+        pinMap.set(f.id, {
+          openTooltip: () => showTip(f.lat, f.lng, tipText, 1.8),
+          closeTooltip: hideTip,
         });
-        pinMap.set(f.id, m);
       });
     }
 
@@ -2400,7 +2464,7 @@
         tools.classList.remove('pinned');
         meta.classList.remove('hidden');
         rail.classList.remove('tall');
-        if (map && layer) {
+        if (map) {
           renderMap(ordered);
           fitRouteBounds(ordered);
         }
@@ -2555,42 +2619,51 @@
     }
 
     function renderDisinfection() {
-      if (!dsnfLayer) return;
-      dsnfLayer.clearLayers();
+      if (!map || !window.kakao) return;
+      clearOverlays(dsnfOverlays);
       if (!showDsnf) return;
-      const icon = L.divIcon({
-        className: '',
-        html: '<div class="pin-dsnf"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>',
-        iconSize: [30, 30],
-        iconAnchor: [15, 15],
-      });
       dsnfItems.forEach((d, idx) => {
         const lat = Number(d.lat), lng = Number(d.lng);
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-        const m = L.marker([lat, lng], { icon, zIndexOffset: 200 }).addTo(dsnfLayer);
-        m.bindTooltip(`${d.name} (${d.hours || '시간 확인'})`, { className: 'clean-tip', direction: 'top', offset: [0, -12] });
-        m.bindPopup(`
-          <div>
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
-              <strong style="font-size:14px; color:var(--g900);">${d.name}</strong>
-              <span class="sp-tag chicken">거점소독</span>
+        const el = document.createElement('div');
+        el.className = 'pin-dsnf';
+        el.style.cursor = 'pointer';
+        el.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
+        el.onmouseenter = () => showTip(lat, lng, `${d.name} (${d.hours || '시간 확인'})`, 1.7);
+        el.onmouseleave = hideTip;
+        el.onclick = (e) => {
+          e.stopPropagation();
+          openPopup(lat, lng, `
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; padding-right:18px;">
+                <strong style="font-size:14px; color:var(--g900);">${d.name}</strong>
+                <span class="sp-tag chicken">거점소독</span>
+              </div>
+              <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">운영: ${d.hours || '문의'}</div>
+              <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">전화: ${d.phone || '-'}</div>
+              <div style="font-size:12px; color:var(--g500); margin-bottom:10px;">${d.addr}</div>
+              <button type="button" class="act-btn btn-kakao" style="width:100%; height:34px;" onclick="window._naviDsnf(${idx})">카카오내비 길찾기</button>
             </div>
-            <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">운영: ${d.hours || '문의'}</div>
-            <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">전화: ${d.phone || '-'}</div>
-            <div style="font-size:12px; color:var(--g500); margin-bottom:10px;">${d.addr}</div>
-            <button type="button" class="act-btn btn-kakao" style="width:100%; height:34px;" onclick="window._naviDsnf(${idx})">카카오내비 길찾기</button>
-          </div>
-        `, { offset: [0, -10] });
+          `);
+        };
+        dsnfOverlays.push(new kakao.maps.CustomOverlay({
+          map, position: new kakao.maps.LatLng(lat, lng),
+          content: el, xAnchor: 0.5, yAnchor: 0.5, zIndex: 14, clickable: true,
+        }));
       });
     }
     window._naviDsnf = (idx) => { const d = dsnfItems[idx]; if (d) openKakaoNavi(d); };
 
     document.addEventListener('DOMContentLoaded', () => {
-      initMap();
       render();
-      fitRouteBounds(getOrdered());
+      initMap(() => {
+        renderMap(getOrdered());
+        renderDisinfection();
+        fitRouteBounds(getOrdered());
+      });
       loadDisinfection();
-      setTimeout(initKakaoTestMap, 600);
+      document.getElementById('btn-zoom-in').onclick = () => { if (map) map.setLevel(map.getLevel() - 1, { animate: true }); };
+      document.getElementById('btn-zoom-out').onclick = () => { if (map) map.setLevel(map.getLevel() + 1, { animate: true }); };
       document.getElementById('btn-dsnf').onclick = async (e) => {
         if (dsnfItems.length === 0) {
           showDsnf = true;
@@ -2602,9 +2675,6 @@
         e.currentTarget.classList.toggle('on', showDsnf);
         renderDisinfection();
         toast(showDsnf ? `거점소독시설 ${dsnfItems.length}개소 표시` : '거점소독시설 숨김');
-      };
-      document.getElementById('kakao-test-toggle').onclick = () => {
-        document.getElementById('kakao-test-wrap').classList.toggle('collapsed');
       };
 
       document.getElementById('btn-add-farm').onclick = () => {
@@ -2658,7 +2728,7 @@
       document.getElementById('btn-tab-preview').onclick = (e) => {
         const on = document.body.classList.toggle('preview-tab11');
         e.currentTarget.classList.toggle('active', on);
-        setTimeout(() => map.invalidateSize(), 360);
+        setTimeout(() => { if (map) { map.relayout(); if (currentView === 'route') fitRouteBounds(getOrdered()); } }, 360);
         toast(on ? '갤럭시탭 11인치 (16:10) 비율' : '전체 화면');
       };
 
