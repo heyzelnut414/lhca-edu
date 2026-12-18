@@ -953,7 +953,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
-          <input id="farm-search-input" class="input" type="text" placeholder="농가명 또는 농가번호 검색 (예: 홍동, 301012)" autocomplete="off" />
+          <input id="farm-search-input" class="input" type="text" placeholder="농가명, 농가번호, 소독소 검색 (예: 홍동, 광천, 301012)" autocomplete="off" />
           <div id="farm-search-count" style="font-size:11px; color:var(--ink-3); margin:8px 2px 6px;">전체 50개소</div>
           <div id="farm-search-list" style="max-height:340px; overflow-y:auto; border-top:1px solid var(--line);"></div>
         </div>
@@ -1174,6 +1174,14 @@
         tube: '수송배지 스왑 + 혈청관',
         rules: ['개방형 사육사 우선 · 환경분변 20점', '주령·사양형태 기재 내역서 첨부'],
       },
+      dsnf: {
+        group: '소독소',
+        title: '거점소독시설 경유',
+        heads: 1,
+        breakdown: '차량 내·외부 세척 및 소독',
+        tube: '소독필증 발급/확인',
+        rules: ['농가 방문 전·후 및 축종 변경 시 경유 권장', '바퀴·하부·운전석 발판 소독 철저'],
+      },
     };
 
     // 10~50두 랜덤 이력번호 생성기 (시안용)
@@ -1308,6 +1316,9 @@
     };
 
     function getFarmProgress(f) {
+      if (f.kind === 'dsnf') {
+        return { target: 1, done: f.checked ? 1 : 0, isDone: !!f.checked };
+      }
       if (f.kind !== 'cow' && f.pigGroups) {
         const target = f.pigGroups.reduce((s, g) => s + g.target, 0);
         const done = f.pigGroups.reduce((s, g) => s + g.done, 0);
@@ -1318,7 +1329,31 @@
       const done = list.filter((c) => c.target && c.checked).length;
       return { target, done, isDone: target > 0 && done >= target };
     }
-    function speciesLabel(kind) { return kind === 'pig' ? '돼지' : kind === 'chicken' ? '닭' : '소'; }
+    function speciesLabel(kind) { return kind === 'pig' ? '돼지' : kind === 'chicken' ? '닭' : kind === 'dsnf' ? '소독소' : '소'; }
+
+    // 출발 전 / 사무실 복귀 전 자동 경유 거점소독시설 계산
+    function getAutoDisinfectionStops(ordered) {
+      if (!ordered.length || !dsnfItems.length) return { startDsnf: null, endDsnf: null };
+      // 출발지(구항길 380) -> 소독소 -> 첫 농가 경유 비용이 최소인 소독소
+      const first = ordered[0];
+      let startDsnf = null, bestStart = Infinity;
+      for (const d of dsnfItems) {
+        const lat = Number(d.lat), lng = Number(d.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        const cost = distKm(MY_POS, { lat, lng }) + distKm({ lat, lng }, first) * 0.4;
+        if (cost < bestStart) { bestStart = cost; startDsnf = d; }
+      }
+      // 마지막 농가 -> 소독소 -> 사무실(START_DEFAULT) 경유 거리가 최소인 소독소
+      const last = ordered[ordered.length - 1];
+      let endDsnf = null, bestEnd = Infinity;
+      for (const d of dsnfItems) {
+        const lat = Number(d.lat), lng = Number(d.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        const cost = distKm(last, { lat, lng }) + distKm({ lat, lng }, START_DEFAULT);
+        if (cost < bestEnd) { bestEnd = cost; endDsnf = d; }
+      }
+      return { startDsnf, endDsnf };
+    }
 
     function getOrdered(targetDate = activeDate) {
       const w = { low: 0, medium: 1, high: 2 };
@@ -1404,16 +1439,24 @@
 
     function render() {
       const ordered = getOrdered();
+      const { startDsnf, endDsnf } = getAutoDisinfectionStops(ordered);
       let dist = 0, total = 0, done = 0, prev = MY_POS;
+      if (startDsnf) {
+        dist += distKm(prev, { lat: Number(startDsnf.lat), lng: Number(startDsnf.lng) });
+        prev = { lat: Number(startDsnf.lat), lng: Number(startDsnf.lng) };
+      }
       ordered.forEach((f) => {
         dist += distKm(prev, f); prev = f;
         const p = getFarmProgress(f);
-        total += p.target;
-        done += p.done;
+        if (f.kind !== 'dsnf') { total += p.target; done += p.done; }
       });
+      if (endDsnf && ordered.length) {
+        dist += distKm(prev, { lat: Number(endDsnf.lat), lng: Number(endDsnf.lng) });
+        dist += distKm({ lat: Number(endDsnf.lat), lng: Number(endDsnf.lng) }, START_DEFAULT);
+      }
       document.getElementById('rail-title').textContent = currentView === 'route'
         ? formatDateTitle(activeDate)
-        : (currentView === 'cal' ? '일정 캘린더' : (FARMS.find((x) => x.id === selectedId)?.kind === 'pig' ? '돼지 채혈' : '축산물이력제'));
+        : (currentView === 'cal' ? '일정 캘린더' : (FARMS.find((x) => x.id === selectedId)?.kind === 'pig' ? '돼지 채혈' : FARMS.find((x) => x.id === selectedId)?.kind === 'dsnf' ? '거점소독시설' : '축산물이력제'));
       document.getElementById('rail-sub').textContent = currentView === 'route' ? `${ordered.length}` : '';
       document.getElementById('meta-text').textContent = `${dist.toFixed(1)} km · ${done} / ${total}두`;
       renderMap(ordered);
@@ -1518,18 +1561,41 @@
 
       // Start point (구항길 380 / my location)
       L.circleMarker([MY_POS.lat, MY_POS.lng], {
-        radius: 8, color: '#fff', weight: 3, fillColor: '#03b26c', fillOpacity: 1,
+        radius: 8, color: '#fff', weight: 3, fillColor: '#191f28', fillOpacity: 1,
       }).bindTooltip(MY_POS.label, { className: 'clean-tip', direction: 'top', offset: [0, -8] }).addTo(layer);
 
-      // Route polyline with crisp white casing (Toss/KakaoT style)
-      const pts = [[MY_POS.lat, MY_POS.lng], ...ordered.map((f) => [f.lat, f.lng])];
-      L.polyline(pts, { color: '#ffffff', weight: 7, opacity: 0.9 }).addTo(layer);
-      L.polyline(pts, {
-        color: mode === 'biosecurity' ? '#03b26c' : '#3182f6',
-        weight: 4,
-        dashArray: mode === 'biosecurity' ? '8, 8' : null,
-        opacity: 0.95,
-      }).addTo(layer);
+      const { startDsnf, endDsnf } = getAutoDisinfectionStops(ordered);
+
+      // 출발 -> 첫 소독소 (점선 초록)
+      if (startDsnf && ordered.length) {
+        const sPt = [Number(startDsnf.lat), Number(startDsnf.lng)];
+        L.polyline([[MY_POS.lat, MY_POS.lng], sPt], { color: '#fff', weight: 6, opacity: 0.85 }).addTo(layer);
+        L.polyline([[MY_POS.lat, MY_POS.lng], sPt], { color: '#03b26c', weight: 3.5, dashArray: '6, 6', opacity: 0.95 }).addTo(layer);
+      }
+
+      // Main route polyline: (startDsnf or MY_POS) -> 농가 1..N
+      const pts = [
+        startDsnf && ordered.length ? [Number(startDsnf.lat), Number(startDsnf.lng)] : [MY_POS.lat, MY_POS.lng],
+        ...ordered.map((f) => [f.lat, f.lng]),
+      ];
+      if (pts.length > 1) {
+        L.polyline(pts, { color: '#ffffff', weight: 7, opacity: 0.9 }).addTo(layer);
+        L.polyline(pts, {
+          color: mode === 'biosecurity' ? '#03b26c' : '#3182f6',
+          weight: 4,
+          dashArray: mode === 'biosecurity' ? '8, 8' : null,
+          opacity: 0.95,
+        }).addTo(layer);
+      }
+
+      // 마지막 농가 -> 복귀 소독소 -> 사무실(구항길 380)
+      if (endDsnf && ordered.length) {
+        const last = ordered[ordered.length - 1];
+        const ePt = [Number(endDsnf.lat), Number(endDsnf.lng)];
+        const retPts = [[last.lat, last.lng], ePt, [START_DEFAULT.lat, START_DEFAULT.lng]];
+        L.polyline(retPts, { color: '#fff', weight: 6, opacity: 0.85 }).addTo(layer);
+        L.polyline(retPts, { color: '#03b26c', weight: 3.5, dashArray: '6, 6', opacity: 0.95 }).addTo(layer);
+      }
 
       ordered.forEach((f, i) => {
         const { isDone } = getFarmProgress(f);
@@ -1556,25 +1622,50 @@
       render();
     }
 
+    function renderDsnfStopRow(tagLabel, d, idxKey) {
+      if (!d) return '';
+      return `
+        <div class="stop-row" style="background:var(--green50); margin-bottom:4px;" data-dsnf-key="${idxKey}">
+          <div class="stop-main">
+            <div class="stop-left">
+              <span class="stop-num done" style="background:#03b26c;">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
+              <span class="stop-name" style="color:var(--g900); font-size:14px;">${d.name}</span>
+              <span class="sp-tag chicken">${tagLabel}</span>
+            </div>
+          </div>
+          <div class="stop-detail">
+            <div class="stop-addr">${d.addr} · ${d.hours || '시간 확인'}</div>
+            <div class="stop-actions">
+              <button class="act-btn btn-kakao a-dsnf-navi" data-name="${d.name}" data-lat="${d.lat}" data-lng="${d.lng}" type="button">카카오내비</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
     function renderRoute(ordered) {
       const el = document.getElementById('view-route');
       if (ordered.length === 0) {
         el.innerHTML = '<div style="padding:48px 16px; text-align:center; font-size:14px; color:var(--g500); line-height:1.6;">등록된 농가가 없어요.<br/>상단 <strong style="color:var(--g800);">+</strong> 버튼으로 농가를 추가해 보세요.</div>';
         return;
       }
-      el.innerHTML = `<div class="stop-list">${ordered.map((f, i) => {
+      const { startDsnf, endDsnf } = getAutoDisinfectionStops(ordered);
+      const startRow = renderDsnfStopRow('출발 소독', startDsnf, 'start');
+      const endRow = renderDsnfStopRow('복귀 소독', endDsnf, 'end');
+      el.innerHTML = `<div class="stop-list">${startRow}${ordered.map((f, i) => {
         const { target, done, isDone } = getFarmProgress(f);
-        const sop = SOP[f.sopKey];
-        const numCls = isDone ? 'done' : f.kind === 'pig' ? 'high' : '';
+        const sop = SOP[f.sopKey] || { title: '거점소독 경유' };
+        const numCls = isDone || f.kind === 'dsnf' ? 'done' : f.kind === 'pig' ? 'high' : '';
         return `
         <div class="stop-row ${isDone ? 'done' : ''}" data-id="${f.id}">
           <div class="stop-main">
             <div class="stop-left">
               <span class="stop-num ${numCls}">${isDone ? '✓' : i + 1}</span>
               <span class="stop-name">${f.name}</span>
-              <span class="sp-tag ${f.kind}">${speciesLabel(f.kind)}</span>
+              <span class="sp-tag ${f.kind === 'dsnf' ? 'chicken' : f.kind}">${speciesLabel(f.kind)}</span>
             </div>
-            <span class="stop-count">${done}/${target}</span>
+            <span class="stop-count">${f.kind === 'dsnf' ? (f.checked ? '완료' : '경유') : `${done}/${target}`}</span>
           </div>
           <div class="stop-detail">
             <div class="stop-purpose">${sop.title}</div>
@@ -1592,13 +1683,13 @@
               <button class="act-btn danger a-remove" data-no="${f.farmNo}" data-name="${f.name}" type="button" title="동선에서 제거">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
               </button>
-              <button class="act-btn primary a-detail" type="button">${f.kind === 'cow' ? '이력제' : '채혈'}</button>
+              <button class="act-btn primary a-detail" type="button">${f.kind === 'cow' ? '이력제' : f.kind === 'dsnf' ? '완료' : '채혈'}</button>
             </div>
           </div>
         </div>`;
-      }).join('')}</div>`;
+      }).join('')}${endRow}</div>`;
 
-      el.querySelectorAll('.stop-row').forEach((row) => {
+      el.querySelectorAll('.stop-row[data-id]').forEach((row) => {
         const id = Number(row.dataset.id);
         row.onmouseenter = () => {
           const m = pinMap.get(id);
@@ -1610,8 +1701,24 @@
         };
         row.onclick = (e) => {
           if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping') || e.target.closest('.a-remove')) return;
+          const f = FARMS.find((x) => x.id === id);
+          if (f && f.kind === 'dsnf') {
+            f.checked = !f.checked;
+            render();
+            toast(`${f.name} ${f.checked ? '소독 완료' : '미완료'}`);
+            return;
+          }
           openFarmDetail(id);
         };
+      });
+      el.querySelectorAll('.stop-row[data-dsnf-key]').forEach((row) => {
+        row.onclick = (e) => {
+          if (e.target.closest('.a-dsnf-navi')) return;
+          row.classList.toggle('expanded');
+        };
+      });
+      el.querySelectorAll('.a-dsnf-navi').forEach((b) => {
+        b.onclick = () => openKakaoNavi({ name: b.dataset.name, lat: Number(b.dataset.lat), lng: Number(b.dataset.lng) });
       });
       el.querySelectorAll('.a-navi').forEach((b) => (b.onclick = () => {
         const f = FARMS.find((x) => x.id === Number(b.dataset.id));
@@ -1907,30 +2014,58 @@
 
     function renderFarmSearch(query = '') {
       const q = query.trim().toLowerCase();
-      const matched = FARM_DB.filter((f) =>
+      const matchedFarms = FARM_DB.filter((f) =>
         !q ||
         f.name.toLowerCase().includes(q) ||
         f.farmNo.includes(q) ||
         f.owner.toLowerCase().includes(q) ||
         f.addr.toLowerCase().includes(q)
       );
-      document.getElementById('farm-search-count').textContent = `전체 등록 농가 ${FARM_DB.length}개소 · 검색 결과 ${matched.length}건`;
+      const matchedDsnf = dsnfItems
+        .map((d, i) => ({
+          isDsnf: true,
+          id: 90000 + (d.id || i),
+          farmNo: `DSNF-${d.id || i}`,
+          name: d.name,
+          owner: d.hours || '운영시간 확인',
+          phone: d.phone || '-',
+          addr: d.addr,
+          lat: Number(d.lat),
+          lng: Number(d.lng),
+          kind: 'dsnf',
+          species: '소독소',
+          chute: d.hours || '거점소독',
+          sopKey: 'dsnf',
+          risk: 'low',
+          memo: `거점소독시설 (${d.hours || '시간 확인'})`,
+          totalHeads: 0,
+        }))
+        .filter((d) =>
+          !q ? d.addr.includes('홍성') : (
+            d.name.toLowerCase().includes(q) ||
+            d.addr.toLowerCase().includes(q) ||
+            '소독'.includes(q) ||
+            '거점소독'.includes(q)
+          )
+        );
+      const combined = [...matchedDsnf, ...matchedFarms];
+      document.getElementById('farm-search-count').textContent = `농가 ${FARM_DB.length} · 거점소독시설 ${dsnfItems.length} · 결과 ${combined.length}건`;
       const listEl = document.getElementById('farm-search-list');
-      if (matched.length === 0) {
-        listEl.innerHTML = '<div style="padding:28px; text-align:center; font-size:12px; color:var(--ink-3);">일치하는 농가가 없습니다.</div>';
+      if (combined.length === 0) {
+        listEl.innerHTML = '<div style="padding:28px; text-align:center; font-size:12px; color:var(--ink-3);">일치하는 농가 또는 소독소가 없습니다.</div>';
         return;
       }
       const inCurrent = new Set(FARMS.filter((f) => f.date === activeDate).map((f) => f.farmNo));
-      listEl.innerHTML = matched.map((f) => {
+      listEl.innerHTML = combined.slice(0, 60).map((f) => {
         const added = inCurrent.has(f.farmNo);
         return `
         <div class="tag-row" style="padding:11px 4px;">
           <div style="min-width:0; padding-right:10px;">
             <div style="display:flex; align-items:center; gap:6px;">
               <strong style="font-size:14px; color:var(--g900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.name}</strong>
-              <span class="sp-tag ${f.kind === 'pig' ? 'pig' : ''}">${f.kind === 'pig' ? '돼지' : '소'}</span>
+              <span class="sp-tag ${f.kind === 'dsnf' ? 'chicken' : f.kind}">${speciesLabel(f.kind)}</span>
             </div>
-            <div class="tag-sub">No. ${f.farmNo} · ${f.owner} · ${f.addr}</div>
+            <div class="tag-sub">${f.isDsnf ? f.owner : `No. ${f.farmNo} · ${f.owner}`} · ${f.addr}</div>
           </div>
           <button type="button" class="act-btn ${added ? 'danger' : 'fill'} btn-pick-farm" data-no="${f.farmNo}" data-added="${added ? '1' : '0'}">
             ${added ? '제거' : '추가'}
@@ -1940,7 +2075,7 @@
 
       listEl.querySelectorAll('.btn-pick-farm').forEach((b) => {
         b.onclick = () => {
-          const src = FARM_DB.find((x) => x.farmNo === b.dataset.no);
+          const src = combined.find((x) => x.farmNo === b.dataset.no);
           if (!src) return;
           const existing = FARMS.find((x) => x.farmNo === src.farmNo);
           if (b.dataset.added === '1') {
@@ -1959,6 +2094,7 @@
               date: activeDate,
               cattle: src.cattle ? src.cattle.map((c) => ({ ...c, checked: false })) : null,
               pigGroups: src.pigGroups ? src.pigGroups.map((g) => ({ ...g, done: 0 })) : null,
+              checked: false,
             });
           }
           renderFarmSearch(document.getElementById('farm-search-input').value);
@@ -1981,6 +2117,8 @@
         dsnfItems = Array.isArray(data.items) ? data.items : [];
         if (label) label.textContent = `소독소 ${dsnfItems.length}`;
         renderDisinfection();
+        render();
+        if (currentView === 'route') fitRouteBounds(getOrdered());
       } catch (err) {
         if (label) label.textContent = '소독소 재시도';
         toast(`거점소독시설 조회 실패: ${err?.message || '네트워크 오류'}`);
