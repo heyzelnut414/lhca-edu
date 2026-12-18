@@ -1500,6 +1500,8 @@
       const pigSuffix = ['양돈농장', '돈사', '양돈영농', '돼지농장'];
       const surnames = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오', '서', '신', '권', '황', '안', '송', '류', '홍'];
       const given = ['민수', '영호', '지훈', '성민', '현우', '수진', '은지', '정호', '동현', '태준', '상우', '미영', '준호', '재현', '선영', '경수', '병철', '영숙', '기태', '승호'];
+      // 카카오 로컬 API 검증 도로명/실제 장소 좌표 40개
+      const REAL_SPOTS = [["충남 홍성군 광천읍 오서길351번길 8-3",36.481458,126.638663],["충남 홍성군 금마면 봉수산로850번길 89",36.62794,126.74573],["충남 홍성군 장곡면 홍남동로473번길 79-22",36.508894,126.6974],["충남 홍성군 은하면 충서로69번길 87",36.490647,126.612545],["충남 홍성군 장곡면 무한로1181번길 35-4",36.511916,126.756041],["충남 홍성군 결성면 홍남서로843번길 160",36.534535,126.563099],["충남 홍성군 광천읍 광금남로63번길 175",36.532796,126.652431],["충남 홍성군 홍동면 원천1길 61",36.552298,126.659023],["충남 홍성군 홍동면 충절로 619",36.578538,126.705835],["충남 홍성군 장곡면 장곡동길 660",36.537573,126.739018],["충남 홍성군 갈산면 갈산로121번길 8",36.603423,126.552643],["충남 홍성군 서부면 남당항로 231",36.540886,126.472203],["충남 홍성군 서부면 홍남서로375번길 9",36.543861,126.518446],["충남 홍성군 홍성읍 월계1길 80",36.603787,126.644442],["충남 홍성군 홍북읍 내용길 521",36.637428,126.702552],["충남 홍성군 홍성읍 청기2길 2",36.610345,126.649915],["충남 홍성군 구항면 거북로 440",36.570518,126.609295],["충남 홍성군 갈산면 백야로347번길 91",36.583336,126.547319],["충남 홍성군 장곡면 홍남동로 305-12",36.512294,126.67702],["충남 홍성군 홍동면 초롱산길 113",36.566476,126.734693],["충남 홍성군 서부면 거차1길 10",36.565198,126.471873],["충남 홍성군 금마면 홍양길 518",36.601026,126.721941],["충남 홍성군 홍성읍 소향길 76-7",36.610881,126.655348],["충남 홍성군 결성면 형산1길 22",36.58476,126.570606],["충남 홍성군 홍북읍 매죽헌길 323",36.642724,126.722395],["충남 홍성군 홍동면 광금북로114번길 144",36.577733,126.73293],["충남 홍성군 금마면 봉수산로419번길 67-8",36.587327,126.749117],["충남 홍성군 장곡면 홍장남로144번길 144",36.514418,126.709614],["충남 홍성군 금마면 봉수산로348번길 41",36.589047,126.761632],["충남 홍성군 광천읍 오서길 50",36.500968,126.631107],["충남 홍성군 홍성읍 문화로 108",36.597047,126.663151],["충남 홍성군 홍북읍 홍북로 450",36.649629,126.692635],["충남 홍성군 금마면 광금북로 478",36.611948,126.732674],["충남 홍성군 홍동면 홍장남로 712",36.559093,126.688112],["충남 홍성군 광천읍 광천로 342",36.504604,126.624964],["충남 홍성군 갈산면 갈산로 104",36.604172,126.550261],["충남 홍성군 장곡면 홍남동로 461",36.50515,126.691283],["충남 홍성군 구항면 구항길 109",36.587808,126.610817],["충남 홍성군 은하면 은하로 258",36.531961,126.590497],["충남 홍성군 결성면 홍남서로738번길 5",36.524294,126.546665]];
       const db = [...FARMS.map((f) => ({ ...f }))];
       for (let i = 11; i <= 50; i++) {
         const town = HS_TOWNS[(i * 3) % HS_TOWNS.length];
@@ -1526,9 +1528,9 @@
           kind,
           sopKey: isPig ? pigSop : (i % 2 === 0 ? 'cow_fmd' : 'cow_brucella'),
           risk: isPig ? 'high' : (i % 5 === 0 ? 'medium' : 'low'),
-          addr: `충남 홍성군 ${town.name} ${ri} ${10 + ((i * 19) % 280)}`,
-          lat: Number((town.lat + latOff).toFixed(4)),
-          lng: Number((town.lng + lngOff).toFixed(4)),
+          addr: REAL_SPOTS[i - 11] ? REAL_SPOTS[i - 11][0] : `충남 홍성군 ${town.name} ${ri}`,
+          lat: REAL_SPOTS[i - 11] ? REAL_SPOTS[i - 11][1] : town.lat,
+          lng: REAL_SPOTS[i - 11] ? REAL_SPOTS[i - 11][2] : town.lng,
           chute: isPig ? (pigSop === 'pig_fmd_fin' ? '비육전문' : '일관사육') : (i % 5 === 0 ? '수동 보정틀' : '유압 보정틀'),
           memo: `${town.name} 등록 농가 (도착 전 연락 권장)`,
           cattle,
@@ -2967,7 +2969,7 @@
 
       document.getElementById('sc-species').onchange = fillSopSelect;
       document.getElementById('sc-sop').onchange = updateSopBox;
-      document.getElementById('btn-sc-save').onclick = () => {
+      document.getElementById('btn-sc-save').onclick = async () => {
         const farm = document.getElementById('sc-farm').value.trim();
         if (!farm) return toast('농가명을 입력하세요');
         const date = document.getElementById('sc-date').value;
@@ -2979,6 +2981,8 @@
         const town = HS_TOWNS[FARMS.length % HS_TOWNS.length];
         const ri = town.ris[FARMS.length % town.ris.length];
         const matchedDb = FARM_DB.find((x) => x.name.includes(farm));
+        let geo = null;
+        if (!matchedDb) { try { const gr = await fetch(`/api/geocode?q=${encodeURIComponent('충남 홍성군 ' + farm)}`).then(r => r.json()); if (gr.found) geo = gr; } catch {} }
         const newFarm = {
           id: Date.now(),
           date,
@@ -2990,9 +2994,9 @@
           kind,
           sopKey,
           risk: kind === 'pig' ? 'high' : 'low',
-          addr: matchedDb ? matchedDb.addr : `충남 홍성군 ${town.name} ${ri} ${20 + (FARMS.length * 13) % 200}`,
-          lat: matchedDb ? matchedDb.lat : Number((town.lat + ((FARMS.length % 7) - 3) * 0.004).toFixed(4)),
-          lng: matchedDb ? matchedDb.lng : Number((town.lng + ((FARMS.length % 5) - 2) * 0.005).toFixed(4)),
+          addr: matchedDb ? matchedDb.addr : (geo ? geo.addr : `충남 홍성군 ${town.name} ${ri}`),
+          lat: matchedDb ? matchedDb.lat : (geo ? geo.lat : town.lat),
+          lng: matchedDb ? matchedDb.lng : (geo ? geo.lng : town.lng),
           chute: kind === 'pig' ? '일관사육' : kind === 'chicken' ? '개방형 평사' : '유압 보정틀',
           memo: `${document.getElementById('sc-time').value} 방문 예정`,
           cattle: kind === 'cow' ? makeCattle(5000 + FARMS.length * 31, Math.max(10, Math.min(50, heads))) : null,

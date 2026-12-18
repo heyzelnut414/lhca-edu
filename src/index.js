@@ -578,6 +578,26 @@ async function handleIngestMafra(request, env) {
   return json({ ok: true, rawRows: allItems.length, appliedRegions: rows.length, mode });
 }
 
+async function handleGeocode(url, env) {
+  const q = (url.searchParams.get('q') || '').trim();
+  const kakaoKey = (env.KAKAO_REST_API_KEY || '').trim();
+  if (!q || !kakaoKey) return json({ found: false });
+  const headers = { Authorization: `KakaoAK ${kakaoKey}` };
+  // 1) 도로명/지번 주소 검색
+  const aRes = await fetch(`https://dapi.kakao.com/v2/local/search/address.json?size=1&query=${encodeURIComponent(q)}`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (aRes?.documents?.[0]) {
+    const d = aRes.documents[0];
+    return json({ found: true, lat: Number(d.y), lng: Number(d.x), addr: d.road_address?.address_name || d.address_name });
+  }
+  // 2) 키워드(가장 가까운 실제 장소) 검색
+  const kRes = await fetch(`https://dapi.kakao.com/v2/local/search/keyword.json?size=1&query=${encodeURIComponent(q)}`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (kRes?.documents?.[0]) {
+    const d = kRes.documents[0];
+    return json({ found: true, lat: Number(d.y), lng: Number(d.x), addr: d.road_address_name || d.address_name, place: d.place_name });
+  }
+  return json({ found: false });
+}
+
 async function handleRoute(request, env) {
   const body = await request.json().catch(() => ({}));
   const pts = Array.isArray(body.points) ? body.points : [];
@@ -859,6 +879,9 @@ export default {
       }
       if (pathname === '/api/ingest/mafra' && request.method === 'POST') {
         return await handleIngestMafra(request, env);
+      }
+      if (pathname === '/api/geocode' && request.method === 'GET') {
+        return await handleGeocode(url, env);
       }
       if (pathname === '/api/route' && request.method === 'POST') {
         return await handleRoute(request, env);
