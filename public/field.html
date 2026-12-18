@@ -1709,8 +1709,11 @@
 
     function closePopup(restoreLines = true) {
       if (activePopup) { activePopup.setMap(null); activePopup = null; }
-      if (restoreLines && activeHighlightIdx >= 0) {
-        drawStraightRoute(currentWaypoints, currentHasDsnf, -1);
+      if (restoreLines) {
+        if (activeHighlightIdx >= 0) {
+          drawStraightRoute(currentWaypoints, currentHasDsnf, -1);
+        }
+        syncRailSelection({ scroll: false });
       }
     }
 
@@ -2119,8 +2122,46 @@
       return LEG_COLORS[Math.max(0, farmIdx) % LEG_COLORS.length];
     }
 
+    function syncRailSelection({ farmId = null, dsnfKey = null, scroll = true } = {}) {
+      const rail = document.getElementById('view-route');
+      if (!rail) return;
+      let target = null;
+      rail.querySelectorAll('.stop-row').forEach((r) => {
+        const matchFarm = farmId !== null && Number(r.dataset.id) === Number(farmId);
+        const matchDsnf = dsnfKey !== null && r.dataset.dsnfKey === dsnfKey;
+        const isMatch = matchFarm || matchDsnf;
+        r.classList.toggle('expanded', isMatch);
+        if (isMatch) target = r;
+      });
+      if (target && scroll) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function refreshRailNextLegs() {
+      const rail = document.getElementById('view-route');
+      if (!rail) return;
+      const ordered = getOrdered();
+      const activeFarms = ordered.filter((f) => !getFarmProgress(f).isDone);
+      const { startDsnf } = getAutoDisinfectionStops(activeFarms);
+      const hasDsnf = !!(startDsnf && activeFarms.length);
+      rail.querySelectorAll('.stop-next-leg[data-farm-id]').forEach((node) => {
+        const fid = Number(node.dataset.farmId);
+        const activeIdx = activeFarms.findIndex((f) => f.id === fid);
+        const nl = activeIdx >= 0 ? getNextLegInfo(activeIdx, activeFarms, hasDsnf, ordered) : null;
+        if (nl) {
+          node.style.display = '';
+          node.style.color = nl.color;
+          node.textContent = `다음 → ${nl.nextName} (${nl.straightKm}km · 약 ${nl.durStr})`;
+        } else {
+          node.style.display = 'none';
+          node.textContent = '';
+        }
+      });
+    }
+
     let lastLineClickAt = 0;
-    function selectRouteLeg(segIdx) {
+    function selectRouteLeg(segIdx, { scroll = true } = {}) {
       lastLineClickAt = Date.now();
       const totalSegs = currentWaypoints.length - 1;
       if (segIdx < 0 || segIdx >= totalSegs) return;
@@ -2134,9 +2175,12 @@
         const f = activeFarms[activeIdx];
         const origIdx = ordered.findIndex((x) => x.id === f.id);
         openPopup(f.lat, f.lng, buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf));
+        syncRailSelection({ farmId: f.id, scroll });
         fitLegBounds(segIdx, f.lat, f.lng);
       } else {
         closePopup(false);
+        const dsnfKey = hasDsnf && segIdx === 1 ? 'start' : (hasDsnf && segIdx === totalSegs - 1 ? 'end' : null);
+        syncRailSelection({ dsnfKey, scroll });
         const a = currentWaypoints[segIdx];
         fitLegBounds(segIdx, a?.lat, a?.lng);
       }
@@ -2215,14 +2259,16 @@
       }
     }
 
-    function getNextLegInfo(farmIdx, ordered, hasDsnf) {
+    function getNextLegInfo(farmIdx, ordered, hasDsnf, allOrdered) {
       const from = ordered[farmIdx];
       if (!from) return null;
       const { endDsnf } = getAutoDisinfectionStops(ordered);
       let nextName = '', toPt = null, segIdx = hasDsnf ? farmIdx + 2 : farmIdx + 1;
       if (farmIdx < ordered.length - 1) {
         const nxt = ordered[farmIdx + 1];
-        nextName = `${farmIdx + 2}. ${nxt.name}`;
+        const fullList = allOrdered || getOrdered();
+        const nxtNum = fullList.findIndex((x) => x.id === nxt.id);
+        nextName = `${(nxtNum >= 0 ? nxtNum : farmIdx + 1) + 1}. ${nxt.name}`;
         toPt = { lat: nxt.lat, lng: nxt.lng };
       } else if (endDsnf) {
         nextName = `복귀 · ${endDsnf.name}`;
@@ -2271,6 +2317,7 @@
         lastRouteSegments = Array.isArray(data.segments) ? data.segments : [];
         // 실제 도로 좌표 수신 즉시 지도 선을 도로 곡선으로 갱신
         drawStraightRoute(currentWaypoints, currentHasDsnf, naviActive ? naviStepIdx : activeHighlightIdx);
+        refreshRailNextLegs();
         if (naviActive) updateNaviHud(false);
         const km = (data.distanceM / 1000).toFixed(1);
         const durStr = formatDuration(data.durationS);
@@ -2331,9 +2378,9 @@
       startEl.onclick = (e) => {
         e.stopPropagation();
         if (currentWaypoints.length >= 2) {
-          drawStraightRoute(currentWaypoints, currentHasDsnf, 0);
-          fitLegBounds(0, MY_POS.lat, MY_POS.lng);
+          selectRouteLeg(0);
         } else {
+          closePopup(true);
           focusPoint(MY_POS.lat, MY_POS.lng, 4);
         }
       };
@@ -2369,9 +2416,15 @@
         pinEl.onclick = (e) => {
           e.stopPropagation();
           const nextSegIdx = hasDsnf ? activeIdx + 2 : activeIdx + 1;
-          drawStraightRoute(currentWaypoints, currentHasDsnf, nextSegIdx);
-          openPopup(f.lat, f.lng, buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf));
-          fitLegBounds(nextSegIdx, f.lat, f.lng);
+          if (nextSegIdx < currentWaypoints.length - 1) {
+            selectRouteLeg(nextSegIdx);
+          } else {
+            lastLineClickAt = Date.now();
+            drawStraightRoute(currentWaypoints, currentHasDsnf, Math.max(-1, currentWaypoints.length - 2));
+            openPopup(f.lat, f.lng, buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf));
+            syncRailSelection({ farmId: f.id });
+            fitLegBounds(nextSegIdx, f.lat, f.lng);
+          }
         };
         const ov = new kakao.maps.CustomOverlay({
           map, position: new kakao.maps.LatLng(f.lat, f.lng),
@@ -2421,12 +2474,13 @@
         el.innerHTML = '<div style="padding:48px 16px; text-align:center; font-size:14px; color:var(--g500); line-height:1.6;">등록된 농가가 없어요.<br/>상단 <strong style="color:var(--g800);">+</strong> 버튼으로 농가를 추가해 보세요.</div>';
         return;
       }
-      const { startDsnf, endDsnf } = getAutoDisinfectionStops(ordered);
-      const hasDsnf = !!(startDsnf && ordered.length);
+      const activeFarms = ordered.filter((f) => !getFarmProgress(f).isDone);
+      const { startDsnf, endDsnf } = getAutoDisinfectionStops(activeFarms);
+      const hasDsnf = !!(startDsnf && activeFarms.length);
       const startLegHtml = hasDsnf ? '<div class="leg-inline" data-leg-idx="0" data-suffix=" (사무실 출발)"></div>' : '';
-      const startRow = renderDsnfStopRow('출발 소독', startDsnf, 'start');
-      const endRow = renderDsnfStopRow('복귀 소독', endDsnf, 'end');
-      const returnLegIdx = hasDsnf ? ordered.length + 2 : ordered.length;
+      const startRow = hasDsnf ? renderDsnfStopRow('출발 소독', startDsnf, 'start') : '';
+      const endRow = hasDsnf ? renderDsnfStopRow('복귀 소독', endDsnf, 'end') : '';
+      const returnLegIdx = hasDsnf ? activeFarms.length + 2 : activeFarms.length;
       const returnLegHtml = hasDsnf ? `<div class="leg-inline" data-leg-idx="${returnLegIdx}" data-suffix=" · 사무실 복귀"></div>` : '';
       el.innerHTML = `<div class="stop-list">${startLegHtml}${startRow}<div id="sortable-stops">${ordered.map((f, i) => {
         const { target, done, isDone } = getFarmProgress(f);
@@ -2455,7 +2509,7 @@
           <div class="stop-detail">
             <div class="stop-purpose">${sop.title}</div>
             <div class="stop-addr">${f.addr} · ${f.chute}</div>
-            ${(() => { const nl = getNextLegInfo(i, ordered, hasDsnf); return nl ? `<div class="stop-addr" style="color:${nl.color}; font-weight:600; margin-top:-6px; margin-bottom:8px;">다음 → ${nl.nextName} (${nl.straightKm}km · 약 ${nl.durStr})</div>` : ''; })()}
+            <div class="stop-addr stop-next-leg" data-farm-id="${f.id}" style="font-weight:600; margin-top:-6px; margin-bottom:8px; display:none;"></div>
             <div class="stop-actions">
               <button class="act-btn btn-kakao a-navi" data-id="${f.id}" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>카카오내비
@@ -2533,35 +2587,39 @@
             return;
           }
           const willExpand = !row.classList.contains('expanded');
-          el.querySelectorAll('.stop-row.expanded').forEach((r) => { if (r !== row) r.classList.remove('expanded'); });
-          row.classList.toggle('expanded');
-          if (willExpand) {
-            const f = FARMS.find((x) => x.id === id);
-            if (f) {
-              const activeFarms = ordered.filter((x) => !getFarmProgress(x).isDone);
-              const activeIdx = activeFarms.findIndex((x) => x.id === id);
-              if (activeIdx >= 0) {
-                const origIdx = ordered.findIndex((x) => x.id === id);
-                const nextSegIdx = hasDsnf ? activeIdx + 2 : activeIdx + 1;
-                drawStraightRoute(currentWaypoints, currentHasDsnf, nextSegIdx);
-                openPopup(f.lat, f.lng, buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf));
-                fitLegBounds(nextSegIdx, f.lat, f.lng);
-              } else {
-                focusPoint(f.lat, f.lng, 4);
-              }
-            }
+          if (!willExpand) {
+            closePopup(true);
+            return;
+          }
+          const f = FARMS.find((x) => x.id === id);
+          if (!f) return;
+          const activeIdx = activeFarms.findIndex((x) => x.id === id);
+          if (activeIdx >= 0) {
+            const nextSegIdx = hasDsnf ? activeIdx + 2 : activeIdx + 1;
+            selectRouteLeg(nextSegIdx, { scroll: false });
+          } else {
+            closePopup(false);
+            if (activeHighlightIdx >= 0) drawStraightRoute(currentWaypoints, currentHasDsnf, -1);
+            syncRailSelection({ farmId: id, scroll: false });
+            focusPoint(f.lat, f.lng, 4);
           }
         };
       });
+      refreshRailNextLegs();
       el.querySelectorAll('.stop-row[data-dsnf-key]').forEach((row) => {
         row.onclick = (e) => {
           if (e.target.closest('.a-dsnf-navi')) return;
           const willExpand = !row.classList.contains('expanded');
-          row.classList.toggle('expanded');
-          if (willExpand && currentWaypoints.length >= 2) {
+          if (!willExpand) {
+            closePopup(true);
+            return;
+          }
+          if (currentWaypoints.length >= 2) {
             const key = row.dataset.dsnfKey;
             const segIdx = key === 'start' ? 1 : currentWaypoints.length - 2;
-            selectRouteLeg(segIdx);
+            selectRouteLeg(segIdx, { scroll: false });
+          } else {
+            syncRailSelection({ dsnfKey: row.dataset.dsnfKey, scroll: false });
           }
         };
       });
