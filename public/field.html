@@ -618,7 +618,36 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .stop-row.done {
+      background: var(--g100);
+      opacity: 0.72;
+    }
+    .stop-row.done:hover {
+      background: var(--g200);
+      opacity: 0.85;
+    }
     .stop-row.done .stop-name { color: var(--g400); text-decoration: line-through; }
+    .visited-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--green50);
+      color: var(--green500);
+      flex-shrink: 0;
+    }
+    .stop-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .farm-done-chk {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--green500);
+      cursor: pointer;
+    }
 
     .stop-count {
       font-size: 13px;
@@ -1466,17 +1495,18 @@
 
     function getFarmProgress(f) {
       if (f.kind === 'dsnf') {
-        return { target: 1, done: f.checked ? 1 : 0, isDone: !!f.checked };
+        const doneFlag = !!(f.visited || f.checked);
+        return { target: 1, done: doneFlag ? 1 : 0, isDone: doneFlag };
       }
       if (f.kind !== 'cow' && f.pigGroups) {
         const target = f.pigGroups.reduce((s, g) => s + g.target, 0);
         const done = f.pigGroups.reduce((s, g) => s + g.done, 0);
-        return { target, done, isDone: target > 0 && done >= target };
+        return { target, done, isDone: !!f.visited || (target > 0 && done >= target) };
       }
       const list = f.cattle || [];
       const target = list.filter((c) => c.target).length;
       const done = list.filter((c) => c.target && c.checked).length;
-      return { target, done, isDone: target > 0 && done >= target };
+      return { target, done, isDone: !!f.visited || (target > 0 && done >= target) };
     }
     function speciesLabel(kind) { return kind === 'pig' ? '돼지' : kind === 'chicken' ? '닭' : kind === 'dsnf' ? '소독소' : '소'; }
     function speciesIconSvg(kind, color = 'currentColor') {
@@ -2009,7 +2039,12 @@
               <span class="sp-icon-badge ${f.kind}" title="${speciesLabel(f.kind)}">${speciesIconSvg(f.kind)}</span>
               <span class="stop-name">${f.name}</span>
             </div>
-            <span class="stop-count">${f.kind === 'dsnf' ? (f.checked ? '완료' : '경유') : `${done}/${target}`}</span>
+            <div class="stop-right">
+              ${isDone
+                ? '<span class="visited-badge">방문완료</span>'
+                : `<span class="stop-count">${f.kind === 'dsnf' ? '경유' : `${done}/${target}`}</span>`}
+              <input type="checkbox" class="farm-done-chk" data-id="${f.id}" ${isDone ? 'checked' : ''} title="방문완료 체크" />
+            </div>
           </div>
           <div class="stop-detail">
             <div class="stop-purpose">${sop.title}</div>
@@ -2041,7 +2076,7 @@
         sortableInst = Sortable.create(sortEl, {
           animation: 180,
           draggable: '.stop-row[data-id]',
-          filter: 'button',
+          filter: 'button, input',
           preventOnFilter: false,
           delay: 220,
           delayOnTouchOnly: true,
@@ -2078,7 +2113,7 @@
         };
         row.onclick = (e) => {
           if (window._justDragged) return;
-          if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping') || e.target.closest('.a-remove')) return;
+          if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping') || e.target.closest('.a-remove') || e.target.closest('.farm-done-chk')) return;
           const f = FARMS.find((x) => x.id === id);
           if (f && f.kind === 'dsnf') {
             f.checked = !f.checked;
@@ -2097,6 +2132,17 @@
       });
       el.querySelectorAll('.a-dsnf-navi').forEach((b) => {
         b.onclick = () => openKakaoNavi({ name: b.dataset.name, lat: Number(b.dataset.lat), lng: Number(b.dataset.lng) });
+      });
+      el.querySelectorAll('.farm-done-chk').forEach((chk) => {
+        chk.onchange = (e) => {
+          e.stopPropagation();
+          const f = FARMS.find((x) => x.id === Number(chk.dataset.id));
+          if (!f) return;
+          f.visited = chk.checked;
+          if (f.kind === 'dsnf') f.checked = chk.checked;
+          render();
+          toast(f.visited ? `${f.name} 방문완료로 표시했어요` : `${f.name} 방문완료를 해제했어요`);
+        };
       });
       el.querySelectorAll('.a-navi').forEach((b) => (b.onclick = () => {
         const f = FARMS.find((x) => x.id === Number(b.dataset.id));
