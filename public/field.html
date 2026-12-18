@@ -296,6 +296,44 @@
       color: var(--weak-fg);
     }
     .eta-src.kakao { background: #FEE500; color: #191919; }
+    .leg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--g900);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 12, 30, 0.16);
+      white-space: nowrap;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .leg-pill i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .leg-inline {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 1px 0 3px 34px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--g500);
+    }
+    .leg-inline .leg-bar {
+      width: 2.5px;
+      height: 12px;
+      border-radius: 99px;
+      display: inline-block;
+    }
+    body.is-dragging-route .leg-inline { display: none !important; }
 
     /* Floating Bottom-Right Buttons (next to rail) */
     .map-fab-group {
@@ -1709,7 +1747,33 @@
       return m ? `${h}시간 ${m}분` : `${h}시간`;
     }
 
-    async function fetchAndDrawRoadRoute(waypoints) {
+    const LEG_COLORS = ['#3182f6', '#7c5cff', '#f57800', '#e42939', '#00a896', '#d63384', '#2563eb', '#ca8a04', '#0891b2', '#9333ea'];
+    let lastRouteSegments = [];
+
+    function legColorFor(segIdx, totalSegs, hasDsnf) {
+      if (hasDsnf && (segIdx === 0 || segIdx >= totalSegs - 2)) return '#03b26c';
+      const farmIdx = hasDsnf ? segIdx - 1 : segIdx;
+      return LEG_COLORS[Math.max(0, farmIdx) % LEG_COLORS.length];
+    }
+
+    function applyLegTimesToList(segments, hasDsnf) {
+      lastRouteSegments = segments || [];
+      document.querySelectorAll('.leg-inline[data-leg-idx]').forEach((el) => {
+        const idx = Number(el.dataset.legIdx);
+        const seg = segments?.[idx];
+        if (!seg) {
+          el.innerHTML = '';
+          return;
+        }
+        const color = legColorFor(idx, segments.length, hasDsnf);
+        const km = (seg.distanceM / 1000).toFixed(1);
+        const dur = formatDuration(seg.durationS);
+        const suffix = el.dataset.suffix || '';
+        el.innerHTML = `<span class="leg-bar" style="background:${color};"></span><span>${dur} · ${km}km${suffix}</span>`;
+      });
+    }
+
+    async function fetchAndDrawRoadRoute(waypoints, hasDsnf) {
       const seq = ++routeReqSeq;
       const etaBox = document.getElementById('eta-float');
       const etaTime = document.getElementById('eta-time');
@@ -1733,24 +1797,31 @@
         if (seq !== routeReqSeq || !res.ok) return;
         if (!roadLayer) return;
         roadLayer.clearLayers();
-        const isBio = mode === 'biosecurity';
-        const mainColor = isBio ? '#03b26c' : '#3182f6';
-        if (data.provider === 'kakao' && Array.isArray(data.segments) && data.segments.length) {
-          data.segments.forEach((seg, idx) => {
-            if (!seg.coords || seg.coords.length < 2) return;
-            const isDsnfLeg = idx === 0 || idx >= data.segments.length - 2;
-            L.polyline(seg.coords, { color: '#fff', weight: 8, opacity: 0.9 }).addTo(roadLayer);
-            L.polyline(seg.coords, {
-              color: isDsnfLeg ? '#03b26c' : mainColor,
-              weight: 4.5,
-              dashArray: isDsnfLeg ? '7, 7' : null,
-              opacity: 0.95,
-            }).addTo(roadLayer);
-          });
-        } else if (Array.isArray(data.geometry) && data.geometry.length > 1) {
-          L.polyline(data.geometry, { color: '#fff', weight: 8, opacity: 0.92 }).addTo(roadLayer);
-          L.polyline(data.geometry, { color: mainColor, weight: 4.5, opacity: 0.95 }).addTo(roadLayer);
-        }
+        const segs = Array.isArray(data.segments) ? data.segments : [];
+        segs.forEach((seg, idx) => {
+          if (!seg.coords || seg.coords.length < 2) return;
+          const isDsnfLeg = hasDsnf && (idx === 0 || idx >= segs.length - 2);
+          const color = legColorFor(idx, segs.length, hasDsnf);
+          L.polyline(seg.coords, { color: '#fff', weight: 8, opacity: 0.92 }).addTo(roadLayer);
+          L.polyline(seg.coords, {
+            color,
+            weight: 4.5,
+            dashArray: isDsnfLeg ? '7, 7' : null,
+            opacity: 0.96,
+          }).addTo(roadLayer);
+          // 구간 중간점 소요시간 미니 배지 (1분 이상인 경우)
+          if (seg.coords.length >= 2 && seg.durationS >= 60) {
+            const mid = seg.coords[Math.floor(seg.coords.length / 2)];
+            const labelIcon = L.divIcon({
+              className: '',
+              html: `<div class="leg-pill" style="border:1.5px solid ${color};"><i style="background:${color};"></i>${formatDuration(seg.durationS)}</div>`,
+              iconSize: [0, 0],
+              iconAnchor: [0, 0],
+            });
+            L.marker(mid, { icon: labelIcon, interactive: false, zIndexOffset: 50 }).addTo(roadLayer);
+          }
+        });
+        applyLegTimesToList(segs, hasDsnf);
         const km = (data.distanceM / 1000).toFixed(1);
         const durStr = formatDuration(data.durationS);
         if (etaTime) etaTime.textContent = `총 ${durStr}`;
@@ -1816,7 +1887,7 @@
         const previewPts = fullWaypoints.map((p) => [p.lat, p.lng]);
         L.polyline(previewPts, { color: '#90c2ff', weight: 2.5, dashArray: '4, 6', opacity: 0.65 }).addTo(roadLayer);
       }
-      fetchAndDrawRoadRoute(fullWaypoints);
+      fetchAndDrawRoadRoute(fullWaypoints, !!(startDsnf && ordered.length));
 
       ordered.forEach((f, i) => {
         const { isDone } = getFarmProgress(f);
@@ -1872,14 +1943,20 @@
         return;
       }
       const { startDsnf, endDsnf } = getAutoDisinfectionStops(ordered);
+      const hasDsnf = !!(startDsnf && ordered.length);
+      const startLegHtml = hasDsnf ? '<div class="leg-inline" data-leg-idx="0" data-suffix=" (사무실 출발)"></div>' : '';
       const startRow = renderDsnfStopRow('출발 소독', startDsnf, 'start');
       const endRow = renderDsnfStopRow('복귀 소독', endDsnf, 'end');
-      el.innerHTML = `<div class="stop-list">${startRow}<div id="sortable-stops">${ordered.map((f, i) => {
+      const returnLegIdx = hasDsnf ? ordered.length + 2 : ordered.length;
+      const returnLegHtml = hasDsnf ? `<div class="leg-inline" data-leg-idx="${returnLegIdx}" data-suffix=" · 사무실 복귀"></div>` : '';
+      el.innerHTML = `<div class="stop-list">${startLegHtml}${startRow}<div id="sortable-stops">${ordered.map((f, i) => {
         const { target, done, isDone } = getFarmProgress(f);
         const sop = SOP[f.sopKey] || { title: '거점소독 경유' };
         const numCls = isDone || f.kind === 'dsnf' ? 'done' : f.kind === 'pig' ? 'high' : '';
+        const incomingLegIdx = hasDsnf ? i + 1 : i;
         return `
         <div class="stop-row ${isDone ? 'done' : ''}" data-id="${f.id}">
+          <div class="leg-inline" data-leg-idx="${incomingLegIdx}" style="padding-left:22px; margin:-4px 0 4px;"></div>
           <div class="stop-main">
             <div class="stop-left">
               <span class="drag-grip" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><circle cx="5.5" cy="3.5" r="1.2"/><circle cx="10.5" cy="3.5" r="1.2"/><circle cx="5.5" cy="8" r="1.2"/><circle cx="10.5" cy="8" r="1.2"/><circle cx="5.5" cy="12.5" r="1.2"/><circle cx="10.5" cy="12.5" r="1.2"/></svg></span>
@@ -1909,7 +1986,8 @@
             </div>
           </div>
         </div>`;
-      }).join('')}</div>${endRow}</div>`;
+      }).join('')}</div>${hasDsnf ? `<div class="leg-inline" data-leg-idx="${ordered.length + 1}"></div>` : ''}${endRow}${returnLegHtml}</div>`;
+      if (lastRouteSegments.length) applyLegTimesToList(lastRouteSegments, hasDsnf);
 
       // 드래그 앤 드롭 (PC 마우스 즉시 / 태블릿 220ms 꾹 누르기)
       if (sortableInst) { sortableInst.destroy(); sortableInst = null; }

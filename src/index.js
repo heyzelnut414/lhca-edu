@@ -631,9 +631,9 @@ async function handleRoute(request, env) {
     }
   }
 
-  // 2) OSRM Real-Road Driving API (free fallback, no key required)
+  // 2) OSRM Real-Road Driving API (free fallback, per-leg geometry via steps=true)
   const coordStr = pts.map((p) => `${Number(p.lng).toFixed(5)},${Number(p.lat).toFixed(5)}`).join(';');
-  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson&steps=false`;
+  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=false&geometries=geojson&steps=true`;
   const oRes = await fetch(osrmUrl, { headers: { 'User-Agent': 'LHCAFieldApp/1.0' } });
   if (!oRes.ok) {
     return json({ error: `경로 API 오류 (HTTP ${oRes.status})` }, 502);
@@ -643,14 +643,23 @@ async function handleRoute(request, env) {
   if (!route) {
     return json({ error: '도로 경로를 찾지 못했습니다.' }, 404);
   }
-  const fullCoords = (route.geometry?.coordinates || []).map(([lng, lat]) => [lat, lng]);
-  const legs = (route.legs || []).map((l) => ({ distanceM: l.distance || 0, durationS: l.duration || 0 }));
+  const segments = (route.legs || []).map((leg) => {
+    const coords = [];
+    (leg.steps || []).forEach((step) => {
+      const sc = step.geometry?.coordinates || [];
+      sc.forEach(([lng, lat]) => coords.push([lat, lng]));
+    });
+    return {
+      coords,
+      distanceM: Math.round(leg.distance || 0),
+      durationS: Math.round(leg.duration || 0),
+    };
+  });
   return json({
     provider: 'osrm',
     distanceM: Math.round(route.distance || 0),
     durationS: Math.round(route.duration || 0),
-    geometry: fullCoords,
-    legs,
+    segments,
   });
 }
 
