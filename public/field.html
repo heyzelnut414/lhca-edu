@@ -577,6 +577,16 @@
       opacity: 1;
       margin-top: 8px;
     }
+    body.is-dragging-route .stop-detail,
+    .sortable-chosen .stop-detail,
+    .sortable-ghost .stop-detail,
+    .sortable-drag .stop-detail {
+      max-height: 0 !important;
+      opacity: 0 !important;
+      margin-top: 0 !important;
+      overflow: hidden !important;
+      transition: none !important;
+    }
     .stop-purpose {
       font-size: 12.5px;
       font-weight: 600;
@@ -1819,8 +1829,14 @@
           touchStartThreshold: 6,
           ghostClass: 'sortable-ghost',
           chosenClass: 'sortable-chosen',
-          onStart: () => { window._justDragged = true; },
+          onStart: () => {
+            window._justDragged = true;
+            document.body.classList.add('is-dragging-route');
+            sortEl.querySelectorAll('.stop-row.expanded').forEach((r) => r.classList.remove('expanded'));
+            pinMap.forEach((m) => m.closeTooltip());
+          },
           onEnd: (evt) => {
+            document.body.classList.remove('is-dragging-route');
             setTimeout(() => { window._justDragged = false; }, 120);
             if (evt.oldIndex === evt.newIndex) return;
             const ids = [...sortEl.querySelectorAll('.stop-row[data-id]')].map((r) => Number(r.dataset.id));
