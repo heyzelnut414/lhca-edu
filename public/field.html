@@ -1941,36 +1941,37 @@
         radius: 8, color: '#fff', weight: 3, fillColor: '#191f28', fillOpacity: 1,
       }).bindTooltip(MY_POS.label, { className: 'clean-tip', direction: 'top', offset: [0, -8] }).addTo(layer);
 
-      const { startDsnf, endDsnf } = getAutoDisinfectionStops(ordered);
+      const activeFarms = ordered.filter((f) => !getFarmProgress(f).isDone);
+      const { startDsnf, endDsnf } = getAutoDisinfectionStops(activeFarms);
 
-      // Full ordered waypoints for real-road routing API
+      // Full ordered waypoints for real-road routing API (unvisited farms only)
       const fullWaypoints = [{ lat: MY_POS.lat, lng: MY_POS.lng, name: '출발' }];
-      if (startDsnf && ordered.length) fullWaypoints.push({ lat: Number(startDsnf.lat), lng: Number(startDsnf.lng), name: startDsnf.name });
-      ordered.forEach((f) => fullWaypoints.push({ lat: f.lat, lng: f.lng, name: f.name }));
-      if (endDsnf && ordered.length) {
+      if (startDsnf && activeFarms.length) fullWaypoints.push({ lat: Number(startDsnf.lat), lng: Number(startDsnf.lng), name: startDsnf.name });
+      activeFarms.forEach((f) => fullWaypoints.push({ lat: f.lat, lng: f.lng, name: f.name }));
+      if (endDsnf && activeFarms.length) {
         fullWaypoints.push({ lat: Number(endDsnf.lat), lng: Number(endDsnf.lng), name: endDsnf.name });
         fullWaypoints.push({ lat: START_DEFAULT.lat, lng: START_DEFAULT.lng, name: '사무실' });
       }
-      const hasDsnf = !!(startDsnf && ordered.length);
+      const hasDsnf = !!(startDsnf && activeFarms.length);
       // 지도에는 간소화된 번호별 색상 직선만 표시, 우측 상단 총 소요시간은 실제 도로 API 합계
       drawStraightRoute(fullWaypoints, hasDsnf, -1);
       fetchTotalRoadEta(fullWaypoints, hasDsnf);
 
-      ordered.forEach((f, i) => {
-        const { isDone } = getFarmProgress(f);
-        const cls = isDone ? 'done' : f.kind === 'pig' ? 'high' : '';
+      activeFarms.forEach((f, activeIdx) => {
+        const origIdx = ordered.findIndex((x) => x.id === f.id);
+        const cls = f.kind === 'pig' ? 'high' : '';
         const icon = L.divIcon({
           className: '',
-          html: `<div class="pin ${cls}">${speciesIconSvg(f.kind, '#fff')}<span>${isDone ? '✓' : i + 1}</span></div>`,
+          html: `<div class="pin ${cls}">${speciesIconSvg(f.kind, '#fff')}<span>${origIdx + 1}</span></div>`,
           iconSize: [0, 0],
           iconAnchor: [0, 0],
         });
-        const sop = SOP[f.sopKey];
+        const sop = SOP[f.sopKey] || { title: '거점소독 경유' };
         const m = L.marker([f.lat, f.lng], { icon }).addTo(layer);
-        m.bindTooltip(`${i + 1}. ${f.name} · ${sop.title}`, { className: 'clean-tip', direction: 'top', offset: [0, -12] });
-        m.bindPopup(() => buildFarmPopupHtml(f, `${i + 1}. `, i, ordered, hasDsnf), { offset: [0, -10] });
+        m.bindTooltip(`${origIdx + 1}. ${f.name} · ${sop.title}`, { className: 'clean-tip', direction: 'top', offset: [0, -12] });
+        m.bindPopup(() => buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf), { offset: [0, -10] });
         m.on('popupopen', () => {
-          const nextSegIdx = hasDsnf ? i + 2 : i + 1;
+          const nextSegIdx = hasDsnf ? activeIdx + 2 : activeIdx + 1;
           drawStraightRoute(currentWaypoints, currentHasDsnf, nextSegIdx);
         });
         m.on('popupclose', () => {
