@@ -3443,6 +3443,32 @@
     window._naviDsnf = (idx) => { const d = dsnfItems[idx]; if (d) openKakaoNavi(d); };
 
     let briefSpeechText = '';
+    function pickBestKoreanVoice() {
+      const voices = window.speechSynthesis?.getVoices?.() || [];
+      const ko = voices.filter((v) => /^ko/i.test(v.lang));
+      if (!ko.length) return null;
+      const priority = [
+        /SunHi.*Natural/i,
+        /InJoon.*Natural/i,
+        /Hyunsu.*Natural/i,
+        /Natural/i,
+        /Online/i,
+        /Google\s*한국/i,
+        /Sora/i,
+        /Yuna/i,
+        /SunHi/i,
+        /Samsung.*ko/i,
+        /Heami/i,
+      ];
+      for (const re of priority) {
+        const hit = ko.find((v) => re.test(v.name));
+        if (hit) return hit;
+      }
+      return ko[0];
+    }
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices(); } catch {}
+    }
     function stopBriefSpeech() {
       try { window.speechSynthesis?.cancel(); } catch {}
       document.querySelector('.brief-orb')?.classList.remove('speaking');
@@ -3460,7 +3486,10 @@
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(briefSpeechText);
         utt.lang = 'ko-KR';
-        utt.rate = 1.03;
+        const voice = pickBestKoreanVoice();
+        if (voice) utt.voice = voice;
+        utt.rate = 0.98;
+        utt.pitch = 1.03;
         utt.onstart = () => {
           document.querySelector('.brief-orb')?.classList.add('speaking');
           if (btn) {
@@ -3573,7 +3602,7 @@
       if (w) {
         const locLabel = w.isGps ? '현 위치' : '홍성';
         if (wChip) wChip.textContent = `${locLabel} ${w.label} ${w.temp}°C`;
-        briefSpeechText = `${baseSpeech} ${locLabel} 날씨는 ${w.label}, 기온은 ${w.temp}도입니다.`;
+        briefSpeechText = `${baseSpeech} ${w.isGps ? '현재' : '홍성'} 날씨는 ${w.label}, 기온은 ${w.temp}도입니다.`;
       } else if (wChip) {
         wChip.remove();
       }
