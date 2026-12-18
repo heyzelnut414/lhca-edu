@@ -9,6 +9,7 @@
   <link rel="icon" type="image/png" href="/lhca-official-logo.png" />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <!-- Kakao Maps JS SDK & Kakao JS SDK -->
   <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=f00ec30212fc66630bd5122976a9ce4c&autoload=false"></script>
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js"></script>
@@ -1278,7 +1279,7 @@
     }
     .briefing-card {
       width: 100%;
-      max-width: 440px;
+      max-width: 392px;
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
@@ -1435,147 +1436,71 @@
     .brief-body p { margin: 0 0 8px; }
     .brief-body p:last-child { margin-bottom: 0; }
     .brief-body strong { color: var(--g900); font-weight: 700; }
-    .brief-picker {
-      margin-bottom: 14px;
-    }
-    .brief-picker-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--g500);
-      margin-bottom: 7px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .brief-sp-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .brief-sp-btn {
+
+    /* Excel Schedule Upload Dropzone */
+    .excel-dropzone {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      height: 62px;
-      border-radius: 14px;
-      border: 1.5px solid var(--g200);
-      background: #fff;
-      color: var(--g800);
-      font-family: inherit;
-      font-size: 13.5px;
-      font-weight: 700;
+      gap: 6px;
+      padding: 26px 16px;
+      margin-top: 12px;
+      border-radius: 16px;
+      border: 1.5px dashed var(--g300);
+      background: var(--g50);
+      text-align: center;
       cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: all 0.15s ease;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
     }
-    .brief-sp-btn span.sub {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--g500);
-    }
-    .brief-sp-btn svg { width: 18px; height: 18px; }
-    .brief-sp-btn:hover { border-color: var(--g300); background: var(--g50); }
-    .brief-sp-btn:active { transform: scale(0.97); }
-    .brief-sp-btn.active {
+    .excel-dropzone:hover,
+    .excel-dropzone.dragover {
       border-color: var(--primary);
       background: var(--weak-bg);
-      color: var(--primary);
     }
-    .brief-sp-btn.active span.sub { color: var(--primary); opacity: 0.85; }
-    .brief-time-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+    .excel-dropzone svg { width: 26px; height: 26px; color: var(--primary); }
+    .excel-dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
     }
-    .brief-time-btn {
-      height: 32px;
-      border-radius: 10px;
-      border: 1px solid rgba(0, 12, 30, 0.07);
-      background: rgba(242, 244, 246, 0.78);
-      color: var(--g600);
-      font-family: inherit;
+    .excel-drop-title { font-size: 13.5px; font-weight: 700; color: var(--g900); }
+    .excel-drop-sub { font-size: 12px; color: var(--g500); }
+    .excel-preview {
+      margin-top: 12px;
+      border-radius: 14px;
+      background: var(--g50);
+      border: 1px solid var(--g200);
+      padding: 12px;
+      max-height: 190px;
+      overflow-y: auto;
       font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: all 0.14s ease;
     }
-    .brief-time-btn.active {
-      background: var(--g900);
-      border-color: var(--g900);
-      color: #fff;
-    }
-    .rec-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
+    .excel-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      margin-bottom: 14px;
+      padding: 5px 0;
+      border-top: 1px solid var(--g200);
+      color: var(--g800);
     }
-    @media (max-width: 460px) {
-      .rec-grid { grid-template-columns: 1fr; }
-    }
-    .rec-card {
-      text-align: left;
-      padding: 13px 14px;
-      border-radius: 16px;
-      border: 1.5px solid var(--g200);
-      background: #fff;
-      font-family: inherit;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: all 0.16s ease;
-    }
-    .rec-card:hover { border-color: var(--g300); background: var(--g50); }
-    .rec-card.active {
-      border-color: var(--primary);
-      background: rgba(49, 130, 246, 0.06);
-      box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.1);
-    }
-    .rec-tag {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--g500);
-      margin-bottom: 4px;
-      display: block;
-    }
-    .rec-card.active .rec-tag { color: var(--primary); }
-    .rec-main {
-      font-size: 19px;
-      font-weight: 700;
-      color: var(--g900);
-      letter-spacing: -0.025em;
-      line-height: 1.2;
-      margin-bottom: 4px;
-    }
-    .rec-time {
+    .excel-preview-row:first-child { border-top: none; padding-top: 0; }
+    .excel-preview-row:last-child { padding-bottom: 0; }
+    .excel-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 12px;
       font-size: 12.5px;
-      font-weight: 600;
+      font-weight: 500;
       color: var(--g700);
-      margin-bottom: 2px;
-    }
-    .rec-sub {
-      font-size: 11px;
-      color: var(--g500);
-      line-height: 1.35;
-    }
-    .brief-skip-btn {
-      width: 100%;
-      height: 36px;
-      margin-top: 6px;
-      border: none;
-      background: transparent;
-      color: var(--g500);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
       cursor: pointer;
-      border-radius: 10px;
-      transition: color 0.14s ease, background-color 0.14s ease;
+      user-select: none;
     }
-    .brief-skip-btn:hover { color: var(--g800); background: var(--g100); }
+    .excel-opt input { width: 16px; height: 16px; accent-color: var(--primary); }
   </style>
 </head>
 <body>
@@ -1626,25 +1551,7 @@
           <p class="brief-date" id="brief-date"></p>
           <div class="brief-chips" id="brief-chips"></div>
           <div class="brief-body" id="brief-body"></div>
-          <div class="brief-picker">
-            <div class="brief-picker-label">
-              <span>축종별 맞춤 동선 추천</span>
-              <span style="font-weight:500; color:var(--g400);">각 50호 DB</span>
-            </div>
-            <div class="brief-sp-grid" id="brief-sp-grid">
-              <button type="button" class="brief-sp-btn" data-kind="cow"><span>소</span><span class="sub">호당 20분</span></button>
-              <button type="button" class="brief-sp-btn" data-kind="pig"><span>돼지</span><span class="sub">호당 45분</span></button>
-              <button type="button" class="brief-sp-btn" data-kind="chicken"><span>닭</span><span class="sub">호당 30분</span></button>
-            </div>
-            <div class="brief-time-row" id="brief-time-row">
-              <button type="button" class="brief-time-btn active" data-min="180">오전 3시간</button>
-              <button type="button" class="brief-time-btn" data-min="240">오후 4시간</button>
-              <button type="button" class="brief-time-btn" data-min="360">종일 6시간</button>
-            </div>
-          </div>
-          <div id="brief-rec-area" style="display:none;"></div>
           <button type="button" class="login-btn" id="btn-brief-start">지도로 시작하기</button>
-          <button type="button" class="brief-skip-btn" id="btn-brief-skip" style="display:none;">기존 일정으로 보기</button>
         </div>
       </div>
 
@@ -1707,6 +1614,9 @@
             <button id="btn-add-farm" class="icon-btn" type="button" title="농가 검색 및 동선 추가">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
             </button>
+            <button id="btn-sched-excel" class="icon-btn" type="button" title="스케줄 추가 (엑셀 업로드)" aria-label="스케줄 추가">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </button>
             <button id="btn-cal" class="icon-btn" type="button" title="일정 캘린더">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
             </button>
@@ -1760,6 +1670,39 @@
           <input id="farm-search-input" class="input" type="text" placeholder="농가명, 농가번호, 소독소 검색 (예: 홍동, 광천, 301012)" autocomplete="off" />
           <div id="farm-search-count" style="font-size:11px; color:var(--ink-3); margin:8px 2px 6px;">전체 150호</div>
           <div id="farm-search-list" style="max-height:340px; overflow-y:auto; border-top:1px solid var(--line);"></div>
+        </div>
+      </div>
+
+      <!-- 스케줄 추가 (엑셀 업로드) Modal -->
+      <div class="modal-bg" id="modal-sched-excel">
+        <div class="modal" style="max-width:460px;">
+          <div class="modal-head">
+            <h3>스케줄 추가</h3>
+            <button class="icon-btn close-modal" data-target="modal-sched-excel" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12.5px; color:var(--g600);">엑셀 파일로 방문 스케줄을 한 번에 업데이트해요.</span>
+            <button type="button" id="btn-excel-template" class="act-btn" style="height:30px; padding:0 10px; font-size:11.5px; flex-shrink:0;">양식 다운로드</button>
+          </div>
+          <label class="excel-dropzone" id="excel-dropzone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="12" y1="18" x2="12" y2="12"/>
+              <polyline points="9 15 12 12 15 15"/>
+            </svg>
+            <span class="excel-drop-title" id="excel-drop-title">엑셀 파일을 선택하거나 끌어다 놓으세요</span>
+            <span class="excel-drop-sub" id="excel-drop-sub">.xlsx, .xls, .csv 지원 (열: 날짜, 농가명, 농가번호, 축종, 주소)</span>
+            <input type="file" id="sched-excel-input" accept=".xlsx,.xls,.csv" />
+          </label>
+          <div id="sched-excel-preview" class="excel-preview" style="display:none;"></div>
+          <label class="excel-opt">
+            <input type="checkbox" id="sched-excel-replace" />
+            <span>같은 날짜의 기존 일정 덮어쓰기</span>
+          </label>
+          <button type="button" id="btn-sched-excel-apply" class="btn-full" disabled style="margin-top:12px; opacity:0.5;">스케줄 반영하기</button>
         </div>
       </div>
 
@@ -3767,9 +3710,6 @@
       briefSpeechText = baseSpeech;
 
       const screen = document.getElementById('briefing-screen');
-      recKind = null;
-      recStrategy = 'shortest';
-      renderBriefRecommendations(false);
       screen.classList.add('open');
       setTimeout(() => document.getElementById('btn-brief-start')?.focus(), 120);
 
@@ -3784,189 +3724,6 @@
         wChip.remove();
       }
       playBriefSpeech();
-    }
-
-    const WORK_MIN_BY_KIND = { cow: 20, pig: 45, chicken: 30 };
-    const DSNF_WORK_MIN = 15;
-    let recKind = null;
-    let recBudgetMin = 180;
-    let recStrategy = 'shortest';
-    let recPlans = { shortest: null, priority: null };
-
-    function estDriveMin(a, b) {
-      if (!a || !b) return 0;
-      const km = distKm(a, b) * 1.38;
-      return Math.max(3, Math.round((km / 38) * 60));
-    }
-    function fmtMin(m) {
-      const h = Math.floor(m / 60);
-      const r = m % 60;
-      return h > 0 ? (r > 0 ? `${h}시간 ${r}분` : `${h}시간`) : `${r}분`;
-    }
-    function computeSpeciesPlan(kind, budgetMin, strategy) {
-      const pool = FARM_DB.filter((f) => f.kind === kind);
-      const workEach = WORK_MIN_BY_KIND[kind] || 20;
-      const riskRank = { high: 3, medium: 2, low: 1 };
-      const chosen = [];
-      const used = new Set();
-      let cur = MY_POS;
-      let startDsnfDrive = 0;
-      let startDsnfObj = null;
-      if (dsnfItems.length) {
-        let best = Infinity;
-        for (const d of dsnfItems) {
-          const lat = Number(d.lat), lng = Number(d.lng);
-          if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-          const dist = distKm(MY_POS, { lat, lng });
-          if (dist < best) { best = dist; startDsnfObj = { lat, lng }; }
-        }
-        if (startDsnfObj) {
-          startDsnfDrive = estDriveMin(MY_POS, startDsnfObj);
-          cur = startDsnfObj;
-        }
-      }
-      const dsnfMin = startDsnfObj ? DSNF_WORK_MIN * 2 : 0;
-      let driveSoFar = startDsnfDrive;
-
-      const returnDriveFrom = (pt) => {
-        if (!dsnfItems.length) return estDriveMin(pt, START_DEFAULT);
-        let best = Infinity, endObj = null;
-        for (const d of dsnfItems) {
-          const lat = Number(d.lat), lng = Number(d.lng);
-          if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-          const cost = distKm(pt, { lat, lng }) + distKm({ lat, lng }, START_DEFAULT);
-          if (cost < best) { best = cost; endObj = { lat, lng }; }
-        }
-        return endObj ? estDriveMin(pt, endObj) + estDriveMin(endObj, START_DEFAULT) : estDriveMin(pt, START_DEFAULT);
-      };
-
-      while (chosen.length < 15) {
-        const candidates = pool.filter((f) => !used.has(f.id));
-        if (!candidates.length) break;
-        candidates.sort((a, b) => {
-          if (strategy === 'priority') {
-            const rd = (riskRank[b.risk] || 1) - (riskRank[a.risk] || 1);
-            if (rd !== 0) return rd;
-          }
-          return distKm(cur, a) - distKm(cur, b);
-        });
-        let picked = null;
-        for (const c of candidates) {
-          const dTo = estDriveMin(cur, c);
-          const dRet = returnDriveFrom(c);
-          const nextTotal = driveSoFar + dTo + dRet + (chosen.length + 1) * workEach + dsnfMin;
-          if (nextTotal <= budgetMin) {
-            picked = { farm: c, dTo };
-            break;
-          }
-          if (strategy === 'shortest') break;
-        }
-        if (!picked) break;
-        chosen.push(picked.farm);
-        used.add(picked.farm.id);
-        driveSoFar += picked.dTo;
-        cur = picked.farm;
-      }
-      const retDrive = chosen.length ? returnDriveFrom(cur) : 0;
-      const totalDrive = chosen.length ? driveSoFar + retDrive : 0;
-      const workMin = chosen.length * workEach;
-      const totalMin = chosen.length ? totalDrive + workMin + dsnfMin : 0;
-      const highCnt = chosen.filter((f) => f.risk === 'high').length;
-      return { farms: chosen, totalMin, driveMin: totalDrive, workMin, dsnfMin, highCnt };
-    }
-
-    function renderBriefRecommendations(speak = false) {
-      const area = document.getElementById('brief-rec-area');
-      const startBtn = document.getElementById('btn-brief-start');
-      const skipBtn = document.getElementById('btn-brief-skip');
-      document.querySelectorAll('#brief-sp-grid .brief-sp-btn').forEach((b) => {
-        b.classList.toggle('active', b.dataset.kind === recKind);
-      });
-      document.querySelectorAll('#brief-time-row .brief-time-btn').forEach((b) => {
-        b.classList.toggle('active', Number(b.dataset.min) === recBudgetMin);
-      });
-      if (!recKind) {
-        if (area) { area.style.display = 'none'; area.innerHTML = ''; }
-        if (startBtn) startBtn.textContent = '지도로 시작하기';
-        if (skipBtn) skipBtn.style.display = 'none';
-        return;
-      }
-      const shortest = computeSpeciesPlan(recKind, recBudgetMin, 'shortest');
-      const priority = computeSpeciesPlan(recKind, recBudgetMin, 'priority');
-      recPlans = { shortest, priority };
-      const spName = speciesLabel(recKind);
-      const budgetLabel = recBudgetMin === 180 ? '오전 3시간' : (recBudgetMin === 240 ? '오후 4시간' : '종일 6시간');
-      area.style.display = 'block';
-      area.innerHTML = `
-        <div class="rec-grid">
-          <button type="button" class="rec-card ${recStrategy === 'shortest' ? 'active' : ''}" data-strategy="shortest">
-            <span class="rec-tag">최단거리 추천</span>
-            <div class="rec-main">${spName} ${shortest.farms.length}호</div>
-            <div class="rec-time">총 ${fmtMin(shortest.totalMin)}</div>
-            <div class="rec-sub">이동 ${fmtMin(shortest.driveMin)} · 작업 ${fmtMin(shortest.workMin)}${shortest.dsnfMin ? ` · 소독 ${shortest.dsnfMin}분` : ''}</div>
-          </button>
-          <button type="button" class="rec-card ${recStrategy === 'priority' ? 'active' : ''}" data-strategy="priority">
-            <span class="rec-tag">방역 우선 추천</span>
-            <div class="rec-main">${spName} ${priority.farms.length}호</div>
-            <div class="rec-time">총 ${fmtMin(priority.totalMin)}</div>
-            <div class="rec-sub">고위험 ${priority.highCnt}호 · 이동 ${fmtMin(priority.driveMin)} · 작업 ${fmtMin(priority.workMin)}</div>
-          </button>
-        </div>
-      `;
-      area.querySelectorAll('.rec-card').forEach((card) => {
-        card.onclick = () => {
-          recStrategy = card.dataset.strategy;
-          renderBriefRecommendations(false);
-        };
-      });
-      const activePlan = recPlans[recStrategy];
-      const stratLabel = recStrategy === 'priority' ? '방역 우선' : '최단거리';
-      if (startBtn) {
-        startBtn.textContent = activePlan?.farms.length
-          ? `${stratLabel} ${activePlan.farms.length}호로 시작하기`
-          : '지도로 시작하기';
-      }
-      if (skipBtn) skipBtn.style.display = 'block';
-
-      if (speak) {
-        briefSpeechText = `${budgetLabel} 기준 ${spName} 농가는 최단거리 ${shortest.farms.length}호, 방역 우선 ${priority.farms.length}호를 추천합니다.`;
-        playBriefSpeech();
-      }
-    }
-
-    function applyRecommendedPlan() {
-      const plan = recPlans[recStrategy];
-      if (!plan || !plan.farms.length) {
-        enterFieldApp();
-        return;
-      }
-      FARMS.forEach((f) => { if (f.date === TODAY_DATE) f.date = null; });
-      const ids = [];
-      for (const rec of plan.farms) {
-        let target = FARMS.find((f) => f.farmNo === rec.farmNo);
-        if (!target) {
-          target = {
-            ...rec,
-            cattle: rec.cattle ? rec.cattle.map((c) => ({ ...c, checked: false })) : null,
-            pigGroups: rec.pigGroups ? rec.pigGroups.map((g) => ({ ...g, done: 0 })) : null,
-          };
-          FARMS.push(target);
-        }
-        target.date = TODAY_DATE;
-        target.visited = false;
-        ids.push(target.id);
-      }
-      activeDate = TODAY_DATE;
-      calDate = TODAY_DATE;
-      mode = recStrategy === 'priority' ? 'biosecurity' : 'shortest';
-      customOrderByDate[TODAY_DATE] = ids;
-      document.querySelectorAll('#mode-seg button').forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
-      stopBriefSpeech();
-      document.getElementById('briefing-screen')?.classList.remove('open');
-      const ordered = getOrdered(TODAY_DATE);
-      renderRoute(ordered);
-      setView('route');
-      toast(`${speciesLabel(recKind)} ${plan.farms.length}호 추천 동선을 적용했어요`);
     }
 
     function enterFieldApp() {
@@ -4018,34 +3775,220 @@
         if (btn.classList.contains('speaking')) stopBriefSpeech();
         else playBriefSpeech();
       });
-      document.getElementById('btn-brief-start')?.addEventListener('click', () => {
-        if (recKind && recPlans[recStrategy]?.farms.length) applyRecommendedPlan();
-        else enterFieldApp();
-      });
-      document.getElementById('btn-brief-skip')?.addEventListener('click', () => {
-        recKind = null;
-        enterFieldApp();
-      });
-      document.querySelectorAll('#brief-sp-grid .brief-sp-btn').forEach((btn) => {
-        const k = btn.dataset.kind;
-        btn.insertAdjacentHTML('afterbegin', speciesIconSvg(k));
-        btn.addEventListener('click', () => {
-          recKind = recKind === k ? null : k;
-          renderBriefRecommendations(!!recKind);
-        });
-      });
-      document.querySelectorAll('#brief-time-row .brief-time-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          recBudgetMin = Number(btn.dataset.min) || 180;
-          renderBriefRecommendations(!!recKind);
-        });
-      });
+      document.getElementById('btn-brief-start')?.addEventListener('click', enterFieldApp);
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.repeat && !e.target.closest('#login-form') && document.getElementById('briefing-screen')?.classList.contains('open')) {
           e.preventDefault();
-          if (recKind && recPlans[recStrategy]?.farms.length) applyRecommendedPlan();
-          else enterFieldApp();
+          enterFieldApp();
         }
+      });
+
+      // 스케줄 추가 (엑셀 업로드) 모달 로직
+      let parsedExcelRows = [];
+      const excelInput = document.getElementById('sched-excel-input');
+      const excelDrop = document.getElementById('excel-dropzone');
+      const excelTitle = document.getElementById('excel-drop-title');
+      const excelSub = document.getElementById('excel-drop-sub');
+      const excelPreview = document.getElementById('sched-excel-preview');
+      const excelApplyBtn = document.getElementById('btn-sched-excel-apply');
+
+      function normalizeExcelDate(val) {
+        if (!val && val !== 0) return activeDate || TODAY_DATE;
+        if (typeof val === 'number' && val > 20000) {
+          const utcDays = Math.floor(val - 25569);
+          const d = new Date(utcDays * 86400 * 1000);
+          return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+        }
+        const s = String(val).trim().replace(/[./]/g, '-');
+        const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        return activeDate || TODAY_DATE;
+      }
+
+      function normalizeExcelKind(val) {
+        const s = String(val || '').trim().toLowerCase();
+        if (s.includes('돼지') || s.includes('양돈') || s === 'pig') return 'pig';
+        if (s.includes('닭') || s.includes('양계') || s.includes('가금') || s === 'chicken') return 'chicken';
+        return 'cow';
+      }
+
+      function resetExcelModal() {
+        parsedExcelRows = [];
+        if (excelInput) excelInput.value = '';
+        if (excelTitle) excelTitle.textContent = '엑셀 파일을 선택하거나 끌어다 놓으세요';
+        if (excelSub) excelSub.textContent = '.xlsx, .xls, .csv 지원 (열: 날짜, 농가명, 농가번호, 축종, 주소)';
+        if (excelPreview) { excelPreview.style.display = 'none'; excelPreview.innerHTML = ''; }
+        if (excelApplyBtn) { excelApplyBtn.disabled = true; excelApplyBtn.style.opacity = '0.5'; excelApplyBtn.textContent = '스케줄 반영하기'; }
+      }
+
+      async function handleExcelFile(file) {
+        if (!file) return;
+        if (!window.XLSX) {
+          toast('엑셀 라이브러리를 불러오는 중이에요. 잠시 후 다시 시도해 주세요');
+          return;
+        }
+        try {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const raw = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          const rows = [];
+          let weekendSkipped = 0;
+          for (const r of raw) {
+            const pick = (...keys) => {
+              for (const k of keys) {
+                for (const rk of Object.keys(r)) {
+                  if (rk.replace(/\s+/g, '') === k && String(r[rk]).trim() !== '') return r[rk];
+                }
+              }
+              return '';
+            };
+            const name = String(pick('농가명', '농장명', '이름', '농가')).trim();
+            const farmNo = String(pick('농가번호', '번호', '코드')).trim();
+            if (!name && !farmNo) continue;
+            const date = normalizeExcelDate(pick('날짜', '방문일', '일자', '예정일'));
+            if (isWeekendDate(date)) { weekendSkipped++; continue; }
+            const speciesRaw = String(pick('축종', '가축', '종류')).trim();
+            const kind = normalizeExcelKind(speciesRaw);
+            rows.push({
+              date,
+              name: name || `농가 ${farmNo}`,
+              farmNo,
+              kind,
+              species: speciesRaw || speciesLabel(kind),
+              owner: String(pick('축주명', '축주', '대표자')).trim(),
+              phone: String(pick('전화번호', '연락처', '휴대폰')).trim(),
+              addr: String(pick('주소', '소재지', '도로명주소')).trim(),
+              memo: String(pick('특이사항', '메모', '비고')).trim(),
+            });
+          }
+          parsedExcelRows = rows;
+          excelTitle.textContent = file.name;
+          excelSub.textContent = weekendSkipped > 0
+            ? `평일 ${rows.length}호 확인됨 (주말 ${weekendSkipped}건 자동 제외)`
+            : `총 ${rows.length}호 확인됨`;
+          if (rows.length > 0) {
+            const shown = rows.slice(0, 8).map((r) => `
+              <div class="excel-preview-row">
+                <span><strong>${r.date}</strong> · ${r.name}</span>
+                <span style="color:var(--g500);">${speciesLabel(r.kind)}</span>
+              </div>`).join('');
+            const more = rows.length > 8 ? `<div style="text-align:center; color:var(--g500); padding-top:6px;">외 ${rows.length - 8}호</div>` : '';
+            excelPreview.innerHTML = shown + more;
+            excelPreview.style.display = 'block';
+            excelApplyBtn.disabled = false;
+            excelApplyBtn.style.opacity = '1';
+            excelApplyBtn.textContent = `${rows.length}호 스케줄 반영하기`;
+          } else {
+            excelPreview.innerHTML = '<div style="color:var(--red500); text-align:center;">등록할 평일 농가 데이터가 없어요. 열 이름을 확인해 주세요.</div>';
+            excelPreview.style.display = 'block';
+            excelApplyBtn.disabled = true;
+            excelApplyBtn.style.opacity = '0.5';
+          }
+        } catch {
+          toast('엑셀 파일을 읽지 못했어요. 파일 형식을 확인해 주세요');
+        }
+      }
+
+      document.getElementById('btn-sched-excel')?.addEventListener('click', () => {
+        resetExcelModal();
+        document.getElementById('modal-sched-excel')?.classList.add('open');
+      });
+      excelInput?.addEventListener('change', (e) => handleExcelFile(e.target.files?.[0]));
+      if (excelDrop) {
+        excelDrop.addEventListener('dragover', (e) => { e.preventDefault(); excelDrop.classList.add('dragover'); });
+        excelDrop.addEventListener('dragleave', () => excelDrop.classList.remove('dragover'));
+        excelDrop.addEventListener('drop', (e) => {
+          e.preventDefault();
+          excelDrop.classList.remove('dragover');
+          handleExcelFile(e.dataTransfer?.files?.[0]);
+        });
+      }
+      document.getElementById('btn-excel-template')?.addEventListener('click', () => {
+        if (!window.XLSX) return toast('엑셀 라이브러리 로딩 중이에요');
+        const sample = [
+          { 날짜: '2026-12-24', 농가명: '홍성 한빛한우', 농가번호: '301001', 축종: '한우', 축주명: '김철수', 전화번호: '010-2345-6789', 주소: '충남 홍성군 금마면 가산리 112', 특이사항: '오전 방문 요청' },
+          { 날짜: '2026-12-24', 농가명: '광천 대풍양돈', 농가번호: '301004', 축종: '돼지', 축주명: '강민혁', 전화번호: '010-3456-7890', 주소: '충남 홍성군 광천읍 신진리 45', 특이사항: '방역복 2중 교체' },
+        ];
+        const ws = XLSX.utils.json_to_sheet(sample);
+        ws['!cols'] = [{ wch: 13 }, { wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 10 }, { wch: 15 }, { wch: 30 }, { wch: 20 }];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '스케줄');
+        XLSX.writeFile(wb, '팜스플러스_스케줄_양식.xlsx');
+      });
+      excelApplyBtn?.addEventListener('click', async () => {
+        if (!parsedExcelRows.length) return;
+        excelApplyBtn.disabled = true;
+        excelApplyBtn.textContent = '좌표 확인 및 반영 중...';
+        const replace = !!document.getElementById('sched-excel-replace')?.checked;
+        const dates = [...new Set(parsedExcelRows.map((r) => r.date))].sort();
+        if (replace) {
+          FARMS.forEach((f) => { if (dates.includes(f.date)) f.date = null; });
+        }
+        dates.forEach((d) => { delete customOrderByDate[d]; });
+
+        const base = location.protocol === 'file:' ? 'https://aegisfarm-kr.aegisfarm-kr.workers.dev' : '';
+        let addedCount = 0;
+        for (const r of parsedExcelRows) {
+          const matchedDb = FARM_DB.find((x) => (r.farmNo && x.farmNo === r.farmNo) || x.name === r.name || x.name.includes(r.name));
+          let geo = null;
+          if (!matchedDb) {
+            const q = r.addr || `충남 홍성군 ${r.name}`;
+            try {
+              const gr = await fetch(`${base}/api/geocode?q=${encodeURIComponent(q)}`).then((res) => res.json());
+              if (gr.found) geo = gr;
+            } catch {}
+          }
+          const farmNo = r.farmNo || (matchedDb ? matchedDb.farmNo : String(309000 + FARMS.length + addedCount));
+          let target = FARMS.find((f) => f.farmNo === farmNo);
+          if (target) {
+            target.date = r.date;
+            target.visited = false;
+            if (r.memo) target.memo = r.memo;
+          } else if (matchedDb) {
+            target = {
+              ...matchedDb,
+              date: r.date,
+              visited: false,
+              memo: r.memo || matchedDb.memo,
+              cattle: matchedDb.cattle ? matchedDb.cattle.map((c) => ({ ...c, checked: false })) : null,
+              pigGroups: matchedDb.pigGroups ? matchedDb.pigGroups.map((g) => ({ ...g, done: 0 })) : null,
+            };
+            FARMS.push(target);
+          } else {
+            const town = HS_TOWNS[FARMS.length % HS_TOWNS.length];
+            const kind = r.kind;
+            target = {
+              id: Date.now() + addedCount,
+              date: r.date,
+              name: r.name,
+              owner: r.owner || '축주',
+              phone: r.phone || '010-0000-0000',
+              farmNo,
+              species: r.species,
+              kind,
+              sopKey: kind === 'pig' ? 'pig_fmd_all' : (kind === 'chicken' ? 'chicken_ai' : 'cow_fmd'),
+              risk: kind === 'pig' ? 'high' : 'low',
+              addr: r.addr || (geo ? geo.addr : `충남 홍성군 ${town.name}`),
+              lat: geo ? geo.lat : town.lat,
+              lng: geo ? geo.lng : town.lng,
+              chute: kind === 'pig' ? '일관사육' : (kind === 'chicken' ? '개방형 평사' : '유압 보정틀'),
+              memo: r.memo || '엑셀 스케줄 등록 농가',
+              cattle: kind === 'cow' ? makeCattle(6000 + addedCount * 41, 18) : null,
+              pigGroups: kind === 'pig' ? [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }] : (kind === 'chicken' ? [{ label: '인후두·총배설강 스왑', target: 20, done: 0 }] : null),
+              totalHeads: kind === 'pig' ? 1000 : (kind === 'chicken' ? 10000 : 18),
+            };
+            FARMS.push(target);
+          }
+          addedCount++;
+        }
+        const firstDate = dates[0];
+        if (firstDate) { activeDate = firstDate; calDate = firstDate; }
+        document.getElementById('modal-sched-excel')?.classList.remove('open');
+        resetExcelModal();
+        render();
+        setView('route');
+        toast(`엑셀에서 ${addedCount}호 스케줄을 반영했어요`);
       });
 
       setView('cal');
