@@ -1685,6 +1685,168 @@
       cursor: pointer;
     }
     .sched-date-input:focus { border-color: var(--primary); }
+
+    /* AI Assistant Call Simulation Overlay */
+    .ai-call-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 8800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.36);
+      backdrop-filter: blur(18px) saturate(1.2);
+      -webkit-backdrop-filter: blur(18px) saturate(1.2);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+    .ai-call-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .call-card {
+      width: 100%;
+      max-width: 336px;
+      background: rgba(20, 25, 34, 0.94);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 30px;
+      padding: 28px 24px 26px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.38);
+      transform: translateY(16px) scale(0.96);
+      transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+      word-break: keep-all;
+    }
+    .ai-call-overlay.open .call-card { transform: translateY(0) scale(1); }
+    .call-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: rgba(49, 130, 246, 0.16);
+      color: #93c5fd;
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-bottom: 22px;
+    }
+    .call-badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #60a5fa;
+      animation: briefPulse 1.6s ease-out infinite;
+    }
+    .call-orb {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3182f6 0%, #60a5fa 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 12px 30px rgba(49, 130, 246, 0.38);
+    }
+    .call-orb::before,
+    .call-orb::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(96, 165, 250, 0.35);
+      opacity: 0;
+    }
+    .call-orb.ringing::before { animation: callRing 1.5s ease-out infinite; }
+    .call-orb.ringing::after { animation: callRing 1.5s ease-out 0.55s infinite; }
+    .call-orb.speaking { background: linear-gradient(135deg, #03b26c 0%, #34d399 100%); box-shadow: 0 12px 30px rgba(3, 178, 108, 0.38); }
+    .call-orb.speaking::before { border-color: rgba(52, 211, 153, 0.35); animation: callRing 1.8s ease-out infinite; }
+    .call-orb.speaking svg path { transform-origin: center; animation: waveBob 0.55s ease-in-out infinite alternate; }
+    .call-orb.speaking svg path:nth-child(2) { animation-delay: 0.1s; }
+    .call-orb.speaking svg path:nth-child(3) { animation-delay: 0.2s; }
+    .call-orb.speaking svg path:nth-child(4) { animation-delay: 0.3s; }
+    .call-orb.speaking svg path:nth-child(5) { animation-delay: 0.4s; }
+    @keyframes callRing {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      100% { transform: scale(1.48); opacity: 0; }
+    }
+    .call-farm { font-size: 20px; font-weight: 700; letter-spacing: -0.025em; margin: 0 0 4px; }
+    .call-meta { font-size: 13px; color: #9ca3af; margin: 0 0 6px; }
+    .call-status { font-size: 13px; font-weight: 600; color: #93c5fd; min-height: 20px; margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+    .call-status.live { color: #34d399; }
+    .call-script {
+      min-height: 76px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      line-height: 1.6;
+      color: #e5e7eb;
+      text-align: left;
+      margin-bottom: 22px;
+    }
+    .call-end-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 999px;
+      background: #f04452;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.14s ease, transform 0.12s ease;
+    }
+    .call-end-btn:hover { background: #e03140; }
+    .call-end-btn:active { transform: scale(0.97); }
+
+    .call-done-banner {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translate(-50%, -18px);
+      z-index: 8850;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100% - 32px);
+      padding: 11px 16px;
+      border-radius: 999px;
+      background: rgba(25, 31, 40, 0.94);
+      backdrop-filter: blur(14px);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      box-shadow: 0 14px 36px rgba(0, 12, 30, 0.24);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .call-done-banner.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .call-done-banner svg { width: 17px; height: 17px; color: #34d399; flex-shrink: 0; }
+    .act-btn.a-ping.called { background: var(--green50); color: var(--green500); border-color: rgba(3, 178, 108, 0.22); }
   </style>
 </head>
 <body>
@@ -1739,6 +1901,33 @@
         </div>
       </div>
 
+      <!-- AI Assistant Call Simulation Overlay -->
+      <div class="ai-call-overlay" id="ai-call-overlay" role="dialog" aria-modal="true" aria-labelledby="call-farm">
+        <div class="call-card">
+          <div class="call-badge"><span class="call-badge-dot"></span>AI 비서 자동 발신 · 도착 10분 전</div>
+          <div class="call-orb ringing" id="call-orb" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4v16"/>
+              <path d="M8 8v8"/>
+              <path d="M16 8v8"/>
+              <path d="M4 11v2"/>
+              <path d="M20 11v2"/>
+            </svg>
+          </div>
+          <h3 class="call-farm" id="call-farm">-</h3>
+          <p class="call-meta" id="call-meta">-</p>
+          <div class="call-status" id="call-status">연결 중...</div>
+          <div class="call-script" id="call-script">축주님께 연결하고 있어요...</div>
+          <button type="button" class="call-end-btn" id="btn-call-end">통화 종료</button>
+        </div>
+      </div>
+
+      <!-- Post-Call Confirmation Banner -->
+      <div class="call-done-banner" id="call-done-banner" role="status" aria-live="polite">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12.5 11 15.5 16 9.5"/></svg>
+        <span id="call-done-text"></span>
+      </div>
+
       <!-- Top-Left Official LHCA Logo Only -->
       <a href="/field" class="logo-float" aria-label="가축위생방역지원본부 홈">
         <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" />
@@ -1765,7 +1954,8 @@
           <span class="navi-hud-dist" id="nh-dist">-</span>
         </div>
         <div class="navi-hud-actions">
-          <button id="nh-btn-app" class="navi-hud-btn app" type="button">카카오내비 앱</button>
+          <button id="nh-btn-app" class="navi-hud-btn app" type="button">카카오내비</button>
+          <button id="nh-btn-call" class="navi-hud-btn" type="button" style="background:rgba(49,130,246,0.22); color:#93c5fd;">10분 전 전화</button>
           <button id="nh-btn-next" class="navi-hud-btn next" type="button">도착 · 다음</button>
           <button id="nh-btn-stop" class="navi-hud-btn stop" type="button">종료</button>
         </div>
@@ -3191,7 +3381,7 @@
               <button class="act-btn a-call" data-phone="${f.phone}" type="button" title="전화">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
               </button>
-              <button class="act-btn a-ping" data-owner="${f.owner}" type="button" title="도착 알림">
+              <button class="act-btn a-ping ${f.calledAt ? 'called' : ''}" data-id="${f.id}" data-owner="${f.owner}" type="button" title="${f.calledAt ? `AI 도착 전화 완료 (${f.calledAt})` : 'AI 도착 10분 전 전화'}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
               </button>
               <button class="act-btn danger a-remove" data-no="${f.farmNo}" data-name="${f.name}" type="button" title="동선에서 제거">
@@ -3316,7 +3506,10 @@
         if (f) openKakaoNavi(f);
       }));
       el.querySelectorAll('.a-call').forEach((b) => (b.onclick = () => toast(`${b.dataset.phone}로 연결할게요`)));
-      el.querySelectorAll('.a-ping').forEach((b) => (b.onclick = () => toast(`${b.dataset.owner} 축주께 도착 알림을 보냈어요`)));
+      el.querySelectorAll('.a-ping').forEach((b) => (b.onclick = () => {
+        const f = FARMS.find((x) => x.id === Number(b.dataset.id));
+        if (f) startAiCallSim(f);
+      }));
       el.querySelectorAll('.a-remove').forEach((b) => {
         b.onclick = () => {
           const target = FARMS.find((x) => x.farmNo === b.dataset.no);
@@ -3943,6 +4136,138 @@
       playBriefSpeech();
     }
 
+    // AI 비서 도착 10분 전 자동 전화 시뮬레이션
+    let aiCallState = { active: false, connected: false, farm: null, connectTimer: null, secTimer: null, finishTimer: null, bannerTimer: null, secs: 0 };
+    function playSoftRingTone() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+        gain.connect(ctx.destination);
+        [440, 480].forEach((freq) => {
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          osc.connect(gain);
+          osc.start(now);
+          osc.stop(now + 0.68);
+        });
+        setTimeout(() => { try { ctx.close(); } catch {} }, 800);
+      } catch {}
+    }
+    function showCallDoneBanner(msg) {
+      const banner = document.getElementById('call-done-banner');
+      const text = document.getElementById('call-done-text');
+      if (!banner || !text) return;
+      if (aiCallState.bannerTimer) clearTimeout(aiCallState.bannerTimer);
+      text.textContent = msg;
+      banner.classList.add('show');
+      aiCallState.bannerTimer = setTimeout(() => banner.classList.remove('show'), 4200);
+    }
+    function clearAiCallTimers() {
+      if (aiCallState.connectTimer) { clearTimeout(aiCallState.connectTimer); aiCallState.connectTimer = null; }
+      if (aiCallState.secTimer) { clearInterval(aiCallState.secTimer); aiCallState.secTimer = null; }
+      if (aiCallState.finishTimer) { clearTimeout(aiCallState.finishTimer); aiCallState.finishTimer = null; }
+    }
+    function endAiCallSim(completed = false) {
+      if (!aiCallState.active) return;
+      const farm = aiCallState.farm;
+      const wasConnected = aiCallState.connected || completed;
+      aiCallState.active = false;
+      clearAiCallTimers();
+      try { window.speechSynthesis?.cancel(); } catch {}
+      document.getElementById('ai-call-overlay')?.classList.remove('open');
+      if (farm && wasConnected) {
+        const now = new Date();
+        farm.calledAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        document.querySelectorAll(`.a-ping[data-id="${farm.id}"]`).forEach((b) => {
+          b.classList.add('called');
+          b.title = `AI 도착 전화 완료 (${farm.calledAt})`;
+        });
+        showCallDoneBanner(`${farm.name}에 도착 10분 전 예정 전화를 완료했어요`);
+      } else if (farm) {
+        showCallDoneBanner(`${farm.name} 통화를 취소했어요`);
+      }
+      aiCallState.farm = null;
+      aiCallState.connected = false;
+    }
+    function startAiCallSim(farm) {
+      if (!farm) return toast('통화할 대상 농가가 없어요');
+      stopBriefSpeech();
+      clearAiCallTimers();
+      try { window.speechSynthesis?.cancel(); } catch {}
+
+      aiCallState.active = true;
+      aiCallState.connected = false;
+      aiCallState.farm = farm;
+      aiCallState.secs = 0;
+
+      const overlay = document.getElementById('ai-call-overlay');
+      const orb = document.getElementById('call-orb');
+      const status = document.getElementById('call-status');
+      const scriptEl = document.getElementById('call-script');
+      document.getElementById('call-farm').textContent = farm.name;
+      document.getElementById('call-meta').textContent = `${farm.owner || '축주'} 축주 · ${farm.phone || '번호 미등록'}`;
+      orb.className = 'call-orb ringing';
+      status.className = 'call-status';
+      status.textContent = '연결 중...';
+      scriptEl.textContent = '축주님께 연결하고 있어요...';
+      overlay.classList.add('open');
+      playSoftRingTone();
+
+      const ownerName = farm.owner || '축주';
+      const speech = `안녕하세요, ${ownerName} 축주님. 가축위생방역지원본부 AI 비서입니다. 담당 방역사가 ${farm.name}에 약 10분 후 도착 예정입니다. 잠시 후 뵙겠습니다.`;
+
+      aiCallState.connectTimer = setTimeout(() => {
+        if (!aiCallState.active) return;
+        aiCallState.connected = true;
+        orb.className = 'call-orb speaking';
+        status.className = 'call-status live';
+        status.textContent = '통화 중 · 00:00';
+        scriptEl.textContent = `"${speech}"`;
+        aiCallState.secTimer = setInterval(() => {
+          aiCallState.secs++;
+          const mm = String(Math.floor(aiCallState.secs / 60)).padStart(2, '0');
+          const ss = String(aiCallState.secs % 60).padStart(2, '0');
+          status.textContent = `통화 중 · ${mm}:${ss}`;
+        }, 1000);
+
+        let finished = false;
+        const wrapUp = () => {
+          if (finished || !aiCallState.active) return;
+          finished = true;
+          orb.className = 'call-orb';
+          status.textContent = '통화 종료';
+          aiCallState.finishTimer = setTimeout(() => endAiCallSim(true), 650);
+        };
+
+        if ('speechSynthesis' in window) {
+          try {
+            const utt = new SpeechSynthesisUtterance(speech);
+            utt.lang = 'ko-KR';
+            const voice = pickBestKoreanVoice();
+            if (voice) utt.voice = voice;
+            utt.rate = 0.98;
+            utt.pitch = 1.03;
+            utt.onend = () => { aiCallState.finishTimer = setTimeout(wrapUp, 700); };
+            utt.onerror = wrapUp;
+            window.speechSynthesis.speak(utt);
+            // 안전장치: 브라우저가 TTS를 무음/차단해도 11초 후 자동 종료
+            aiCallState.finishTimer = setTimeout(wrapUp, 11000);
+          } catch {
+            aiCallState.finishTimer = setTimeout(wrapUp, 4500);
+          }
+        } else {
+          aiCallState.finishTimer = setTimeout(wrapUp, 4500);
+        }
+      }, 1350);
+    }
+
     function enterFieldApp() {
       stopBriefSpeech();
       const screen = document.getElementById('briefing-screen');
@@ -4419,6 +4744,14 @@
       document.getElementById('btn-zoom-out').onclick = () => { if (map) map.setLevel(map.getLevel() + 1, { animate: true }); };
       document.getElementById('btn-navi-mode').onclick = () => { naviActive ? stopNaviMode() : startNaviMode(); };
       document.getElementById('nh-btn-stop').onclick = stopNaviMode;
+      document.getElementById('nh-btn-call')?.addEventListener('click', () => {
+        const to = currentWaypoints[naviStepIdx + 1];
+        const ordered = getOrdered();
+        const active = ordered.filter((f) => !getFarmProgress(f).isDone);
+        const target = (to && active.find((f) => f.name === to.name)) || active[0] || ordered[0];
+        startAiCallSim(target);
+      });
+      document.getElementById('btn-call-end')?.addEventListener('click', () => endAiCallSim(false));
       document.getElementById('nh-btn-next').onclick = () => { naviStepIdx++; updateNaviHud(true); };
       document.getElementById('nh-btn-app').onclick = () => {
         const to = currentWaypoints[naviStepIdx + 1];
@@ -4503,7 +4836,12 @@
         };
       });
       ['al-prev', 'al-30', 'al-10'].forEach((id) => (document.getElementById(id).onchange = updateAlertPreview));
-      document.getElementById('btn-al-test').onclick = () => toast('테스트 도착 알림 발송 완료');
+      document.getElementById('btn-al-test').onclick = () => {
+        document.getElementById('modal-alert')?.classList.remove('open');
+        const ordered = getOrdered();
+        const target = ordered.find((f) => !getFarmProgress(f).isDone) || ordered[0];
+        startAiCallSim(target);
+      };
       document.getElementById('btn-al-save').onclick = () => {
         alertCfg.enabled = document.getElementById('al-enabled').checked;
         document.getElementById('modal-alert').classList.remove('open');
