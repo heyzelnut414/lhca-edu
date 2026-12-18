@@ -3506,10 +3506,7 @@
         ? `${greet}. 오늘 방문 대상 농가는 총 ${todayFarms.length}곳입니다.`
         : `${greet}. 오늘 예정된 방문 농가가 없습니다.`;
       if (todayFarms.length) {
-        const listHtml = todayFarms
-          .map((f, i) => `<div style="display:flex; align-items:center; justify-content:space-between; padding:4px 0;${i ? ' border-top:1px solid var(--g200);' : ''}"><span><strong style="margin-right:6px;">${i + 1}.</strong>${f.name}</span><span style="font-size:12px; color:var(--g500);">${speciesLabel(f.kind)}</span></div>`)
-          .join('');
-        bodyEl.innerHTML = `<p style="margin-bottom:10px;">오늘 방문 대상 농가는 총 <strong>${todayFarms.length}곳</strong>이에요.</p>${listHtml}`;
+        bodyEl.innerHTML = `<p>오늘 방문 대상 농가는 총 <strong>${todayFarms.length}곳</strong>이에요.</p>`;
       } else {
         bodyEl.innerHTML = '<p>오늘 예정된 방문 농가가 없어요.</p>';
       }
