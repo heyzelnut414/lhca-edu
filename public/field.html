@@ -997,6 +997,8 @@
       font-weight: 500;
       color: var(--g800);
       cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
     }
     .cal-day:hover { background: var(--g100); }
     .cal-day.today { font-weight: 700; color: var(--primary); background: var(--weak-bg); }
@@ -2835,11 +2837,22 @@
 
       el.querySelectorAll('.cal-day[data-d]').forEach((c) => {
         c.onclick = () => {
-          calDate = c.dataset.d;
-          activeDate = c.dataset.d;
-          const ordered = getOrdered(activeDate);
-          renderRoute(ordered);
-          setView('route');
+          const ds = c.dataset.d;
+          const now = Date.now();
+          const isDbl = window._lastCalClick?.date === ds && (now - window._lastCalClick.at) < 380;
+          window._lastCalClick = { date: ds, at: now };
+          calDate = ds;
+          activeDate = ds;
+          const ordered = getOrdered(ds);
+          if (isDbl) {
+            window._lastCalClick = null;
+            renderRoute(ordered);
+            setView('route');
+            return;
+          }
+          renderCal();
+          renderMap(ordered);
+          fitRouteBounds(ordered);
         };
       });
       const openBtn = document.getElementById('btn-open-day-route');
