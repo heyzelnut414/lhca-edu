@@ -1756,6 +1756,7 @@
     let straightLegLines = [];
     let currentWaypoints = [];
     let currentHasDsnf = false;
+    let activeHighlightIdx = -1;
 
     function legColorFor(segIdx, totalSegs, hasDsnf) {
       if (hasDsnf && (segIdx === 0 || segIdx >= totalSegs - 2)) return '#03b26c';
@@ -1769,6 +1770,7 @@
       straightLegLines = [];
       currentWaypoints = waypoints || [];
       currentHasDsnf = hasDsnf;
+      activeHighlightIdx = highlightIdx;
       if (currentWaypoints.length < 2) return;
       const totalSegs = currentWaypoints.length - 1;
       for (let i = 0; i < totalSegs; i++) {
@@ -1778,14 +1780,31 @@
         const isHi = highlightIdx === i;
         const dimmed = highlightIdx >= 0 && !isHi;
         const coords = [[a.lat, a.lng], [b.lat, b.lng]];
-        L.polyline(coords, { color: '#fff', weight: isHi ? 9 : 6.5, opacity: dimmed ? 0.35 : 0.9 }).addTo(roadLayer);
+        L.polyline(coords, { color: '#fff', weight: isHi ? 9 : 6.5, opacity: dimmed ? 0.3 : 0.9 }).addTo(roadLayer);
         const line = L.polyline(coords, {
           color,
           weight: isHi ? 5.5 : 3.5,
           dashArray: isDsnfLeg ? '7, 7' : null,
-          opacity: dimmed ? 0.25 : 0.95,
+          opacity: dimmed ? 0.2 : 0.95,
         }).addTo(roadLayer);
         straightLegLines.push(line);
+
+        // 클릭해 하이라이트된 구간 직선 위에만 내비 기준 실제 주행거리·소요시간 배지 표시
+        if (isHi) {
+          const midLat = (a.lat + b.lat) / 2;
+          const midLng = (a.lng + b.lng) / 2;
+          const seg = lastRouteSegments?.[i];
+          const text = seg
+            ? `${formatDuration(seg.durationS)} · ${(seg.distanceM / 1000).toFixed(1)}km`
+            : `약 ${formatDuration(Math.round((distKm(a, b) / 38) * 3600))}`;
+          const pillIcon = L.divIcon({
+            className: '',
+            html: `<div class="leg-pill" style="border:2px solid ${color}; font-size:12px; padding:4px 10px; box-shadow:0 4px 14px rgba(0,12,30,0.22);"><i style="background:${color}; width:7px; height:7px;"></i>${text}</div>`,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+          });
+          L.marker([midLat, midLng], { icon: pillIcon, interactive: false, zIndexOffset: 500 }).addTo(roadLayer);
+        }
       }
     }
 
@@ -1806,11 +1825,12 @@
       }
       const straightKm = distKm(from, toPt);
       const seg = lastRouteSegments?.[segIdx];
-      // 도로 API 소요시간이 있으면 사용, 없으면 직선거리 기준(시속 약 38km) 추정
+      // 내비 실제 주행거리/소요시간 우선, 로딩 중일 때만 직선 추정
       const durS = seg ? seg.durationS : Math.round((straightKm / 38) * 3600);
+      const driveKm = seg ? (seg.distanceM / 1000).toFixed(1) : straightKm.toFixed(1);
       const totalSegs = hasDsnf ? ordered.length + 3 : ordered.length;
       const color = legColorFor(segIdx, totalSegs, hasDsnf);
-      return { nextName, straightKm: straightKm.toFixed(1), durStr: formatDuration(durS), segIdx, color };
+      return { nextName, straightKm: driveKm, durStr: formatDuration(durS), segIdx, color };
     }
 
     async function fetchTotalRoadEta(waypoints, hasDsnf) {
@@ -1841,6 +1861,7 @@
         const data = await res.json();
         if (seq !== routeReqSeq || !res.ok) return;
         lastRouteSegments = Array.isArray(data.segments) ? data.segments : [];
+        if (activeHighlightIdx >= 0) drawStraightRoute(currentWaypoints, currentHasDsnf, activeHighlightIdx);
         const km = (data.distanceM / 1000).toFixed(1);
         const durStr = formatDuration(data.durationS);
         if (etaTime) etaTime.textContent = `총 ${durStr}`;
