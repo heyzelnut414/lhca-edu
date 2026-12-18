@@ -592,26 +592,44 @@
     .act-btn.danger:hover { background: #ffd4d6; }
     .act-btn svg { width: 14px; height: 14px; stroke-width: 1.9; }
 
-    /* TDS Map Pins */
+    /* TDS Map Pins (Icon + Order Number) */
     .pin {
-      width: 30px;
       height: 30px;
-      border-radius: 50%;
+      padding: 0 9px 0 7px;
+      border-radius: 999px;
       background: var(--primary);
       color: #fff;
       font-family: inherit;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      border: 3px solid #fff;
+      gap: 4px;
+      border: 2.5px solid #fff;
       box-shadow: 0 4px 12px rgba(0, 12, 30, 0.28);
+      white-space: nowrap;
+      transform: translate(-50%, -50%);
       transition: transform 0.14s ease;
     }
-    .pin:hover { transform: scale(1.14); }
+    .pin:hover { transform: translate(-50%, -50%) scale(1.1); }
     .pin.high { background: var(--red500); }
     .pin.done { background: var(--green500); }
+    .pin svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .sp-icon-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--weak-bg);
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+    .sp-icon-badge.pig { background: var(--red50); color: var(--red500); }
+    .sp-icon-badge.chicken, .sp-icon-badge.dsnf { background: var(--green50); color: var(--green500); }
+    .sp-icon-badge svg { width: 15px; height: 15px; }
 
     /* Detail / Mtrace / SOP Views (Tonal, no harsh borders) */
     .block {
@@ -1330,6 +1348,47 @@
       return { target, done, isDone: target > 0 && done >= target };
     }
     function speciesLabel(kind) { return kind === 'pig' ? '돼지' : kind === 'chicken' ? '닭' : kind === 'dsnf' ? '소독소' : '소'; }
+    function speciesIconSvg(kind, color = 'currentColor') {
+      if (kind === 'pig') {
+        // Minimalist flat pig head icon
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 10L3.5 5.5 8 7.2"/>
+          <path d="M19 10l1.5-4.5-4.5 1.7"/>
+          <circle cx="12" cy="13" r="7"/>
+          <ellipse cx="12" cy="14.6" rx="3.4" ry="2.2"/>
+          <circle cx="10.8" cy="14.6" r="0.6" fill="${color}" stroke="none"/>
+          <circle cx="13.2" cy="14.6" r="0.6" fill="${color}" stroke="none"/>
+          <circle cx="9.3" cy="10.8" r="0.7" fill="${color}" stroke="none"/>
+          <circle cx="14.7" cy="10.8" r="0.7" fill="${color}" stroke="none"/>
+        </svg>`;
+      }
+      if (kind === 'chicken') {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 6c0-1.5 1-2.5 2-2.5s1.8 1 2 2.5"/>
+          <circle cx="12" cy="12.5" r="6"/>
+          <path d="M18 11.5l3 1-3 1"/>
+          <circle cx="14" cy="11" r="0.7" fill="${color}" stroke="none"/>
+        </svg>`;
+      }
+      if (kind === 'dsnf') {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>`;
+      }
+      // Minimalist flat cow head icon (horns + ears + rounded snout)
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6.5 8.5C4.5 7.5 3.5 5.8 4 4c1.3.4 2.4 1.1 3.3 2"/>
+        <path d="M17.5 8.5c2-1 3-2.7 2.5-4.5-1.3.4-2.4 1.1-3.3 2"/>
+        <path d="M6 10.5l-2.5 1.2 1.8 2"/>
+        <path d="M18 10.5l2.5 1.2-1.8 2"/>
+        <rect x="6" y="7" width="12" height="12.5" rx="5.5"/>
+        <rect x="7.5" y="13.2" width="9" height="5.5" rx="2.75"/>
+        <circle cx="10.2" cy="16" r="0.65" fill="${color}" stroke="none"/>
+        <circle cx="13.8" cy="16" r="0.65" fill="${color}" stroke="none"/>
+        <circle cx="9.5" cy="10.6" r="0.7" fill="${color}" stroke="none"/>
+        <circle cx="14.5" cy="10.6" r="0.7" fill="${color}" stroke="none"/>
+      </svg>`;
+    }
 
     // 출발 전 / 사무실 복귀 전 자동 경유 거점소독시설 계산
     function getAutoDisinfectionStops(ordered) {
@@ -1547,9 +1606,9 @@
         const cls = isDone ? 'done' : f.kind === 'pig' ? 'high' : '';
         const icon = L.divIcon({
           className: '',
-          html: `<div class="pin ${cls}" style="width:34px;height:34px;font-size:13px;">${isDone ? '✓' : (idx >= 0 ? idx + 1 : '•')}</div>`,
-          iconSize: [34, 34],
-          iconAnchor: [17, 17],
+          html: `<div class="pin ${cls}" style="height:34px;padding:0 11px 0 9px;font-size:13px;">${speciesIconSvg(f.kind, '#fff')}<span>${isDone ? '✓' : (idx >= 0 ? idx + 1 : '')}</span></div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
         });
         L.marker([f.lat, f.lng], { icon })
           .bindPopup(buildFarmPopupHtml(f, idx >= 0 ? `${idx + 1}. ` : ''), { offset: [0, -10] })
@@ -1602,9 +1661,9 @@
         const cls = isDone ? 'done' : f.kind === 'pig' ? 'high' : '';
         const icon = L.divIcon({
           className: '',
-          html: `<div class="pin ${cls}">${isDone ? '✓' : i + 1}</div>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
+          html: `<div class="pin ${cls}">${speciesIconSvg(f.kind, '#fff')}<span>${isDone ? '✓' : i + 1}</span></div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
         });
         const sop = SOP[f.sopKey];
         const m = L.marker([f.lat, f.lng], { icon }).addTo(layer);
@@ -1662,8 +1721,8 @@
           <div class="stop-main">
             <div class="stop-left">
               <span class="stop-num ${numCls}">${isDone ? '✓' : i + 1}</span>
+              <span class="sp-icon-badge ${f.kind}" title="${speciesLabel(f.kind)}">${speciesIconSvg(f.kind)}</span>
               <span class="stop-name">${f.name}</span>
-              <span class="sp-tag ${f.kind === 'dsnf' ? 'chicken' : f.kind}">${speciesLabel(f.kind)}</span>
             </div>
             <span class="stop-count">${f.kind === 'dsnf' ? (f.checked ? '완료' : '경유') : `${done}/${target}`}</span>
           </div>
