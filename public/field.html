@@ -2,1499 +2,1423 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>LHCA 현장 채혈 동선 — 디자인 시안</title>
-  <link rel="icon" type="image/jpeg" href="/lhca-logo.jpg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>가축위생방역지원본부 — 현장 채혈 동선</title>
+  <link rel="icon" type="image/png" href="/lhca-official-logo.png" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg: #f5f5f7;
-      --card: rgba(255, 255, 255, 0.92);
-      --text: #1d1d1f;
-      --muted: #6e6e73;
-      --blue: #0071e3;
-      --blue-soft: rgba(0, 113, 227, 0.1);
-      --green: #28a745;
-      --green-soft: rgba(40, 167, 69, 0.12);
-      --orange: #ff9500;
-      --orange-soft: rgba(255, 149, 0, 0.14);
-      --red: #ff3b30;
-      --red-soft: rgba(255, 59, 48, 0.12);
-      --border: rgba(0, 0, 0, 0.08);
-      --radius: 18px;
+      --bg-stage: #EAE9E4;
+      --surface: #FFFFFF;
+      --surface-subtle: #F7F7F5;
+      --surface-hover: #F2F2EF;
+      --ink: #141413;
+      --ink-2: #575652;
+      --ink-3: #8E8D87;
+      --line: #E6E5E0;
+      --line-strong: #D4D3CC;
+      --accent: #18181B;
+      --lhca-green: #1F6E43;
+      --lhca-green-bg: #EEF6F1;
+      --lhca-red: #C42B1C;
+      --lhca-red-bg: #FCEFEE;
+      --shadow-float: 0 12px 36px rgba(20, 20, 19, 0.08), 0 2px 6px rgba(20, 20, 19, 0.04);
+      --shadow-chip: 0 4px 16px rgba(20, 20, 19, 0.06), 0 1px 2px rgba(20, 20, 19, 0.04);
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg-stage);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" on, "lnum" on;
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Ultra-minimal Top Header */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      height: 54px;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(18px);
-      border-bottom: 1px solid var(--border);
-      padding: 0 20px;
+    /* Device Frame (for 11" Galaxy Tab 16:10 preview on desktop) */
+    .stage {
+      width: 100vw;
+      height: 100vh;
       display: flex;
       align-items: center;
-      justify-content: flex-start;
+      justify-content: center;
+      transition: padding 0.3s ease;
     }
-    .brand-home {
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--surface);
+      overflow: hidden;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Galaxy Tab 11" (16:10 ratio, e.g. 2560x1600 -> 1280x800 CSS) preview */
+    body.preview-tab11 .stage {
+      padding: 24px;
+      background: #E4E3DD;
+    }
+    body.preview-tab11 .app-shell {
+      width: min(1280px, calc(100vw - 48px));
+      height: min(800px, calc(100vh - 48px));
+      aspect-ratio: 16 / 10;
+      border-radius: 26px;
+      border: 10px solid #1C1C1E;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+    }
+    .tab-badge {
+      display: none;
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--ink-2);
+      z-index: 4000;
+    }
+    body.preview-tab11 .tab-badge { display: block; }
+
+    /* Full-bleed Muted Map */
+    #field-map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #F3F3F1;
+    }
+    /* Subtle minimalist Leaflet zoom controls */
+    .leaflet-control-zoom {
+      border: 1px solid var(--line) !important;
+      border-radius: var(--radius-md) !important;
+      overflow: hidden;
+      box-shadow: var(--shadow-chip) !important;
+      margin: 0 0 18px 18px !important;
+    }
+    .leaflet-control-zoom a {
+      width: 36px !important;
+      height: 36px !important;
+      line-height: 34px !important;
+      color: var(--ink) !important;
+      background: var(--surface) !important;
+      border-bottom: 1px solid var(--line) !important;
+      font-weight: 400 !important;
+      font-size: 16px !important;
+    }
+    .leaflet-control-zoom a:last-child { border-bottom: none !important; }
+    .leaflet-control-zoom a:hover { background: var(--surface-subtle) !important; }
+    .leaflet-control-attribution {
+      font-size: 10px !important;
+      background: rgba(255,255,255,0.65) !important;
+      color: var(--ink-3) !important;
+    }
+    .leaflet-tooltip.clean-tip {
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+    }
+    .leaflet-tooltip.clean-tip::before { border-top-color: var(--ink); }
+
+    /* Top-Left Floating Official Logo Only */
+    .logo-float {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      z-index: 600;
       display: inline-flex;
       align-items: center;
+      padding: 10px 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow-chip);
       text-decoration: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
-    .brand-official-logo {
-      height: 28px;
+    .logo-float:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-float);
+    }
+    .logo-float img {
+      height: 24px;
       width: auto;
       display: block;
     }
-    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .gps-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--green-soft);
-      color: var(--green);
-    }
-    .gps-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      animation: pulse 1.6s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(1.35); }
-    }
-    .alert-box {
-      background: #fff;
-      border: 1.5px solid rgba(0, 113, 227, 0.2);
-      border-radius: var(--radius);
-      padding: 13px;
-      margin-bottom: 12px;
-    }
-    .channel-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
-    .channel-btn {
-      padding: 7px 4px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      font-size: 0.74rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .channel-btn.active { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
-    .trigger-row { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.78rem; font-weight: 600; margin: 8px 0; }
-    .trigger-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-    .script-preview {
-      background: var(--bg);
-      border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 0.76rem;
-      color: var(--text);
-      line-height: 1.45;
-      margin: 8px 0;
-    }
 
-    /* Calendar UI */
-    .cal-box {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 13px;
-      margin-bottom: 12px;
-    }
-    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
-    .cal-dow { font-size: 0.68rem; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
-    .cal-day {
-      padding: 6px 2px;
-      border-radius: 10px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      min-height: 40px;
+    /* Right Floating Route Rail */
+    .rail {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      bottom: 18px;
+      width: 332px;
+      z-index: 600;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-float);
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 3px;
-      border: 1.5px solid transparent;
-    }
-    .cal-day:hover { background: var(--bg); }
-    .cal-day.today { background: var(--blue-soft); color: var(--blue); font-weight: 800; }
-    .cal-day.selected { border-color: var(--blue); background: #fff; }
-    .cal-day.empty { cursor: default; pointer-events: none; }
-    .cal-dots { display: flex; gap: 2px; justify-content: center; }
-    .cal-dot { width: 5px; height: 5px; border-radius: 50%; }
-    .dot-cow { background: var(--blue); }
-    .dot-pig { background: #e83e8c; }
-    .dot-chicken { background: var(--orange); }
-    .reminder-banner {
-      background: linear-gradient(135deg, rgba(232, 62, 140, 0.1), rgba(0, 113, 227, 0.08));
-      border: 1px solid rgba(232, 62, 140, 0.22);
-      border-radius: 14px;
-      padding: 10px 12px;
-      font-size: 0.78rem;
-      margin-bottom: 12px;
-    }
-    .sched-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--blue);
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 8px;
-      font-size: 0.82rem;
-    }
-    .sched-card.pig { border-left-color: #e83e8c; }
-    .sched-card.chicken { border-left-color: var(--orange); }
-    .form-field { margin-top: 9px; }
-    .form-field label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
-    .form-field input, .form-field select {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      font-size: 0.84rem;
-    }
-    .sop-box {
-      background: linear-gradient(135deg, rgba(0, 113, 227, 0.06), rgba(40, 167, 69, 0.05));
-      border: 1px solid rgba(0, 113, 227, 0.22);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin: 10px 0;
-      font-size: 0.77rem;
-      line-height: 1.48;
-    }
-    .sop-box ul { margin: 5px 0 0 16px; }
-    .sop-box li { margin-bottom: 2px; }
-    .purpose-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 8px;
-      background: #1d1d1f;
-      color: #fff;
-      margin-bottom: 6px;
+      overflow: hidden;
     }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      padding: 8px 13px;
-      border-radius: 999px;
-      border: none;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: transform 0.14s ease, background 0.14s ease;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn-primary { background: var(--blue); color: #fff; }
-    .btn-primary:hover { background: #0077ed; }
-    .btn-soft { background: rgba(0, 0, 0, 0.055); color: var(--text); }
-    .btn-soft:hover { background: rgba(0, 0, 0, 0.095); }
-    .btn-xs { padding: 5px 10px; font-size: 0.74rem; }
-
-    /* Summary Strip */
-    .summary-bar {
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      padding: 10px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .mode-switch {
-      display: inline-flex;
-      background: rgba(0, 0, 0, 0.055);
-      padding: 3px;
-      border-radius: 12px;
-    }
-    .mode-switch button {
-      border: none;
-      background: transparent;
-      padding: 6px 12px;
-      border-radius: 9px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .mode-switch button.active {
-      background: #fff;
-      color: var(--text);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-    }
-    .stats-chips { display: flex; gap: 8px; flex-wrap: wrap; }
-    .stat-chip {
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 5px 11px;
-      border-radius: 10px;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .stat-chip strong { color: var(--blue); }
-
-    /* Main Split Layout */
-    .layout {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1fr 330px;
-      height: calc(100vh - 54px);
-    }
-    .map-pane { position: relative; height: 100%; }
-    #field-map { width: 100%; height: 100%; }
-
-    /* Right Panel */
-    .side-pane {
-      background: #fff;
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      height: calc(100vh - 54px);
-      transition: width 0.2s ease;
-    }
-    .side-header {
-      padding: 14px 16px 10px;
-      border-bottom: 1px solid var(--border);
+    .rail-head {
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-shrink: 0;
     }
-    .side-title {
-      font-size: 0.9rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+    .rail-title-wrap { display: flex; align-items: baseline; gap: 8px; }
+    .rail-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
     }
-    .hover-tools {
+    .rail-sub {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+
+    .rail-tools {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       opacity: 0;
       transition: opacity 0.2s ease;
     }
-    .side-pane:hover .hover-tools,
-    .hover-tools.visible {
+    .rail:hover .rail-tools,
+    .rail-tools.pinned {
       opacity: 1;
     }
+
     .icon-btn {
+      width: 32px;
+      height: 32px;
       border: none;
       background: transparent;
-      color: var(--muted);
-      font-size: 0.82rem;
-      font-weight: 700;
-      padding: 5px 8px;
-      border-radius: 8px;
+      color: var(--ink-2);
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
     }
-    .icon-btn:hover { background: var(--bg); color: var(--text); }
-    .icon-btn.active { background: var(--blue-soft); color: var(--blue); }
+    .icon-btn:hover { background: var(--surface-subtle); color: var(--ink); }
+    .icon-btn.active { background: var(--ink); color: #fff; }
+    .icon-btn svg { width: 16px; height: 16px; stroke-width: 1.75; }
 
-    .mini-summary {
-      padding: 8px 16px;
-      font-size: 0.75rem;
-      color: var(--muted);
+    /* Subtle hover-reveal route mode & distance bar */
+    .rail-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid rgba(0,0,0,0.04);
-      opacity: 0;
+      padding: 0 18px;
       max-height: 0;
+      opacity: 0;
       overflow: hidden;
-      padding-top: 0;
-      padding-bottom: 0;
+      border-bottom: 1px solid transparent;
       transition: all 0.22s ease;
+      flex-shrink: 0;
     }
-    .side-pane:hover .mini-summary {
-      opacity: 1;
+    .rail:hover .rail-meta,
+    .rail-meta.pinned {
       max-height: 44px;
-      padding-top: 8px;
-      padding-bottom: 8px;
+      opacity: 1;
+      padding: 9px 18px;
+      border-bottom-color: var(--line);
+    }
+    .rail-meta.hidden { display: none !important; }
+    .meta-text { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+    .seg {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-2);
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
     }
 
-    .panel-body {
+    .rail-body {
       flex: 1;
       overflow-y: auto;
-      padding: 10px 12px;
+      padding: 10px 10px 14px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-strong) transparent;
     }
 
-    /* Ultra-minimal Farm Cards (expand on hover) */
-    .farm-card {
-      background: #fff;
-      border: 1px solid transparent;
-      border-radius: 14px;
-      padding: 10px 12px;
-      margin-bottom: 6px;
+    /* Timeline Route List (Scandinavian Minimal) */
+    .stop-list { position: relative; }
+    .stop-row {
+      position: relative;
+      padding: 10px 10px 10px 12px;
+      border-radius: var(--radius-md);
       cursor: pointer;
-      transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      transition: background 0.14s ease;
     }
-    .farm-card:hover {
-      background: var(--bg);
-      border-color: var(--border);
+    .stop-row:hover,
+    .stop-row.expanded {
+      background: var(--surface-subtle);
     }
-    .farm-card.done .farm-name { color: var(--muted); text-decoration: line-through; }
+    /* Vertical connector line */
+    .stop-row:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 23px;
+      top: 32px;
+      bottom: -8px;
+      width: 1px;
+      background: var(--line);
+      z-index: 0;
+    }
+    .stop-row:hover::before,
+    .stop-row.expanded::before { background: var(--line-strong); }
 
-    .farm-head {
+    .stop-main {
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .farm-left {
+    .stop-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       min-width: 0;
     }
-    .order-badge {
+    .stop-num {
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: #1d1d1f;
-      color: #fff;
-      font-size: 0.76rem;
-      font-weight: 800;
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      transition: all 0.14s ease;
     }
-    .order-badge.high { background: var(--red); }
-    .order-badge.done { background: var(--green); }
+    .stop-row:hover .stop-num,
+    .stop-row.expanded .stop-num {
+      background: var(--ink);
+      color: #fff;
+    }
+    .stop-num.high { border-color: var(--lhca-red); color: var(--lhca-red); }
+    .stop-row:hover .stop-num.high { background: var(--lhca-red); color: #fff; }
+    .stop-num.done { background: var(--lhca-green); border-color: var(--lhca-green); color: #fff; }
 
-    .farm-name {
-      font-weight: 700;
-      font-size: 0.9rem;
+    .stop-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .farm-count {
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: var(--muted);
+    .stop-row.done .stop-name { color: var(--ink-3); text-decoration: line-through; }
+
+    .stop-count {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
       flex-shrink: 0;
     }
+    .stop-row.done .stop-count { color: var(--lhca-green); font-weight: 600; }
 
-    /* Hidden details revealed on hover */
-    .farm-hover-detail {
+    /* Hover-revealed drawer inside stop row */
+    .stop-detail {
+      padding-left: 36px;
       max-height: 0;
       opacity: 0;
       overflow: hidden;
-      transition: max-height 0.24s ease, opacity 0.2s ease, margin-top 0.2s ease;
+      transition: max-height 0.24s ease, opacity 0.18s ease, margin-top 0.18s ease;
     }
-    .farm-card:hover .farm-hover-detail,
-    .farm-card.expanded .farm-hover-detail {
-      max-height: 220px;
+    .stop-row:hover .stop-detail,
+    .stop-row.expanded .stop-detail {
+      max-height: 180px;
       opacity: 1;
-      margin-top: 10px;
-    }
-    .farm-addr { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
-    .tag {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--bg);
-      color: var(--muted);
-    }
-    .tag-blue { background: var(--blue-soft); color: var(--blue); }
-    .tag-green { background: var(--green-soft); color: var(--green); }
-    .tag-orange { background: var(--orange-soft); color: #b25000; }
-    .tag-red { background: var(--red-soft); color: var(--red); }
-
-    .progress-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-    .progress-bar {
-      height: 6px;
-      border-radius: 999px;
-      background: rgba(0, 0, 0, 0.08);
-      overflow: hidden;
-      margin-bottom: 10px;
-    }
-    .progress-fill { height: 100%; background: var(--blue); transition: width 0.25s ease; }
-    .progress-fill.done { background: var(--green); }
-
-    .card-actions { display: flex; gap: 6px; }
-
-    /* Mtrace Detail Panel */
-    .info-box {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-    .info-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      font-size: 0.8rem;
       margin-top: 8px;
     }
-    .info-item span { display: block; font-size: 0.7rem; color: var(--muted); }
-    .info-item strong { color: var(--text); }
-    .memo-box {
-      margin-top: 10px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: var(--orange-soft);
-      color: #8a3f00;
-      font-size: 0.78rem;
+    .stop-purpose {
+      font-size: 11.5px;
       font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 2px;
     }
-
-    .search-input {
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border);
-      background: #fff;
-      font-size: 0.84rem;
-      outline: none;
-      margin-bottom: 10px;
+    .stop-addr {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-bottom: 8px;
     }
-    .search-input:focus { border-color: var(--blue); }
-
-    .site-toggle { display: flex; gap: 6px; margin-bottom: 10px; }
-    .site-toggle button {
-      flex: 1;
-      padding: 7px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #fff;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .site-toggle button.active { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
-
-    .cattle-row {
+    .stop-actions {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      margin-bottom: 7px;
-      font-size: 0.82rem;
+      gap: 6px;
     }
-    .cattle-row.target { border-left: 4px solid var(--blue); }
-    .cattle-row.non-target { opacity: 0.65; background: #fafafa; }
-    .cattle-row.checked { background: var(--green-soft); border-color: var(--green); }
-    .ear-tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; font-size: 0.88rem; letter-spacing: 0.02em; }
-    .ear-tag .last4 { color: var(--blue); font-size: 0.96rem; }
-
-    /* Custom Leaflet Marker */
-    .num-marker {
-      width: 30px;
+    .act-btn {
       height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .act-btn:hover { border-color: var(--line-strong); color: var(--ink); background: var(--surface-hover); }
+    .act-btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; margin-left: auto; }
+    .act-btn.primary:hover { background: #2d2d30; }
+    .act-btn svg { width: 13px; height: 13px; stroke-width: 1.8; }
+
+    /* Map Pins */
+    .pin {
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
+      background: var(--ink);
       color: #fff;
-      font-weight: 800;
-      font-size: 0.85rem;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 2.5px solid #fff;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+      border: 2px solid #fff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.22);
+      transition: transform 0.14s ease;
+    }
+    .pin:hover { transform: scale(1.14); }
+    .pin.high { background: var(--lhca-red); }
+    .pin.done { background: var(--lhca-green); }
+
+    /* Detail / Mtrace / SOP Views */
+    .block {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 10px;
+      background: var(--surface);
+    }
+    .block.subtle { background: var(--surface-subtle); }
+    .block-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kv span { display: block; font-size: 11px; color: var(--ink-3); }
+    .kv strong { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+    .note-line {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .sop-list { margin: 6px 0 0 15px; font-size: 12px; color: var(--ink-2); line-height: 1.55; }
+
+    .input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--ink);
+      background: var(--surface);
+      outline: none;
+    }
+    .input:focus { border-color: var(--ink); }
+
+    .tag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12.5px;
+    }
+    .tag-row:last-child { border-bottom: none; }
+    .tag-row.non-target { opacity: 0.45; }
+    .tag-code { font-weight: 600; letter-spacing: 0.01em; color: var(--ink-2); }
+    .tag-code b { color: var(--ink); font-weight: 800; }
+    .tag-sub { font-size: 11px; color: var(--ink-3); }
+    .chk {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--lhca-green);
+      cursor: pointer;
     }
 
-    /* Modal */
+    /* Calendar */
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+    .cal-dow { font-size: 10.5px; font-weight: 600; color: var(--ink-3); padding: 4px 0 6px; }
+    .cal-day {
+      height: 38px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .cal-day:hover { background: var(--surface-subtle); }
+    .cal-day.today { font-weight: 800; background: var(--surface-subtle); }
+    .cal-day.selected { border-color: var(--ink); background: var(--surface); font-weight: 700; }
+    .cal-day.empty { pointer-events: none; }
+    .dots { display: flex; gap: 2px; }
+    .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--ink); }
+    .dot.pig { background: var(--lhca-red); }
+    .dot.chicken { background: var(--lhca-green); }
+
+    .sched-item {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 8px;
+      background: var(--surface);
+    }
+
+    /* Minimal Modal */
     .modal-bg {
-      position: fixed;
+      position: absolute;
       inset: 0;
       z-index: 2000;
-      background: rgba(0, 0, 0, 0.4);
-      backdrop-filter: blur(6px);
+      background: rgba(20, 20, 19, 0.28);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: 20px;
     }
     .modal-bg.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 440px;
-      background: #fff;
-      border-radius: 22px;
-      padding: 22px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-float);
+      max-height: 90%;
+      overflow-y: auto;
     }
-    .dropzone {
-      border: 2px dashed rgba(0, 113, 227, 0.35);
-      background: var(--blue-soft);
-      border-radius: 16px;
-      padding: 24px 16px;
-      text-align: center;
-      margin: 14px 0;
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h3 { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+    .field { margin-top: 10px; }
+    .field label { display: block; font-size: 11px; font-weight: 600; color: var(--ink-3); margin-bottom: 4px; }
+    .btn-full {
+      width: 100%;
+      height: 38px;
+      border-radius: 9px;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 14px;
     }
+    .btn-full:hover { background: #2d2d30; }
+    .btn-full.ghost { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+    .btn-full.ghost:hover { background: var(--surface-subtle); }
+
+    .check-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--ink-2); }
+    .check-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 
     /* Toast */
     .toast {
-      position: fixed;
-      bottom: 20px;
+      position: absolute;
+      bottom: 22px;
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: rgba(29, 29, 31, 0.92);
+      transform: translateX(-50%) translateY(10px);
+      background: var(--ink);
       color: #fff;
-      padding: 10px 18px;
+      padding: 9px 16px;
       border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 500;
       opacity: 0;
       pointer-events: none;
-      transition: all 0.25s ease;
+      transition: all 0.2s ease;
       z-index: 3000;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 960px) {
-      .layout { grid-template-columns: 1fr; }
-      .map-pane, #field-map { height: 340px; min-height: 340px; }
-      .side-pane { max-height: none; border-left: none; border-top: 1px solid var(--border); }
+    /* Touch Devices (Galaxy Tab 11" & Tablets) */
+    @media (hover: none), (pointer: coarse) {
+      .rail-tools { opacity: 0.9; }
+      .rail-meta {
+        max-height: 46px;
+        opacity: 1;
+        padding: 9px 18px;
+        border-bottom-color: var(--line);
+      }
+      .icon-btn { width: 40px; height: 40px; }
+      .stop-row { padding: 13px 12px; }
+      .act-btn { height: 38px; padding: 0 12px; font-size: 12px; }
+      .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 42px !important; }
+    }
+
+    /* Galaxy Tab 11" Landscape (1024px ~ 1366px, 16:10) */
+    @media (min-width: 900px) and (max-width: 1366px) and (orientation: landscape) {
+      .rail { width: 348px; top: 14px; right: 14px; bottom: 14px; }
+      .logo-float { top: 14px; left: 14px; padding: 10px 15px; }
+    }
+
+    /* Tablet Portrait (Galaxy Tab 11" portrait 711~880px) & Mobile */
+    @media (max-width: 899px) {
+      .logo-float { top: 12px; left: 12px; padding: 8px 13px; }
+      .logo-float img { height: 21px; }
+      .rail {
+        top: auto;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        height: 44%;
+        border-radius: 20px;
+      }
+      .rail.tall { height: 68%; }
+      .rail-tools { opacity: 1; }
+      .rail-meta {
+        max-height: 44px;
+        opacity: 1;
+        padding: 8px 16px;
+        border-bottom-color: var(--line);
+      }
+      .leaflet-control-zoom { margin: 0 0 calc(44vh + 22px) 12px !important; }
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <a href="/field" class="brand-home" title="홈">
-      <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" class="brand-official-logo" />
-    </a>
-  </header>
-
-  <main class="layout">
-    <section class="map-pane">
+  <div class="stage">
+    <div class="app-shell" id="app-shell">
       <div id="field-map"></div>
-    </section>
 
-    <aside class="side-pane" id="side-pane">
-      <div class="side-header">
-        <span class="side-title" id="side-title">오늘 동선</span>
-        <div class="hover-tools" id="hover-tools">
-          <button id="btn-back-route" class="icon-btn" type="button" style="display:none;">← 동선</button>
-          <button id="btn-open-cal" class="icon-btn" type="button" title="캘린더">📅</button>
-          <button id="btn-open-alert" class="icon-btn" type="button" title="도착 알림 설정">🔔</button>
-          <button id="btn-open-ezi" class="icon-btn" type="button" title="농업e지 불러오기">📄</button>
+      <!-- Top-Left Official LHCA Logo Only -->
+      <a href="/field" class="logo-float" aria-label="가축위생방역지원본부 홈">
+        <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" />
+      </a>
+
+      <!-- Right Floating Route Rail -->
+      <aside class="rail" id="rail">
+        <div class="rail-head">
+          <div class="rail-title-wrap">
+            <h1 class="rail-title" id="rail-title">오늘 동선</h1>
+            <span class="rail-sub" id="rail-sub">10</span>
+          </div>
+          <div class="rail-tools" id="rail-tools">
+            <button id="btn-back" class="icon-btn" type="button" title="동선으로" style="display:none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button id="btn-cal" class="icon-btn" type="button" title="일정 캘린더">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </button>
+            <button id="btn-alert" class="icon-btn" type="button" title="도착 알림 설정">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </button>
+            <button id="btn-ezi" class="icon-btn" type="button" title="농업e지 불러오기">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+            </button>
+            <button id="btn-tab-preview" class="icon-btn" type="button" title="갤럭시탭 11인치 비율 미리보기">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="12" x2="6.01" y2="12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="rail-meta" id="rail-meta">
+          <span class="meta-text" id="meta-text">48.2 km · 0 / 32두</span>
+          <div class="seg" id="mode-seg">
+            <button type="button" data-mode="shortest" class="active">최단</button>
+            <button type="button" data-mode="biosecurity">방역</button>
+          </div>
+        </div>
+
+        <div class="rail-body" id="view-route"></div>
+        <div class="rail-body" id="view-cal" style="display:none;"></div>
+        <div class="rail-body" id="view-detail" style="display:none;"></div>
+      </aside>
+
+      <!-- 농업e지 Modal -->
+      <div class="modal-bg" id="modal-ezi">
+        <div class="modal">
+          <div class="modal-head">
+            <h3>농업e지 목록 불러오기</h3>
+            <button class="icon-btn close-modal" data-target="modal-ezi" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <p style="font-size:12.5px; color:var(--ink-2); line-height:1.5;">
+            농업e지에서 내려받은 엑셀(CSV/XLSX) 파일을 업로드하면 농가별 주소와 목표 채혈두수가 자동으로 등록됩니다.
+          </p>
+          <div style="margin-top:14px; border:1px dashed var(--line-strong); border-radius:12px; padding:26px 16px; text-align:center; background:var(--surface-subtle);">
+            <div style="font-size:12.5px; font-weight:600; color:var(--ink);">파일을 선택하거나 끌어다 놓으세요</div>
+            <div style="font-size:11px; color:var(--ink-3); margin-top:4px;">CSV, XLSX 지원 (시안 단계)</div>
+          </div>
+          <button id="btn-apply-sample" class="btn-full" type="button">샘플 목록 (10농가) 적용</button>
         </div>
       </div>
-      <div class="mini-summary" id="mini-summary">
-        <span id="sum-line">5농가 · 28.4km · 0/15두</span>
-        <div style="display:flex; gap:4px;" id="mode-switch">
-          <button type="button" data-mode="shortest" class="icon-btn active" style="font-size:0.7rem; padding:3px 6px;">최단</button>
-          <button type="button" data-mode="biosecurity" class="icon-btn" style="font-size:0.7rem; padding:3px 6px;">방역</button>
+
+      <!-- GPS Alert Modal -->
+      <div class="modal-bg" id="modal-alert">
+        <div class="modal">
+          <div class="modal-head">
+            <h3>차량 GPS 도착 알림</h3>
+            <button class="icon-btn close-modal" data-target="modal-alert" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="block subtle" style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px;">
+            <span style="font-size:12px; font-weight:600;">경기 82라 4512 · GPS 연동</span>
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="al-enabled" class="chk" checked /> 자동발송
+            </label>
+          </div>
+          <div class="field">
+            <label>발송 채널</label>
+            <div class="seg" style="width:100%;" id="al-channels">
+              <button type="button" data-ch="kakao" class="active" style="flex:1; padding:6px 0;">알림톡</button>
+              <button type="button" data-ch="sms" style="flex:1; padding:6px 0;">문자</button>
+              <button type="button" data-ch="ai_call" style="flex:1; padding:6px 0;">AI 전화</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>발송 시점</label>
+            <div class="check-row">
+              <label><input type="checkbox" id="al-prev" checked /> 전날 18:00</label>
+              <label><input type="checkbox" id="al-30" checked /> 30분 전</label>
+              <label><input type="checkbox" id="al-10" checked /> 10분 전</label>
+            </div>
+          </div>
+          <div class="block subtle" id="al-preview" style="margin-top:12px; font-size:12px; color:var(--ink-2); line-height:1.5;"></div>
+          <div style="display:flex; gap:8px;">
+            <button id="btn-al-test" class="btn-full ghost" type="button">테스트 발송</button>
+            <button id="btn-al-save" class="btn-full" type="button">저장</button>
+          </div>
         </div>
       </div>
-      <div class="panel-body" id="panel-route"></div>
-      <div class="panel-body" id="panel-cal" style="display:none;"></div>
-      <div class="panel-body" id="panel-mtrace" style="display:none;"></div>
-    </aside>
-  </main>
 
-  <!-- 농업e지 Mockup Modal -->
-  <div class="modal-bg" id="ezi-modal">
-    <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="font-size:1.05rem;">📄 농업e지 채혈 목록 불러오기</h3>
-        <button id="btn-close-ezi" class="btn btn-soft btn-xs" type="button">닫기</button>
+      <!-- Add Schedule Modal -->
+      <div class="modal-bg" id="modal-sched">
+        <div class="modal">
+          <div class="modal-head">
+            <h3>새 채혈 일정 등록</h3>
+            <button class="icon-btn close-modal" data-target="modal-sched" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:8px;">
+            <div class="field"><label>날짜</label><input type="date" id="sc-date" class="input" value="2026-12-23" /></div>
+            <div class="field"><label>시각</label><input type="time" id="sc-time" class="input" value="10:00" /></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1.6fr; gap:8px;">
+            <div class="field">
+              <label>축종</label>
+              <select id="sc-species" class="input">
+                <option value="한우">한우</option>
+                <option value="육우">육우</option>
+                <option value="돼지" selected>돼지</option>
+                <option value="닭">닭</option>
+              </select>
+            </div>
+            <div class="field"><label>방문 목적 (SOP)</label><select id="sc-sop" class="input"></select></div>
+          </div>
+          <div id="sc-sop-info" class="block subtle" style="margin-top:10px; font-size:11.5px; color:var(--ink-2); padding:9px 11px;"></div>
+          <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:8px;">
+            <div class="field"><label>농가명</label><input type="text" id="sc-farm" class="input" placeholder="예: 대풍 양돈농장" /></div>
+            <div class="field"><label>두수</label><input type="number" id="sc-heads" class="input" value="19" min="1" /></div>
+          </div>
+          <div class="field"><label>축주 성함</label><input type="text" id="sc-owner" class="input" placeholder="예: 홍길동" /></div>
+          <div class="field">
+            <label>알림 예약</label>
+            <div class="check-row">
+              <label><input type="checkbox" id="sc-me" checked /> 나 (전날·당일 08:00)</label>
+              <label><input type="checkbox" id="sc-ow" checked /> 축주 (전날·30분 전)</label>
+            </div>
+          </div>
+          <button id="btn-sc-save" class="btn-full" type="button">일정 등록</button>
+        </div>
       </div>
-      <p style="font-size:0.8rem; color:var(--muted); margin-top:6px;">
-        농업e지에서 내려받은 엑셀(CSV/XLSX) 파일을 올리거나, 출력물을 촬영해 농가별 목표 채혈두수를 자동 등록합니다.
-      </p>
-      <div class="dropzone">
-        <div style="font-size:1.8rem; margin-bottom:6px;">📂</div>
-        <div style="font-weight:700; font-size:0.88rem; color:var(--blue);">엑셀/CSV 파일 선택 또는 드래그</div>
-        <div style="font-size:0.74rem; color:var(--muted); margin-top:4px;">(현재는 디자인 시안 단계입니다)</div>
-      </div>
-      <button id="btn-load-sample" class="btn btn-primary" style="width:100%; padding:11px;" type="button">
-        ✨ 샘플 농업e지 목록(안성권 5농가) 적용해보기
-      </button>
+
+      <div class="toast" id="toast"></div>
     </div>
   </div>
-
-  <!-- GPS 도착 예정 자동 알림 설정 모달 (껍데기) -->
-  <div class="modal-bg" id="alert-modal">
-    <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="font-size:1.05rem;">🔔 차량 GPS 도착 예정 자동 알림</h3>
-        <button id="btn-close-alert" class="btn btn-soft btn-xs" type="button">닫기</button>
-      </div>
-      <p style="font-size:0.79rem; color:var(--muted); margin-top:6px;">
-        방역본부 차량 GPS 이동 경로를 실시간 추적해, 다음 농가 축주에게 도착 예정 시간과 채혈 준비 안내를 자동 발송합니다.
-      </p>
-
-      <div style="margin-top:12px; padding:10px 12px; border-radius:12px; background:var(--green-soft); display:flex; justify-content:space-between; align-items:center; font-size:0.8rem;">
-        <span><strong>🚐 경기 82라 4512</strong> (GPS 수신 정상)</span>
-        <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; cursor:pointer;">
-          <input type="checkbox" id="global-alert-toggle" checked /> 자동발송
-        </label>
-      </div>
-
-      <div style="margin-top:12px; font-size:0.8rem; font-weight:700;">기본 발송 채널</div>
-      <div class="channel-row" id="modal-channels">
-        <button type="button" class="channel-btn active" data-ch="kakao">💬 카카오 알림톡</button>
-        <button type="button" class="channel-btn" data-ch="sms">📩 문자 (SMS)</button>
-        <button type="button" class="channel-btn" data-ch="ai_call">🤖 AI 비서 전화</button>
-      </div>
-
-      <div style="margin-top:10px; font-size:0.8rem; font-weight:700;">자동 발송 시점 (일정 · GPS ETA 기준)</div>
-      <div class="trigger-row">
-        <label><input type="checkbox" id="trig-daybefore" checked /> 전날 (18:00)</label>
-        <label><input type="checkbox" id="trig-depart" checked /> 출발 시</label>
-        <label><input type="checkbox" id="trig-30" checked /> 30분 전</label>
-        <label><input type="checkbox" id="trig-10" checked /> 10분 전</label>
-        <label><input type="checkbox" id="trig-arrive" /> 도착 직전(3분)</label>
-      </div>
-
-      <div class="script-preview" id="modal-script-preview">
-        <b>미리보기:</b> "안녕하세요, 가축위생방역지원본부입니다. 방역 차량이 약 30분 후 농장에 도착 예정입니다. 원활한 채혈을 위해 대상 소 보정 준비를 부탁드립니다."
-      </div>
-
-      <div style="display:flex; gap:8px; margin-top:12px;">
-        <button id="btn-test-alert" class="btn btn-soft" style="flex:1;" type="button">🧪 테스트 발송</button>
-        <button id="btn-save-alert" class="btn btn-primary" style="flex:1;" type="button">저장하기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 새 채혈 일정 등록 모달 -->
-  <div class="modal-bg" id="sched-modal">
-    <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="font-size:1.05rem;">📅 새 채혈 일정 등록</h3>
-        <button id="btn-close-sched" class="btn btn-soft btn-xs" type="button">닫기</button>
-      </div>
-      <div class="form-field">
-        <label for="sched-date">방문 날짜</label>
-        <input type="date" id="sched-date" value="2026-12-23" />
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <div class="form-field">
-          <label for="sched-time">방문 시각</label>
-          <input type="time" id="sched-time" value="10:00" />
-        </div>
-        <div class="form-field">
-          <label for="sched-species">축종</label>
-          <select id="sched-species">
-            <option value="한우">한우</option>
-            <option value="육우">육우</option>
-            <option value="돼지" selected>돼지</option>
-            <option value="닭">닭</option>
-          </select>
-        </div>
-      </div>
-      <div class="form-field">
-        <label for="sched-sop">방문 목적 (SOP 기준 자동적용)</label>
-        <select id="sched-sop"></select>
-      </div>
-      <div id="sched-sop-preview" class="sop-box"></div>
-      <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:8px;">
-        <div class="form-field">
-          <label for="sched-farm">농가명</label>
-          <input type="text" id="sched-farm" placeholder="예: 대풍 양돈농장" />
-        </div>
-        <div class="form-field">
-          <label for="sched-heads">채혈 두수</label>
-          <input type="number" id="sched-heads" value="20" min="1" />
-        </div>
-      </div>
-      <div class="form-field">
-        <label for="sched-owner">축주 성함 (알림 수신)</label>
-        <input type="text" id="sched-owner" placeholder="예: 홍길동" />
-      </div>
-      <div style="margin-top:10px; font-size:0.78rem; font-weight:700;">방역사(나) 리마인더</div>
-      <div class="trigger-row">
-        <label><input type="checkbox" id="sched-me-prev" checked /> 전날 저녁</label>
-        <label><input type="checkbox" id="sched-me-morn" checked /> 당일 오전 8시</label>
-      </div>
-      <div style="margin-top:6px; font-size:0.78rem; font-weight:700;">축주 자동 알림</div>
-      <div class="trigger-row">
-        <label><input type="checkbox" id="sched-ow-prev" checked /> 전날 (18:00)</label>
-        <label><input type="checkbox" id="sched-ow-30" checked /> 30분 전</label>
-        <label><input type="checkbox" id="sched-ow-10" /> 10분 전</label>
-      </div>
-      <button id="btn-add-sched" class="btn btn-primary" style="width:100%; padding:11px; margin-top:10px;" type="button">일정 및 알림 예약하기</button>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
+  <div class="tab-badge">Galaxy Tab 11&quot; (16:10 · 1280×800) Preview</div>
 
   <script>
-    // 기준 내 위치 (안성시청 인근)
-    const MY_POS = { lat: 37.0079, lng: 127.2797, label: '내 위치 (출발)' };
+    const MY_POS = { lat: 37.0079, lng: 127.2797 };
 
-    // 방역실시요령 / SOP 기반 채혈 기준 (참고 시안)
-    const SOP_TEMPLATES = {
+    const SOP = {
       cow_fmd: {
-        species: '소',
-        title: '구제역(FMD) 백신항체(SP) 예찰',
-        defaultHeads: 16,
-        breakdown: '무작위 16두 이상 (취약구간 6~12개월령 송아지 포함)',
-        tube: 'SST 혈청관 (노랑/빨강)',
-        rules: ['법정 항체양성률 기준: 80% 이상 (미달 시 행정처분)', '개체별 귀표번호 라벨링 · 1두 1바늘 준수', '2~8℃ 냉장 보관 후 2일 이내 시험소 송부'],
+        group: '소',
+        title: '구제역 항체(SP) 예찰',
+        heads: 16,
+        breakdown: '무작위 16두 이상 (6~12개월령 송아지 포함)',
+        tube: 'SST 혈청관',
+        rules: ['법정 항체기준 80% 이상', '개체별 귀표 라벨링 및 1두 1바늘', '2~8℃ 냉장 보관, 2일 이내 송부'],
       },
       cow_brucella: {
-        species: '소',
-        title: '브루셀라병 검사 (정기·거래전)',
-        defaultHeads: 12,
-        breakdown: '12개월령 이상 대상 개체 전두수 원칙 (젖소 추적 6개월↑)',
+        group: '소',
+        title: '브루셀라병 검사',
+        heads: 12,
+        breakdown: '12개월령 이상 대상 개체 전두수',
         tube: 'SST 혈청관',
-        rules: ['샘플링이 아닌 대상 개체 개별 전수 채혈', '거래·출하 개체 귀표번호 대조 필수(오채혈 주의)', '2~8℃ 냉장 보관 및 시료채취내역서 첨부'],
+        rules: ['대상 개체 개별 전수 채혈', '귀표번호 대조 필수 (오채혈 방지)', '시료채취내역서 첨부'],
       },
       pig_fmd_all: {
-        species: '돼지',
-        title: '구제역(FMD) 항체 예찰 (일관사육)',
-        defaultHeads: 19,
-        breakdown: '비육돈 16두 + 모돈·종돈 3두 (총 19두)',
+        group: '돼지',
+        title: '구제역 항체 예찰 (일관)',
+        heads: 19,
+        breakdown: '비육돈 16두 + 모돈·종돈 3두',
         tube: 'SST 혈청관',
-        rules: ['비육돈 100~140일령 이상 고르게 안배 / 모돈 초·경산돈 혼합', '법정 항체기준: 모돈 60%↑ · 비육돈 30%↑', '2~8℃ 냉장 보관 후 2일 이내 송부'],
+        rules: ['비육돈 100~140일령↑ 안배 / 초·경산돈 혼합', '법정 기준: 모돈 60%↑ · 비육돈 30%↑', '2~8℃ 냉장 보관, 2일 이내 송부'],
       },
       pig_fmd_fin: {
-        species: '돼지',
-        title: '구제역(FMD) 항체 예찰 (비육전문)',
-        defaultHeads: 16,
+        group: '돼지',
+        title: '구제역 항체 예찰 (비육)',
+        heads: 16,
         breakdown: '비육돈 16두',
         tube: 'SST 혈청관',
-        rules: ['출하 대기 구간(100~140일령↑) 고르게 선정', '법정 항체기준: 비육돈 30% 이상', '개체마다 주사바늘 교체 · 냉장 송부'],
+        rules: ['출하 대기 구간(100~140일령↑) 선정', '법정 기준: 비육돈 30% 이상'],
       },
       pig_asf: {
-        species: '돼지',
-        title: 'ASF(아프리카돼지열병) 정기예찰',
-        defaultHeads: 10,
-        breakdown: '모돈 5두 + 비육돈 5두 (총 10두)',
+        group: '돼지',
+        title: 'ASF 정기예찰',
+        heads: 10,
+        breakdown: '모돈 5두 + 비육돈 5두',
         tube: 'EDTA 전혈관 (보라색, 3~7ml)',
-        rules: ['폐사체·고열·아픈 돼지 최우선 채취', '소규모(10두 미만) 농가는 전두수 채취', '2~4℃ 냉장 보관 후 48시간 이내 송부'],
+        rules: ['폐사체·고열축 최우선 채취', '2~4℃ 냉장, 48시간 이내 송부'],
       },
       chicken_ai: {
-        species: '닭',
-        title: '고병원성 AI(조류인플루엔자) 예찰',
-        defaultHeads: 20,
-        breakdown: '20수 (인후두 스왑 20 + 총배설강 스왑 20 + 혈청 20)',
-        tube: '수송배지 스왑 + 혈청관 (5~10점 풀링 가능)',
-        rules: ['개방형 사육사 우선 선발 · 환경분변 20점 병행', '주령 편중 금지, 시료채취내역서(주령·사양형태) 첨부', '밀폐 포장 후 냉장 상태로 신속 송부'],
+        group: '닭',
+        title: '고병원성 AI 예찰',
+        heads: 20,
+        breakdown: '인후두 20 + 총배설강 20 + 혈청 20',
+        tube: '수송배지 스왑 + 혈청관',
+        rules: ['개방형 사육사 우선 · 환경분변 20점', '주령·사양형태 기재 내역서 첨부'],
       },
     };
 
-    // 디자인 시안용 샘플 농가 & 축산물이력제 개체 데이터
+    // 오늘 채혈 예정 10개 농가 (안성권 샘플)
     const FARMS = [
       {
-        id: 1,
-        name: '한빛 한우농장',
-        owner: '김철수',
-        phone: '010-2345-6789',
-        farmNo: '104821',
-        species: '한우',
-        sopKey: 'cow_brucella',
-        risk: 'low',
-        riskLabel: '청정 · 소규모',
-        addr: '경기도 안성시 보개면 기좌리 112',
-        lat: 37.0412,
-        lng: 127.2915,
-        totalHeads: 38,
-        chute: '유압 보정틀 O',
-        memo: '입구 진입로 양호, 농장주 오전 9시~11시 상주',
+        id: 1, name: '한빛 한우농장', owner: '김철수', phone: '010-2345-6789', farmNo: '104821',
+        species: '한우', sopKey: 'cow_brucella', risk: 'low', addr: '안성시 보개면 기좌리 112',
+        lat: 37.0412, lng: 127.2915, totalHeads: 38, chute: '유압 보정틀',
+        memo: '오전 9~11시 농장주 상주, 진입로 양호',
         cattle: [
-          { tag: '0021-4829-1034', sex: '암', age: 28, breed: '한우', target: true, checked: false },
-          { tag: '0021-4829-1039', sex: '암', age: 34, breed: '한우', target: true, checked: false },
-          { tag: '0021-4829-1052', sex: '거세', age: 19, breed: '한우', target: true, checked: false },
-          { tag: '0021-4829-1088', sex: '암', age: 11, breed: '한우', target: false, checked: false },
+          { tag: '0021-4829-1034', sex: '암', age: 28, target: true, checked: false },
+          { tag: '0021-4829-1039', sex: '암', age: 34, target: true, checked: false },
+          { tag: '0021-4829-1052', sex: '거세', age: 19, target: true, checked: false },
+          { tag: '0021-4829-1088', sex: '암', age: 11, target: false, checked: false },
         ],
       },
       {
-        id: 2,
-        name: '푸른들 축산',
-        owner: '이영희',
-        phone: '010-3456-7890',
-        farmNo: '109334',
-        species: '한우',
-        sopKey: 'cow_fmd',
-        risk: 'high',
-        riskLabel: '대규모 · 주의(후순위)',
-        addr: '경기도 안성시 대덕면 소현리 45',
-        lat: 37.0185,
-        lng: 127.2320,
-        totalHeads: 145,
-        chute: '수동 보정틀 O',
-        memo: '⚠️ 2동 3번 칸 암소(끝번호 4412) 예민함 — 보정 시 주의!',
+        id: 2, name: '푸른들 축산', owner: '이영희', phone: '010-3456-7890', farmNo: '109334',
+        species: '한우', sopKey: 'cow_fmd', risk: 'high', addr: '안성시 대덕면 소현리 45',
+        lat: 37.0185, lng: 127.2320, totalHeads: 145, chute: '수동 보정틀',
+        memo: '2동 3번 칸 암소(4412) 예민 — 보정 주의',
         cattle: [
-          { tag: '0021-6012-4412', sex: '암', age: 42, breed: '한우', target: true, checked: false },
-          { tag: '0021-6012-4418', sex: '암', age: 31, breed: '한우', target: true, checked: false },
-          { tag: '0021-6012-4425', sex: '거세', age: 24, breed: '한우', target: true, checked: false },
-          { tag: '0021-6012-4431', sex: '암', age: 27, breed: '한우', target: true, checked: false },
-          { tag: '0021-6012-4490', sex: '수', age: 8, breed: '한우', target: false, checked: false },
+          { tag: '0021-6012-4412', sex: '암', age: 42, target: true, checked: false },
+          { tag: '0021-6012-4418', sex: '암', age: 31, target: true, checked: false },
+          { tag: '0021-6012-4425', sex: '거세', age: 24, target: true, checked: false },
+          { tag: '0021-6012-4431', sex: '암', age: 27, target: true, checked: false },
         ],
       },
       {
-        id: 3,
-        name: '솔바람 목장',
-        owner: '박민수',
-        phone: '010-4567-8901',
-        farmNo: '112058',
-        species: '육우',
-        sopKey: 'cow_fmd',
-        risk: 'low',
-        riskLabel: '청정',
-        addr: '경기도 안성시 금광면 내우리 78',
-        lat: 36.9960,
-        lng: 127.3260,
-        totalHeads: 52,
-        chute: '유압 보정틀 O',
-        memo: '소독시설 통과 후 주차장 이용, 외국인 근로자 1명 근무',
+        id: 3, name: '솔바람 목장', owner: '박민수', phone: '010-4567-8901', farmNo: '112058',
+        species: '육우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 금광면 내우리 78',
+        lat: 36.9960, lng: 127.3260, totalHeads: 52, chute: '유압 보정틀',
+        memo: '소독시설 통과 후 주차, 외국인 근로자 1명',
         cattle: [
-          { tag: '0021-7731-8801', sex: '거세', age: 18, breed: '육우', target: true, checked: false },
-          { tag: '0021-7731-8807', sex: '거세', age: 20, breed: '육우', target: true, checked: false },
-          { tag: '0021-7731-8815', sex: '거세', age: 16, breed: '육우', target: true, checked: false },
+          { tag: '0021-7731-8801', sex: '거세', age: 18, target: true, checked: false },
+          { tag: '0021-7731-8807', sex: '거세', age: 20, target: true, checked: false },
+          { tag: '0021-7731-8815', sex: '거세', age: 16, target: true, checked: false },
         ],
       },
       {
-        id: 4,
-        name: '서운 한우영농',
-        owner: '최정호',
-        phone: '010-5678-9012',
-        farmNo: '115892',
-        species: '한우',
-        sopKey: 'cow_brucella',
-        risk: 'medium',
-        riskLabel: '일반',
-        addr: '경기도 안성시 서운면 신촌리 203',
-        lat: 36.9520,
-        lng: 127.2690,
-        totalHeads: 74,
-        chute: '보정틀 없음 (코뚜레)',
-        memo: '보정틀 없음 — 보조 인력 및 로프 사전 확인 필요',
+        id: 4, name: '서운 한우영농', owner: '최정호', phone: '010-5678-9012', farmNo: '115892',
+        species: '한우', sopKey: 'cow_brucella', risk: 'medium', addr: '안성시 서운면 신촌리 203',
+        lat: 36.9520, lng: 127.2690, totalHeads: 74, chute: '보정틀 없음',
+        memo: '보정틀 없음 — 보조 인력·로프 확인 필요',
         cattle: [
-          { tag: '0021-8904-2203', sex: '암', age: 36, breed: '한우', target: true, checked: false },
-          { tag: '0021-8904-2219', sex: '암', age: 29, breed: '한우', target: true, checked: false },
-          { tag: '0021-8904-2244', sex: '암', age: 40, breed: '한우', target: true, checked: false },
+          { tag: '0021-8904-2203', sex: '암', age: 36, target: true, checked: false },
+          { tag: '0021-8904-2219', sex: '암', age: 29, target: true, checked: false },
+          { tag: '0021-8904-2244', sex: '암', age: 40, target: true, checked: false },
         ],
       },
       {
-        id: 5,
-        name: '미양 산마루농장',
-        owner: '정수진',
-        phone: '010-6789-0123',
-        farmNo: '118440',
-        species: '한우',
-        sopKey: 'cow_brucella',
-        risk: 'medium',
-        riskLabel: '일반',
-        addr: '경기도 안성시 미양면 양지리 61',
-        lat: 36.9715,
-        lng: 127.2210,
-        totalHeads: 60,
-        chute: '유압 보정틀 O',
+        id: 5, name: '미양 산마루농장', owner: '정수진', phone: '010-6789-0123', farmNo: '118440',
+        species: '한우', sopKey: 'cow_brucella', risk: 'medium', addr: '안성시 미양면 양지리 61',
+        lat: 36.9715, lng: 127.2210, totalHeads: 60, chute: '유압 보정틀',
         memo: '오후 1시 이후 방문 선호',
         cattle: [
-          { tag: '0021-9120-5502', sex: '암', age: 25, breed: '한우', target: true, checked: false },
-          { tag: '0021-9120-5511', sex: '암', age: 33, breed: '한우', target: true, checked: false },
+          { tag: '0021-9120-5502', sex: '암', age: 25, target: true, checked: false },
+          { tag: '0021-9120-5511', sex: '암', age: 33, target: true, checked: false },
+        ],
+      },
+      {
+        id: 6, name: '공도 맑은목장', owner: '한상우', phone: '010-7123-4560', farmNo: '121094',
+        species: '한우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 공도읍 건천리 88',
+        lat: 37.0030, lng: 127.1850, totalHeads: 41, chute: '유압 보정틀',
+        memo: '우사 1동, 도착 10분 전 연락 요청',
+        cattle: [
+          { tag: '0021-3340-7102', sex: '암', age: 22, target: true, checked: false },
+          { tag: '0021-3340-7109', sex: '거세', age: 15, target: true, checked: false },
+          { tag: '0021-3340-7118', sex: '암', age: 30, target: true, checked: false },
+        ],
+      },
+      {
+        id: 7, name: '양성 청정축산', owner: '조은별', phone: '010-8234-5671', farmNo: '124510',
+        species: '육우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 양성면 동항리 154',
+        lat: 37.0720, lng: 127.2180, totalHeads: 68, chute: '유압 보정틀',
+        memo: '신축 축사, 자동 소독기 가동 중',
+        cattle: [
+          { tag: '0021-5109-6301', sex: '거세', age: 19, target: true, checked: false },
+          { tag: '0021-5109-6308', sex: '거세', age: 21, target: true, checked: false },
+          { tag: '0021-5109-6314', sex: '거세', age: 17, target: true, checked: false },
+          { tag: '0021-5109-6320', sex: '거세', age: 20, target: true, checked: false },
+        ],
+      },
+      {
+        id: 8, name: '원곡 솔밭한우', owner: '서동현', phone: '010-9345-6782', farmNo: '127883',
+        species: '한우', sopKey: 'cow_brucella', risk: 'medium', addr: '안성시 원곡면 내가천리 39',
+        lat: 37.0510, lng: 127.1620, totalHeads: 55, chute: '수동 보정틀',
+        memo: '출하 예정 3두 거래전 검사',
+        cattle: [
+          { tag: '0021-6642-3011', sex: '암', age: 38, target: true, checked: false },
+          { tag: '0021-6642-3019', sex: '암', age: 44, target: true, checked: false },
+          { tag: '0021-6642-3027', sex: '거세', age: 29, target: true, checked: false },
+        ],
+      },
+      {
+        id: 9, name: '고삼 들녘농장', owner: '임태준', phone: '010-4456-7893', farmNo: '130229',
+        species: '한우', sopKey: 'cow_fmd', risk: 'low', addr: '안성시 고삼면 가유리 27',
+        lat: 37.0815, lng: 127.2740, totalHeads: 49, chute: '유압 보정틀',
+        memo: '고삼저수지 인근, 안개 시 진입 주의',
+        cattle: [
+          { tag: '0021-7901-9402', sex: '암', age: 26, target: true, checked: false },
+          { tag: '0021-7901-9408', sex: '암', age: 14, target: true, checked: false },
+          { tag: '0021-7901-9415', sex: '암', age: 32, target: true, checked: false },
+        ],
+      },
+      {
+        id: 10, name: '삼죽 하늘목장', owner: '배지훈', phone: '010-5567-8904', farmNo: '133915',
+        species: '한우', sopKey: 'cow_fmd', risk: 'high', addr: '안성시 삼죽면 내강리 190',
+        lat: 37.0640, lng: 127.3620, totalHeads: 162, chute: '유압 보정틀',
+        memo: '대규모 농장 — 방역안전 모드 시 후순위 권장',
+        cattle: [
+          { tag: '0021-8422-1104', sex: '암', age: 35, target: true, checked: false },
+          { tag: '0021-8422-1112', sex: '암', age: 28, target: true, checked: false },
+          { tag: '0021-8422-1120', sex: '거세', age: 23, target: true, checked: false },
+          { tag: '0021-8422-1129', sex: '암', age: 41, target: true, checked: false },
         ],
       },
     ];
 
-    let routeMode = 'shortest';
-    let selectedFarmId = 1;
-    let collectSite = 'tail'; // tail | neck
-    let tagFilter = '';
-    let alertConfig = { enabled: true, channel: 'kakao', tDayBefore: true, tDepart: true, t30: true, t10: true, tArrive: false };
-    let selectedCalDate = '2026-12-23';
     const SCHEDULES = [
-      { id: 101, date: '2026-12-17', time: '09:00', farm: '안성권 한우·육우 5농가', owner: '김철수 외 4명', species: '한우', heads: 15, sopKey: 'cow_fmd', meAlert: ['당일 08:00'], ownerAlert: ['전날', '30분 전', '10분 전'] },
-      { id: 102, date: '2026-12-18', time: '10:30', farm: '황금빛 양계농장', owner: '윤미영', species: '닭', heads: 20, sopKey: 'chicken_ai', meAlert: ['전날 저녁', '당일 08:00'], ownerAlert: ['전날', '30분 전'] },
-      { id: 103, date: '2026-12-23', time: '10:00', farm: '대풍 양돈농장', owner: '강민혁', species: '돼지', heads: 19, sopKey: 'pig_fmd_all', meAlert: ['전날 저녁', '당일 08:00'], ownerAlert: ['전날', '30분 전'] },
-      { id: 104, date: '2026-12-23', time: '14:00', farm: '일죽 돼지영농조합', owner: '오세훈', species: '돼지', heads: 10, sopKey: 'pig_asf', meAlert: ['당일 08:00'], ownerAlert: ['전날', '30분 전'] },
-      { id: 105, date: '2026-12-28', time: '09:30', farm: '죽산 청정한우', owner: '송지연', species: '한우', heads: 12, sopKey: 'cow_brucella', meAlert: ['전날 저녁'], ownerAlert: ['전날', '30분 전'] },
+      { id: 1, date: '2026-12-18', time: '09:00', farm: '안성권 한우·육우 10농가', owner: '김철수 외 9명', species: '한우', heads: 32, sopKey: 'cow_fmd', me: true, ow: true },
+      { id: 2, date: '2026-12-21', time: '10:30', farm: '황금빛 양계농장', owner: '윤미영', species: '닭', heads: 20, sopKey: 'chicken_ai', me: true, ow: true },
+      { id: 3, date: '2026-12-23', time: '10:00', farm: '대풍 양돈농장', owner: '강민혁', species: '돼지', heads: 19, sopKey: 'pig_fmd_all', me: true, ow: true },
+      { id: 4, date: '2026-12-23', time: '14:00', farm: '일죽 돼지영농조합', owner: '오세훈', species: '돼지', heads: 10, sopKey: 'pig_asf', me: true, ow: true },
+      { id: 5, date: '2026-12-28', time: '09:30', farm: '죽산 청정한우', owner: '송지연', species: '한우', heads: 12, sopKey: 'cow_brucella', me: true, ow: true },
     ];
-    let map, layerGroup;
 
-    function distKm(a, b) {
-      const R = 6371;
-      const toRad = (d) => (d * Math.PI) / 180;
-      const dLat = toRad(b.lat - a.lat);
-      const dLng = toRad(b.lng - a.lng);
-      const x = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    let mode = 'shortest';
+    let selectedId = 1;
+    let site = 'tail';
+    let tagQuery = '';
+    let calDate = '2026-12-23';
+    let alertCfg = { enabled: true, ch: 'kakao', prev: true, t30: true, t10: true };
+    let map, layer;
+
+    const distKm = (a, b) => {
+      const R = 6371, r = (d) => (d * Math.PI) / 180;
+      const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+      const x = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
       return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-    }
+    };
 
-    function getOrderedFarms() {
-      const riskWeight = { low: 0, medium: 1, high: 2 };
-      const remaining = [...FARMS];
-      const ordered = [];
+    function getOrdered() {
+      const w = { low: 0, medium: 1, high: 2 };
+      const pool = [...FARMS], out = [];
       let cur = MY_POS;
-
-      while (remaining.length > 0) {
-        let bestIdx = 0;
-        let bestScore = Infinity;
-        for (let i = 0; i < remaining.length; i++) {
-          const f = remaining[i];
+      while (pool.length) {
+        let bi = 0, bs = Infinity;
+        pool.forEach((f, i) => {
           const d = distKm(cur, f);
-          // 방역안전 모드는 위험도(low->medium->high) 우선순위를 강하게 반영
-          const score = routeMode === 'biosecurity' ? riskWeight[f.risk] * 100 + d : d;
-          if (score < bestScore) {
-            bestScore = score;
-            bestIdx = i;
-          }
-        }
-        const next = remaining.splice(bestIdx, 1)[0];
-        ordered.push(next);
-        cur = next;
+          const s = mode === 'biosecurity' ? w[f.risk] * 100 + d : d;
+          if (s < bs) { bs = s; bi = i; }
+        });
+        const nxt = pool.splice(bi, 1)[0];
+        out.push(nxt);
+        cur = nxt;
       }
-      return ordered;
+      return out;
     }
 
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2400);
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
     function initMap() {
-      map = L.map('field-map').setView([MY_POS.lat, MY_POS.lng], 12);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap',
+      map = L.map('field-map', { zoomControl: false }).setView([37.022, 127.275], 12);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19,
       }).addTo(map);
-      layerGroup = L.layerGroup().addTo(map);
+      L.control.zoom({ position: 'bottomleft' }).addTo(map);
+      layer = L.layerGroup().addTo(map);
     }
 
-    function renderAll() {
-      const ordered = getOrderedFarms();
-      let totalDist = 0;
-      let totalTarget = 0;
-      let totalChecked = 0;
-      let prev = MY_POS;
-
+    function render() {
+      const ordered = getOrdered();
+      let dist = 0, total = 0, done = 0, prev = MY_POS;
       ordered.forEach((f) => {
-        totalDist += distKm(prev, f);
-        prev = f;
-        totalTarget += f.cattle.filter((c) => c.target).length;
-        totalChecked += f.cattle.filter((c) => c.target && c.checked).length;
+        dist += distKm(prev, f); prev = f;
+        total += f.cattle.filter((c) => c.target).length;
+        done += f.cattle.filter((c) => c.target && c.checked).length;
       });
-
-      document.getElementById('sum-line').textContent = `${ordered.length}농가 · ${totalDist.toFixed(1)}km · ${totalChecked}/${totalTarget}두`;
-
+      document.getElementById('meta-text').textContent = `${dist.toFixed(1)} km · ${done} / ${total}두`;
       renderMap(ordered);
-      renderRouteList(ordered);
-      renderCalendar();
-      renderMtraceDetail();
+      renderRoute(ordered);
+      renderCal();
+      renderDetail();
     }
 
     function renderMap(ordered) {
-      layerGroup.clearLayers();
-
-      // 내 위치
+      layer.clearLayers();
+      // Start point (my location)
       L.circleMarker([MY_POS.lat, MY_POS.lng], {
-        radius: 9,
-        color: '#fff',
-        weight: 3,
-        fillColor: '#0071e3',
-        fillOpacity: 1,
-      })
-        .bindTooltip('📍 내 현재 위치 (출발)')
-        .addTo(layerGroup);
+        radius: 6, color: '#fff', weight: 2.5, fillColor: '#1F6E43', fillOpacity: 1,
+      }).bindTooltip('출발 (내 위치)', { className: 'clean-tip', direction: 'top', offset: [0, -6] }).addTo(layer);
 
-      // 경로선
+      // Route polyline
       const pts = [[MY_POS.lat, MY_POS.lng], ...ordered.map((f) => [f.lat, f.lng])];
       L.polyline(pts, {
-        color: routeMode === 'biosecurity' ? '#28a745' : '#0071e3',
-        weight: 4,
-        dashArray: routeMode === 'biosecurity' ? '8, 8' : null,
-        opacity: 0.85,
-      }).addTo(layerGroup);
+        color: mode === 'biosecurity' ? '#1F6E43' : '#18181B',
+        weight: 2.5,
+        dashArray: mode === 'biosecurity' ? '6, 6' : null,
+        opacity: 0.78,
+      }).addTo(layer);
 
-      // 번호 마커
-      ordered.forEach((f, idx) => {
+      ordered.forEach((f, i) => {
         const targets = f.cattle.filter((c) => c.target);
-        const done = targets.length > 0 && targets.every((c) => c.checked);
-        const bg = done ? '#28a745' : f.risk === 'high' ? '#ff3b30' : f.id === selectedFarmId ? '#0071e3' : '#1d1d1f';
-
+        const isDone = targets.length > 0 && targets.every((c) => c.checked);
+        const cls = isDone ? 'done' : f.risk === 'high' ? 'high' : '';
         const icon = L.divIcon({
           className: '',
-          html: `<div class="num-marker" style="background:${bg}">${idx + 1}</div>`,
-          iconSize: [30, 30],
-          iconAnchor: [15, 15],
+          html: `<div class="pin ${cls}">${isDone ? '✓' : i + 1}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
         });
-        const m = L.marker([f.lat, f.lng], { icon }).addTo(layerGroup);
-        m.bindTooltip(`<b>${idx + 1}. ${f.name}</b><br/>채혈 ${targets.length}두 · ${f.riskLabel}`);
+        const sop = SOP[f.sopKey];
+        const m = L.marker([f.lat, f.lng], { icon }).addTo(layer);
+        m.bindTooltip(`${i + 1}. ${f.name} · ${sop.title}`, { className: 'clean-tip', direction: 'top', offset: [0, -12] });
         m.on('click', () => {
-          selectedFarmId = f.id;
-          switchTab('mtrace');
-          renderAll();
+          selectedId = f.id;
+          setView('detail');
+          renderDetail();
         });
       });
     }
 
-    function renderRouteList(ordered) {
-      const el = document.getElementById('panel-route');
-      el.innerHTML = ordered
-        .map((f, idx) => {
-          const targets = f.cattle.filter((c) => c.target);
-          const checked = targets.filter((c) => c.checked).length;
-          const pct = targets.length ? Math.round((checked / targets.length) * 100) : 0;
-          const isDone = targets.length > 0 && checked === targets.length;
-          const riskTagClass = f.risk === 'high' ? 'tag-red' : f.risk === 'low' ? 'tag-green' : 'tag-orange';
-          const sop = SOP_TEMPLATES[f.sopKey] || SOP_TEMPLATES.cow_fmd;
-
-          return `
-          <div class="farm-card ${isDone ? 'done' : ''}" data-farm-id="${f.id}">
-            <div class="farm-head">
-              <div class="farm-left">
-                <span class="order-badge ${isDone ? 'done' : f.risk === 'high' ? 'high' : ''}">${isDone ? '✓' : idx + 1}</span>
-                <span class="farm-name">${f.name}</span>
-              </div>
-              <span class="farm-count" style="color:${isDone ? 'var(--green)' : 'var(--muted)'};">${checked}/${targets.length}</span>
+    function renderRoute(ordered) {
+      const el = document.getElementById('view-route');
+      el.innerHTML = `<div class="stop-list">${ordered.map((f, i) => {
+        const targets = f.cattle.filter((c) => c.target);
+        const checked = targets.filter((c) => c.checked).length;
+        const isDone = targets.length > 0 && checked === targets.length;
+        const sop = SOP[f.sopKey];
+        const numCls = isDone ? 'done' : f.risk === 'high' ? 'high' : '';
+        return `
+        <div class="stop-row ${isDone ? 'done' : ''}" data-id="${f.id}">
+          <div class="stop-main">
+            <div class="stop-left">
+              <span class="stop-num ${numCls}">${isDone ? '✓' : i + 1}</span>
+              <span class="stop-name">${f.name}</span>
             </div>
-            <div class="farm-hover-detail">
-              <div class="purpose-pill">🎯 ${sop.title}</div>
-              <div class="farm-addr">${f.addr}</div>
-              <div class="tags" style="margin:6px 0 8px;">
-                <span class="tag tag-blue">${f.species}</span>
-                <span class="tag ${riskTagClass}">${f.riskLabel}</span>
-                <span class="tag">${f.chute}</span>
-              </div>
-              <div class="card-actions">
-                <button class="btn btn-soft btn-xs btn-navi" type="button" data-name="${f.name}">🧭 길안내</button>
-                <button class="btn btn-soft btn-xs btn-call" type="button" data-phone="${f.phone}">📞</button>
-                <button class="btn btn-soft btn-xs btn-notify" type="button" data-name="${f.name}" data-owner="${f.owner}">🔔</button>
-                <button class="btn btn-primary btn-xs btn-open-mtrace" type="button" style="margin-left:auto;">이력제</button>
-              </div>
+            <span class="stop-count">${checked}/${targets.length}</span>
+          </div>
+          <div class="stop-detail">
+            <div class="stop-purpose">${sop.title}</div>
+            <div class="stop-addr">${f.addr} · ${f.chute}</div>
+            <div class="stop-actions">
+              <button class="act-btn a-navi" data-name="${f.name}" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>길안내
+              </button>
+              <button class="act-btn a-call" data-phone="${f.phone}" type="button" title="전화">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </button>
+              <button class="act-btn a-ping" data-owner="${f.owner}" type="button" title="도착 알림">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </button>
+              <button class="act-btn primary a-detail" type="button">이력제</button>
             </div>
-          </div>`;
-        })
-        .join('');
+          </div>
+        </div>`;
+      }).join('')}</div>`;
 
-      el.querySelectorAll('.farm-card').forEach((card) => {
-        const id = Number(card.dataset.farmId);
-        card.onmouseenter = () => {
+      el.querySelectorAll('.stop-row').forEach((row) => {
+        const id = Number(row.dataset.id);
+        row.onmouseenter = () => {
           const f = FARMS.find((x) => x.id === id);
-          if (f) map.panTo([f.lat, f.lng], { animate: true, duration: 0.4 });
+          if (f) map.panTo([f.lat, f.lng], { animate: true, duration: 0.35 });
         };
-        card.onclick = (e) => {
-          if (e.target.closest('.btn-navi') || e.target.closest('.btn-call') || e.target.closest('.btn-notify')) return;
-          selectedFarmId = id;
-          if (e.target.closest('.btn-open-mtrace')) {
-            switchTab('mtrace');
+        row.onclick = (e) => {
+          if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping')) return;
+          selectedId = id;
+          if (e.target.closest('.a-detail')) {
+            setView('detail');
+            renderDetail();
           } else {
-            card.classList.toggle('expanded');
+            el.querySelectorAll('.stop-row.expanded').forEach((r) => r !== row && r.classList.remove('expanded'));
+            row.classList.toggle('expanded');
           }
-          renderMtraceDetail();
         };
       });
-      el.querySelectorAll('.btn-navi').forEach((b) => {
-        b.onclick = () => showToast(`🧭 '${b.dataset.name}' 내비게이션 연동 (시안)`);
-      });
-      el.querySelectorAll('.btn-call').forEach((b) => {
-        b.onclick = () => showToast(`📞 ${b.dataset.phone} 전화 연결 (시안)`);
-      });
-      el.querySelectorAll('.btn-notify').forEach((b) => {
-        b.onclick = () => {
-          const chName = alertConfig.channel === 'kakao' ? '카카오 알림톡' : alertConfig.channel === 'sms' ? '문자(SMS)' : 'AI 비서 전화';
-          showToast(`🔔 ${b.dataset.owner} 축주께 [${chName}] 도착 알림 시뮬레이션 발송!`);
-        };
-      });
+      el.querySelectorAll('.a-navi').forEach((b) => (b.onclick = () => toast(`${b.dataset.name} 길안내 실행`)));
+      el.querySelectorAll('.a-call').forEach((b) => (b.onclick = () => toast(`${b.dataset.phone} 연결`)));
+      el.querySelectorAll('.a-ping').forEach((b) => (b.onclick = () => toast(`${b.dataset.owner} 축주 도착 알림 발송`)));
     }
 
-    function renderMtraceDetail() {
-      const f = FARMS.find((x) => x.id === selectedFarmId) || FARMS[0];
+    function renderDetail() {
+      const f = FARMS.find((x) => x.id === selectedId) || FARMS[0];
+      const sop = SOP[f.sopKey];
       const targets = f.cattle.filter((c) => c.target);
       const checked = targets.filter((c) => c.checked).length;
-      const filtered = f.cattle.filter((c) => c.tag.replace(/-/g, '').includes(tagFilter.replace(/-/g, '')));
-      const sop = SOP_TEMPLATES[f.sopKey] || SOP_TEMPLATES.cow_fmd;
+      const list = f.cattle.filter((c) => c.tag.replace(/-/g, '').includes(tagQuery.replace(/-/g, '')));
+      const el = document.getElementById('view-detail');
 
-      const el = document.getElementById('panel-mtrace');
       el.innerHTML = `
-        <div class="info-box">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3 style="font-size:1.05rem;">${f.name}</h3>
-            <span class="tag tag-blue">농장번호 ${f.farmNo}</span>
+        <div class="block">
+          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;">
+            <strong style="font-size:15px; letter-spacing:-0.02em;">${f.name}</strong>
+            <span style="font-size:11px; color:var(--ink-3);">No. ${f.farmNo}</span>
           </div>
-          <div class="farm-addr">${f.addr}</div>
-          <div class="info-grid">
-            <div class="info-item"><span>대표자 / 연락처</span><strong>${f.owner} (${f.phone})</strong></div>
-            <div class="info-item"><span>총 사육두수 / 축종</span><strong>${f.totalHeads}두 (${f.species})</strong></div>
-            <div class="info-item"><span>보정 시설</span><strong>${f.chute}</strong></div>
-            <div class="info-item"><span>채혈 진행</span><strong style="color:var(--blue);">${checked} / ${targets.length}두</strong></div>
+          <div class="kv-grid">
+            <div class="kv"><span>축주</span><strong>${f.owner}</strong></div>
+            <div class="kv"><span>연락처</span><strong>${f.phone}</strong></div>
+            <div class="kv"><span>축종 · 두수</span><strong>${f.species} ${f.totalHeads}두</strong></div>
+            <div class="kv"><span>보정 시설</span><strong>${f.chute}</strong></div>
           </div>
-          <div class="memo-box">📝 현장 메모: ${f.memo}</div>
+          <div class="note-line">${f.memo}</div>
         </div>
 
-        <div class="sop-box">
-          <div style="font-weight:800; color:var(--blue); margin-bottom:4px;">📋 방문 목적 &amp; SOP 기준 — ${sop.title}</div>
-          <div><b>채혈 구성:</b> ${sop.breakdown}</div>
-          <div><b>사용 용기:</b> ${sop.tube}</div>
-          <ul>${sop.rules.map((r) => `<li>${r}</li>`).join('')}</ul>
+        <div class="block subtle">
+          <div class="block-label">SOP 기준 · ${sop.title}</div>
+          <div style="font-size:12.5px; font-weight:600; color:var(--ink);">${sop.breakdown}</div>
+          <div style="font-size:11.5px; color:var(--ink-2); margin-top:2px;">용기: ${sop.tube}</div>
+          <ul class="sop-list">${sop.rules.map((r) => `<li>${r}</li>`).join('')}</ul>
         </div>
 
-        <div class="alert-box">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:0.82rem; font-weight:800;">🚐 축주 GPS 도착 예정 알림</span>
-            <span class="tag ${alertConfig.enabled ? 'tag-green' : ''}">${alertConfig.enabled ? '자동예약 ON' : 'OFF'}</span>
+        <div class="block">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span class="block-label" style="margin:0;">축산물이력제</span>
+            <span style="font-size:12px; font-weight:700; color:${checked === targets.length ? 'var(--lhca-green)' : 'var(--ink)'};">${checked} / ${targets.length}두</span>
           </div>
-          <div class="channel-row" id="detail-channels">
-            <button type="button" class="channel-btn ${alertConfig.channel === 'kakao' ? 'active' : ''}" data-ch="kakao">💬 알림톡</button>
-            <button type="button" class="channel-btn ${alertConfig.channel === 'sms' ? 'active' : ''}" data-ch="sms">📩 문자</button>
-            <button type="button" class="channel-btn ${alertConfig.channel === 'ai_call' ? 'active' : ''}" data-ch="ai_call">🤖 AI 전화</button>
+          <div class="seg" style="width:100%; margin-bottom:8px;">
+            <button type="button" id="st-tail" class="${site === 'tail' ? 'active' : ''}" style="flex:1; padding:5px 0;">꼬리 채혈</button>
+            <button type="button" id="st-neck" class="${site === 'neck' ? 'active' : ''}" style="flex:1; padding:5px 0;">목 채혈</button>
           </div>
-          <div class="script-preview">
-            ${
-              alertConfig.channel === 'ai_call'
-                ? `<b>🤖 AI 음성 안내:</b> "여보세요, ${f.owner} 축주님. 가축위생방역지원본부입니다. 방역 차량이 약 <b>10분 후 ${f.name}</b>에 도착 예정입니다. 대상 소 <b>${targets.length}두</b> 보정 준비를 부탁드립니다."`
-                : `<b>${alertConfig.channel === 'kakao' ? '💬 알림톡' : '📩 문자'} 예정:</b> [${f.name}] 방역본부 차량이 GPS 기준 30분/10분 전 도착 시 자동 안내됩니다. (대상 ${targets.length}두)`
-            }
-          </div>
-          <div style="display:flex; gap:6px;">
-            <button id="btn-send-30" class="btn btn-soft btn-xs" style="flex:1;" type="button">30분전 지금 발송</button>
-            <button id="btn-send-10" class="btn btn-primary btn-xs" style="flex:1;" type="button">10분전 지금 발송</button>
+          <input id="tag-q" class="input" type="text" placeholder="귀표 뒤 4자리 검색" value="${tagQuery}" style="margin-bottom:6px;" />
+          <div>
+            ${list.map((c) => {
+              const p = c.tag.split('-');
+              return `
+              <label class="tag-row ${c.target ? '' : 'non-target'}" style="cursor:${c.target ? 'pointer' : 'default'};">
+                <div>
+                  <div class="tag-code">${p[0]}-${p[1]}-<b>${p[2]}</b></div>
+                  <div class="tag-sub">${c.sex} · ${c.age}개월령</div>
+                </div>
+                ${c.target
+                  ? `<input type="checkbox" class="chk c-chk" data-tag="${c.tag}" ${c.checked ? 'checked' : ''} />`
+                  : `<span style="font-size:11px; color:var(--lhca-red); font-weight:600;">제외</span>`}
+              </label>`;
+            }).join('')}
           </div>
         </div>
-
-        <div class="site-toggle">
-          <button type="button" class="${collectSite === 'tail' ? 'active' : ''}" id="site-tail">💉 채혈 부위: 꼬리</button>
-          <button type="button" class="${collectSite === 'neck' ? 'active' : ''}" id="site-neck">💉 채혈 부위: 목 (경정맥)</button>
-        </div>
-
-        <input id="tag-search" class="search-input" type="text" placeholder="🔍 귀표번호 뒤 4자리 검색 (오채혈 방지)" value="${tagFilter}" />
-
-        <div style="font-size:0.75rem; color:var(--muted); margin-bottom:8px; display:flex; justify-content:space-between;">
-          <span>축산물이력제(mtrace) 조회 개체 ${filtered.length}두</span>
-          <span>파란 줄 = 채혈 대상</span>
-        </div>
-
-        ${filtered
-          .map((c) => {
-            const parts = c.tag.split('-');
-            return `
-            <label class="cattle-row ${c.target ? 'target' : 'non-target'} ${c.checked ? 'checked' : ''}" style="cursor:${c.target ? 'pointer' : 'not-allowed'};">
-              <div>
-                <div class="ear-tag">${parts[0]}-${parts[1]}-<span class="last4">${parts[2]}</span></div>
-                <div style="font-size:0.74rem; color:var(--muted);">${c.breed} · ${c.sex} · ${c.age}개월령</div>
-              </div>
-              <div style="display:flex; align-items:center; gap:8px;">
-                ${
-                  c.target
-                    ? `<span class="tag ${c.checked ? 'tag-green' : 'tag-blue'}">${c.checked ? '채혈 완료' : '채혈 대상'}</span>
-                       <input type="checkbox" class="cattle-chk" data-tag="${c.tag}" ${c.checked ? 'checked' : ''} style="width:18px; height:18px;" />`
-                    : `<span class="tag tag-red">대상 아님</span>`
-                }
-              </div>
-            </label>`;
-          })
-          .join('')}
       `;
 
-      document.getElementById('site-tail').onclick = () => { collectSite = 'tail'; renderMtraceDetail(); };
-      document.getElementById('site-neck').onclick = () => { collectSite = 'neck'; renderMtraceDetail(); };
-      el.querySelectorAll('#detail-channels .channel-btn').forEach((b) => {
-        b.onclick = () => { alertConfig.channel = b.dataset.ch; renderMtraceDetail(); };
-      });
-      document.getElementById('btn-send-30').onclick = () => showToast(`🔔 ${f.owner} 축주께 [30분 전 도착] 알림 발송 시뮬레이션!`);
-      document.getElementById('btn-send-10').onclick = () => showToast(`🔔 ${f.owner} 축주께 [10분 전 도착] 알림 발송 시뮬레이션!`);
-      const search = document.getElementById('tag-search');
-      search.oninput = (e) => {
-        tagFilter = e.target.value;
-        renderMtraceDetail();
-        const nextInput = document.getElementById('tag-search');
-        nextInput.focus();
-        nextInput.setSelectionRange(tagFilter.length, tagFilter.length);
+      document.getElementById('st-tail').onclick = () => { site = 'tail'; renderDetail(); };
+      document.getElementById('st-neck').onclick = () => { site = 'neck'; renderDetail(); };
+      const q = document.getElementById('tag-q');
+      q.oninput = (e) => {
+        tagQuery = e.target.value;
+        renderDetail();
+        const nq = document.getElementById('tag-q');
+        nq.focus();
+        nq.setSelectionRange(tagQuery.length, tagQuery.length);
       };
-      el.querySelectorAll('.cattle-chk').forEach((chk) => {
+      el.querySelectorAll('.c-chk').forEach((chk) => {
         chk.onchange = () => {
-          const item = f.cattle.find((c) => c.tag === chk.dataset.tag);
-          if (item) item.checked = chk.checked;
-          if (chk.checked) showToast(`✅ ${chk.dataset.tag.slice(-4)}번 (${collectSite === 'tail' ? '꼬리' : '목'}) 채혈 체크!`);
-          renderAll();
+          const it = f.cattle.find((c) => c.tag === chk.dataset.tag);
+          if (it) it.checked = chk.checked;
+          if (chk.checked) toast(`${chk.dataset.tag.slice(-4)}번 (${site === 'tail' ? '꼬리' : '목'}) 완료`);
+          render();
         };
       });
     }
 
-    function switchTab(tab) {
-      document.getElementById('panel-route').style.display = tab === 'route' ? 'block' : 'none';
-      document.getElementById('panel-cal').style.display = tab === 'cal' ? 'block' : 'none';
-      document.getElementById('panel-mtrace').style.display = tab === 'mtrace' ? 'block' : 'none';
-      const title = document.getElementById('side-title');
-      const backBtn = document.getElementById('btn-back-route');
-      const tools = document.getElementById('hover-tools');
-      const summary = document.getElementById('mini-summary');
-      if (tab === 'route') {
-        title.textContent = '오늘 동선';
-        backBtn.style.display = 'none';
-        tools.classList.remove('visible');
-        summary.style.display = 'flex';
-      } else if (tab === 'cal') {
-        title.textContent = '채혈 캘린더';
-        backBtn.style.display = 'inline-block';
-        tools.classList.add('visible');
-        summary.style.display = 'none';
-      } else {
-        title.textContent = '축산물이력제';
-        backBtn.style.display = 'inline-block';
-        tools.classList.add('visible');
-        summary.style.display = 'none';
-      }
-    }
-
-    function renderCalendar() {
-      const el = document.getElementById('panel-cal');
-      const year = 2026;
-      const month = 11; // 12월 (0-indexed)
-      const firstDow = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const todayStr = '2026-12-17';
-
-      const upcomingPig = SCHEDULES.find((s) => s.date >= todayStr && s.species === '돼지');
-      const dayItems = SCHEDULES.filter((s) => s.date === selectedCalDate);
-      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
-      const selDow = dowNames[new Date(selectedCalDate + 'T00:00:00').getDay()];
-
+    function renderCal() {
+      const el = document.getElementById('view-cal');
+      const dows = ['일', '월', '화', '수', '목', '금', '토'];
+      const first = new Date(2026, 11, 1).getDay();
+      const days = 31;
+      const today = '2026-12-18';
       let cells = '';
-      for (let i = 0; i < firstDow; i++) cells += '<div class="cal-day empty"></div>';
-      for (let d = 1; d <= daysInMonth; d++) {
+      for (let i = 0; i < first; i++) cells += '<div class="cal-day empty"></div>';
+      for (let d = 1; d <= days; d++) {
         const ds = `2026-12-${String(d).padStart(2, '0')}`;
         const items = SCHEDULES.filter((s) => s.date === ds);
-        const dots = items
-          .slice(0, 3)
-          .map((it) => `<span class="cal-dot ${it.species === '돼지' ? 'dot-pig' : it.species === '닭' ? 'dot-chicken' : 'dot-cow'}"></span>`)
-          .join('');
-        const cls = ['cal-day', ds === todayStr ? 'today' : '', ds === selectedCalDate ? 'selected' : ''].join(' ');
-        cells += `<div class="${cls}" data-date="${ds}"><span>${d}</span><div class="cal-dots">${dots}</div></div>`;
+        const dots = items.slice(0, 3).map((it) => `<span class="dot ${it.species === '돼지' ? 'pig' : it.species === '닭' ? 'chicken' : ''}"></span>`).join('');
+        cells += `<div class="cal-day ${ds === today ? 'today' : ''} ${ds === calDate ? 'selected' : ''}" data-d="${ds}"><span>${d}</span><div class="dots">${dots}</div></div>`;
       }
+      const list = SCHEDULES.filter((s) => s.date === calDate);
+      const selDow = dows[new Date(calDate + 'T00:00:00').getDay()];
 
       el.innerHTML = `
-        ${
-          upcomingPig
-            ? `<div class="reminder-banner">
-                <strong>⏰ 다가오는 내 일정 알림</strong><br/>
-                <b>${upcomingPig.date.slice(5)} (${dowNames[new Date(upcomingPig.date + 'T00:00:00').getDay()]}) ${upcomingPig.time}</b> · <b>${upcomingPig.farm}</b> (돼지 ${upcomingPig.heads}두) 방문 예정<br/>
-                <span style="color:var(--muted); font-size:0.72rem;">축주 알림 예약: ${upcomingPig.ownerAlert.join(', ')}</span>
-              </div>`
-            : ''
-        }
-
-        <div class="cal-box">
-          <div class="cal-header">
-            <strong style="font-size:0.95rem;">2026년 12월 채혈 일정</strong>
-            <button id="btn-open-sched" class="btn btn-primary btn-xs" type="button">+ 일정 추가</button>
+        <div class="block">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:13.5px;">2026년 12월</strong>
+            <button id="btn-new-sc" class="act-btn primary" type="button" style="height:28px;">일정 추가</button>
           </div>
           <div class="cal-grid">
-            ${dowNames.map((n) => `<div class="cal-dow">${n}</div>`).join('')}
+            ${dows.map((w) => `<div class="cal-dow">${w}</div>`).join('')}
             ${cells}
           </div>
-          <div style="display:flex; gap:10px; justify-content:center; margin-top:10px; font-size:0.7rem; color:var(--muted);">
-            <span><i class="cal-dot dot-cow" style="display:inline-block;"></i> 소(한우·육우)</span>
-            <span><i class="cal-dot dot-pig" style="display:inline-block;"></i> 돼지</span>
-            <span><i class="cal-dot dot-chicken" style="display:inline-block;"></i> 닭</span>
+          <div style="display:flex; justify-content:center; gap:12px; margin-top:10px; font-size:10.5px; color:var(--ink-3);">
+            <span style="display:inline-flex; align-items:center; gap:4px;"><i class="dot"></i>소</span>
+            <span style="display:inline-flex; align-items:center; gap:4px;"><i class="dot pig"></i>돼지</span>
+            <span style="display:inline-flex; align-items:center; gap:4px;"><i class="dot chicken"></i>닭</span>
           </div>
         </div>
-
-        <div style="font-size:0.8rem; font-weight:700; margin-bottom:8px;">
-          📌 ${selectedCalDate} (${selDow}) 예정 (${dayItems.length}건)
-        </div>
-
-        ${
-          dayItems.length === 0
-            ? '<div style="padding:18px; text-align:center; font-size:0.8rem; color:var(--muted); background:#fff; border-radius:14px; border:1px solid var(--border);">등록된 채혈 일정이 없습니다.</div>'
-            : dayItems
-                .map((it) => {
-                  const spCls = it.species === '돼지' ? 'pig' : it.species === '닭' ? 'chicken' : '';
-                  const tagCls = it.species === '돼지' ? 'tag-red' : it.species === '닭' ? 'tag-orange' : 'tag-blue';
-                  const sop = SOP_TEMPLATES[it.sopKey];
-                  return `
-                  <div class="sched-card ${spCls}">
-                    ${sop ? `<div class="purpose-pill">🎯 ${sop.title}</div>` : ''}
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                      <strong>${it.time} · ${it.farm}</strong>
-                      <span class="tag ${tagCls}">${it.species} ${it.heads}두</span>
-                    </div>
-                    <div style="font-size:0.74rem; color:var(--muted); margin-bottom:6px;">축주: ${it.owner}</div>
-                    ${
-                      sop
-                        ? `<div class="sop-box" style="margin:6px 0;">
-                            <div><b>📌 SOP 채혈 기준:</b> ${sop.breakdown}</div>
-                            <div><b>🧪 용기:</b> ${sop.tube}</div>
-                            <ul>${sop.rules.slice(0, 2).map((r) => `<li>${r}</li>`).join('')}</ul>
-                          </div>`
-                        : ''
-                    }
-                    <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
-                      <span class="tag tag-green">🙋 내 알림: ${it.meAlert.join(', ') || '없음'}</span>
-                      <span class="tag">🔔 축주: ${it.ownerAlert.join(', ') || '없음'}</span>
-                    </div>
-                    <div style="display:flex; gap:6px;">
-                      <button class="btn btn-soft btn-xs btn-sched-ping" data-farm="${it.farm}" data-owner="${it.owner}" type="button">🔔 전날·30분전 미리알림 테스트</button>
-                    </div>
-                  </div>`;
-                })
-                .join('')
-        }
+        <div class="block-label" style="padding:4px 2px;">${calDate} (${selDow}) · ${list.length}건</div>
+        ${list.length === 0
+          ? '<div style="text-align:center; padding:24px; font-size:12px; color:var(--ink-3);">예정된 일정이 없습니다.</div>'
+          : list.map((it) => {
+              const sop = SOP[it.sopKey];
+              return `
+              <div class="sched-item">
+                <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                  <strong style="font-size:13px;">${it.time} · ${it.farm}</strong>
+                  <span style="font-size:11px; font-weight:600; color:var(--ink-2);">${it.species} ${it.heads}두</span>
+                </div>
+                <div style="font-size:11.5px; color:var(--ink-2); margin-top:3px;">${sop ? `${sop.title} — ${sop.breakdown}` : ''}</div>
+                <div style="font-size:11px; color:var(--ink-3); margin-top:6px;">
+                  축주: ${it.owner} · 알림: ${it.me ? '나' : ''}${it.me && it.ow ? ' / ' : ''}${it.ow ? '축주(전날·30분전)' : ''}
+                </div>
+              </div>`;
+            }).join('')}
       `;
 
-      el.querySelectorAll('.cal-day[data-date]').forEach((cell) => {
-        cell.onclick = () => {
-          selectedCalDate = cell.dataset.date;
-          renderCalendar();
-        };
+      el.querySelectorAll('.cal-day[data-d]').forEach((c) => {
+        c.onclick = () => { calDate = c.dataset.d; renderCal(); };
       });
-      document.getElementById('btn-open-sched').onclick = () => {
-        document.getElementById('sched-date').value = selectedCalDate;
-        populateSopOptions();
-        document.getElementById('sched-modal').classList.add('open');
+      document.getElementById('btn-new-sc').onclick = () => {
+        document.getElementById('sc-date').value = calDate;
+        fillSopSelect();
+        document.getElementById('modal-sched').classList.add('open');
       };
-      el.querySelectorAll('.btn-sched-ping').forEach((b) => {
-        b.onclick = () => showToast(`🔔 [${b.dataset.farm}] ${b.dataset.owner} 축주 및 내 알림 예약 테스트 완료!`);
-      });
+    }
+
+    function setView(v) {
+      document.getElementById('view-route').style.display = v === 'route' ? 'block' : 'none';
+      document.getElementById('view-cal').style.display = v === 'cal' ? 'block' : 'none';
+      document.getElementById('view-detail').style.display = v === 'detail' ? 'block' : 'none';
+      const title = document.getElementById('rail-title');
+      const sub = document.getElementById('rail-sub');
+      const back = document.getElementById('btn-back');
+      const tools = document.getElementById('rail-tools');
+      const meta = document.getElementById('rail-meta');
+      const rail = document.getElementById('rail');
+      if (v === 'route') {
+        title.textContent = '오늘 동선';
+        sub.textContent = String(FARMS.length);
+        back.style.display = 'none';
+        tools.classList.remove('pinned');
+        meta.classList.remove('hidden');
+        rail.classList.remove('tall');
+      } else {
+        title.textContent = v === 'cal' ? '일정 캘린더' : '축산물이력제';
+        sub.textContent = '';
+        back.style.display = 'inline-flex';
+        tools.classList.add('pinned');
+        meta.classList.add('hidden');
+        rail.classList.add('tall');
+      }
+    }
+
+    function fillSopSelect() {
+      const sp = document.getElementById('sc-species').value;
+      const g = sp === '한우' || sp === '육우' ? '소' : sp;
+      const sel = document.getElementById('sc-sop');
+      sel.innerHTML = Object.entries(SOP).filter(([, v]) => v.group === g)
+        .map(([k, v]) => `<option value="${k}">${v.title}</option>`).join('');
+      updateSopBox();
+    }
+
+    function updateSopBox() {
+      const s = SOP[document.getElementById('sc-sop').value];
+      if (!s) return;
+      document.getElementById('sc-heads').value = s.heads;
+      document.getElementById('sc-sop-info').textContent = `${s.breakdown} · ${s.tube}`;
+    }
+
+    function updateAlertPreview() {
+      const ch = alertCfg.ch === 'kakao' ? '알림톡' : alertCfg.ch === 'sms' ? '문자' : 'AI 전화';
+      const ts = [
+        document.getElementById('al-prev').checked ? '전날 18:00' : '',
+        document.getElementById('al-30').checked ? '30분 전' : '',
+        document.getElementById('al-10').checked ? '10분 전' : '',
+      ].filter(Boolean).join(', ') || '미선택';
+      document.getElementById('al-preview').textContent =
+        `[${ch} · ${ts}] 가축위생방역지원본부입니다. 방역 차량이 곧 도착 예정입니다. 대상 가축 보정 준비를 부탁드립니다.`;
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       initMap();
-      renderAll();
+      render();
 
-      document.querySelectorAll('#mode-switch button').forEach((b) => {
+      document.querySelectorAll('#mode-seg button').forEach((b) => {
         b.onclick = () => {
-          routeMode = b.dataset.mode;
-          document.querySelectorAll('#mode-switch button').forEach((x) => x.classList.remove('active'));
+          mode = b.dataset.mode;
+          document.querySelectorAll('#mode-seg button').forEach((x) => x.classList.remove('active'));
           b.classList.add('active');
-          showToast(routeMode === 'biosecurity' ? '🛡️ 방역안전 순(청정→대규모)으로 재정렬됨' : '⚡ 최단거리 순으로 재정렬됨');
-          renderAll();
+          toast(mode === 'biosecurity' ? '방역안전 순으로 정렬됨' : '최단거리 순으로 정렬됨');
+          render();
         };
       });
 
-      document.getElementById('btn-back-route').onclick = () => switchTab('route');
-      document.getElementById('btn-open-cal').onclick = () => switchTab('cal');
-
-      const modal = document.getElementById('ezi-modal');
-      document.getElementById('btn-open-ezi').onclick = () => modal.classList.add('open');
-      document.getElementById('btn-close-ezi').onclick = () => modal.classList.remove('open');
-      modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
-      document.getElementById('btn-load-sample').onclick = () => {
-        modal.classList.remove('open');
-        showToast('📄 농업e지 샘플(안성권 5농가 · 15두) 불러오기 완료!');
-        renderAll();
+      document.getElementById('btn-back').onclick = () => setView('route');
+      document.getElementById('btn-cal').onclick = () => setView('cal');
+      document.getElementById('btn-ezi').onclick = () => document.getElementById('modal-ezi').classList.add('open');
+      document.getElementById('btn-alert').onclick = () => {
+        updateAlertPreview();
+        document.getElementById('modal-alert').classList.add('open');
       };
 
-      // GPS 도착 알림 모달 이벤트
-      const alertModal = document.getElementById('alert-modal');
-      const updateModalPreview = () => {
-        const p = document.getElementById('modal-script-preview');
-        const times = [
-          document.getElementById('trig-daybefore').checked ? '전날(18:00)' : '',
-          document.getElementById('trig-depart').checked ? '출발 시' : '',
-          document.getElementById('trig-30').checked ? '30분 전' : '',
-          document.getElementById('trig-10').checked ? '10분 전' : '',
-          document.getElementById('trig-arrive').checked ? '3분 전' : '',
-        ].filter(Boolean).join(', ') || '선택 없음';
-        const ch = alertConfig.channel === 'kakao' ? '카카오 알림톡' : alertConfig.channel === 'sms' ? '문자(SMS)' : 'AI 비서 전화';
-        p.innerHTML = `<b>[${ch} · ${times}]</b><br/>"안녕하세요, 가축위생방역지원본부입니다. 방역 차량(GPS)이 곧 도착 예정입니다. 원활한 채혈을 위해 대상 소 보정 준비를 부탁드립니다."`;
+      // Galaxy Tab 11" (16:10) preview toggle
+      document.getElementById('btn-tab-preview').onclick = (e) => {
+        const on = document.body.classList.toggle('preview-tab11');
+        e.currentTarget.classList.toggle('active', on);
+        setTimeout(() => map.invalidateSize(), 360);
+        toast(on ? '갤럭시탭 11인치 (16:10) 비율' : '전체 화면');
       };
-      document.getElementById('btn-open-alert').onclick = () => { updateModalPreview(); alertModal.classList.add('open'); };
-      document.getElementById('btn-close-alert').onclick = () => alertModal.classList.remove('open');
-      alertModal.onclick = (e) => { if (e.target === alertModal) alertModal.classList.remove('open'); };
-      document.querySelectorAll('#modal-channels .channel-btn').forEach((b) => {
+
+      document.querySelectorAll('.close-modal').forEach((b) => {
+        b.onclick = () => document.getElementById(b.dataset.target).classList.remove('open');
+      });
+      document.querySelectorAll('.modal-bg').forEach((bg) => {
+        bg.onclick = (e) => { if (e.target === bg) bg.classList.remove('open'); };
+      });
+
+      document.getElementById('btn-apply-sample').onclick = () => {
+        document.getElementById('modal-ezi').classList.remove('open');
+        toast('농업e지 샘플 10농가 불러오기 완료');
+      };
+
+      document.querySelectorAll('#al-channels button').forEach((b) => {
         b.onclick = () => {
-          alertConfig.channel = b.dataset.ch;
-          document.querySelectorAll('#modal-channels .channel-btn').forEach((x) => x.classList.remove('active'));
+          alertCfg.ch = b.dataset.ch;
+          document.querySelectorAll('#al-channels button').forEach((x) => x.classList.remove('active'));
           b.classList.add('active');
-          updateModalPreview();
+          updateAlertPreview();
         };
       });
-      ['trig-daybefore', 'trig-depart', 'trig-30', 'trig-10', 'trig-arrive'].forEach((id) => {
-        document.getElementById(id).onchange = updateModalPreview;
-      });
-      document.getElementById('btn-test-alert').onclick = () => {
-        const ch = alertConfig.channel === 'kakao' ? '카카오 알림톡' : alertConfig.channel === 'sms' ? '문자(SMS)' : 'AI 비서 전화';
-        showToast(`🧪 [${ch}] 테스트 도착 알림 발송 완료 (시안)`);
-      };
-      document.getElementById('btn-save-alert').onclick = () => {
-        alertConfig.enabled = document.getElementById('global-alert-toggle').checked;
-        alertModal.classList.remove('open');
-        showToast('✅ GPS 도착 알림 설정이 저장되었습니다 (시안)');
-        renderMtraceDetail();
+      ['al-prev', 'al-30', 'al-10'].forEach((id) => (document.getElementById(id).onchange = updateAlertPreview));
+      document.getElementById('btn-al-test').onclick = () => toast('테스트 도착 알림 발송 완료');
+      document.getElementById('btn-al-save').onclick = () => {
+        alertCfg.enabled = document.getElementById('al-enabled').checked;
+        document.getElementById('modal-alert').classList.remove('open');
+        toast('알림 설정 저장됨');
       };
 
-      // 새 채혈 일정 등록 모달
-      const schedModal = document.getElementById('sched-modal');
-      window.populateSopOptions = () => {
-        const sp = document.getElementById('sched-species').value;
-        const group = sp === '한우' || sp === '육우' ? '소' : sp;
-        const sel = document.getElementById('sched-sop');
-        const entries = Object.entries(SOP_TEMPLATES).filter(([, v]) => v.species === group);
-        sel.innerHTML = entries.map(([k, v]) => `<option value="${k}">${v.title}</option>`).join('');
-        updateSopPreview();
-      };
-      const updateSopPreview = () => {
-        const key = document.getElementById('sched-sop').value;
-        const sop = SOP_TEMPLATES[key];
-        if (!sop) return;
-        document.getElementById('sched-heads').value = sop.defaultHeads;
-        document.getElementById('sched-sop-preview').innerHTML = `
-          <div><b>📋 SOP 자동 기준:</b> ${sop.breakdown}</div>
-          <div><b>🧪 용기:</b> ${sop.tube}</div>
-        `;
-      };
-      document.getElementById('sched-species').onchange = window.populateSopOptions;
-      document.getElementById('sched-sop').onchange = updateSopPreview;
-      document.getElementById('btn-close-sched').onclick = () => schedModal.classList.remove('open');
-      schedModal.onclick = (e) => { if (e.target === schedModal) schedModal.classList.remove('open'); };
-      document.getElementById('btn-add-sched').onclick = () => {
-        const farm = document.getElementById('sched-farm').value.trim();
-        if (!farm) { showToast('농가명을 입력해주세요.'); return; }
-        const date = document.getElementById('sched-date').value;
-        const time = document.getElementById('sched-time').value;
-        const species = document.getElementById('sched-species').value;
-        const sopKey = document.getElementById('sched-sop').value;
-        const heads = Number(document.getElementById('sched-heads').value) || 1;
-        const owner = document.getElementById('sched-owner').value.trim() || '축주';
-        const meAlert = [
-          document.getElementById('sched-me-prev').checked ? '전날 저녁' : '',
-          document.getElementById('sched-me-morn').checked ? '당일 08:00' : '',
-        ].filter(Boolean);
-        const ownerAlert = [
-          document.getElementById('sched-ow-prev').checked ? '전날' : '',
-          document.getElementById('sched-ow-30').checked ? '30분 전' : '',
-          document.getElementById('sched-ow-10').checked ? '10분 전' : '',
-        ].filter(Boolean);
-        SCHEDULES.push({ id: Date.now(), date, time, farm, owner, species, heads, sopKey, meAlert, ownerAlert });
-        selectedCalDate = date;
-        schedModal.classList.remove('open');
-        document.getElementById('sched-farm').value = '';
-        renderCalendar();
-        showToast(`📅 ${date} [${farm}] 일정 및 알림 예약 완료!`);
+      document.getElementById('sc-species').onchange = fillSopSelect;
+      document.getElementById('sc-sop').onchange = updateSopBox;
+      document.getElementById('btn-sc-save').onclick = () => {
+        const farm = document.getElementById('sc-farm').value.trim();
+        if (!farm) return toast('농가명을 입력하세요');
+        const date = document.getElementById('sc-date').value;
+        SCHEDULES.push({
+          id: Date.now(),
+          date,
+          time: document.getElementById('sc-time').value,
+          farm,
+          owner: document.getElementById('sc-owner').value.trim() || '축주',
+          species: document.getElementById('sc-species').value,
+          heads: Number(document.getElementById('sc-heads').value) || 1,
+          sopKey: document.getElementById('sc-sop').value,
+          me: document.getElementById('sc-me').checked,
+          ow: document.getElementById('sc-ow').checked,
+        });
+        calDate = date;
+        document.getElementById('sc-farm').value = '';
+        document.getElementById('modal-sched').classList.remove('open');
+        renderCal();
+        toast('일정이 등록되었습니다');
       };
     });
   </script>
