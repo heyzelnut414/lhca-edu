@@ -1873,6 +1873,32 @@
       map.setBounds(bounds, 88, isWide ? 404 : 36, isWide ? 64 : Math.round(window.innerHeight * 0.48), 64);
     }
 
+    let focusTimer = null;
+    function focusPoint(lat, lng, targetLevel = 4) {
+      if (!map || !window.kakao) return;
+      if (focusTimer) { clearTimeout(focusTimer); focusTimer = null; }
+      const target = new kakao.maps.LatLng(lat, lng);
+      const mapNode = map.getNode?.();
+      const mapW = mapNode?.clientWidth || window.innerWidth;
+      const mapH = mapNode?.clientHeight || window.innerHeight;
+      const isWide = mapW >= 900;
+      const railW = isWide ? (document.querySelector('.rail')?.getBoundingClientRect().width || 348) + 20 : 0;
+      const bottomH = !isWide ? Math.round(mapH * 0.44) : 0;
+      const nextLevel = Math.min(map.getLevel(), targetLevel);
+      const panWithOffset = () => {
+        const proj = map.getProjection();
+        const pt = proj.containerPointFromCoords(target);
+        const shifted = new kakao.maps.Point(pt.x + railW / 2, pt.y + bottomH / 2 - 24);
+        map.panTo(proj.coordsFromContainerPoint(shifted));
+      };
+      if (map.getLevel() !== nextLevel) {
+        map.setLevel(nextLevel, { anchor: target, animate: { duration: 260 } });
+        focusTimer = setTimeout(panWithOffset, 280);
+      } else {
+        panWithOffset();
+      }
+    }
+
     function updateMyLocation(silent = false) {
       if (!navigator.geolocation) {
         if (!silent) toast('위치 서비스를 지원하지 않는 브라우저입니다');
@@ -2078,17 +2104,17 @@
           : [new kakao.maps.LatLng(a.lat, a.lng), new kakao.maps.LatLng(b.lat, b.lng)];
         const casing = new kakao.maps.Polyline({
           map, path,
-          strokeWeight: isHi ? 10 : 7.5,
+          strokeWeight: isHi ? 15 : 11.5,
           strokeColor: '#ffffff',
-          strokeOpacity: dimmed ? 0.28 : 0.92,
+          strokeOpacity: dimmed ? 0.35 : 0.95,
           zIndex: isHi ? 8 : 2,
         });
         const line = new kakao.maps.Polyline({
           map, path,
-          strokeWeight: isHi ? 6 : 4.2,
+          strokeWeight: isHi ? 9.5 : 7,
           strokeColor: color,
           strokeStyle: !hasRoadCoords ? 'shortdot' : (isDsnfLeg ? 'shortdash' : 'solid'),
-          strokeOpacity: dimmed ? 0.22 : 0.96,
+          strokeOpacity: dimmed ? 0.3 : 1,
           zIndex: isHi ? 9 : 3,
         });
         roadOverlays.push(casing, line);
@@ -2219,8 +2245,7 @@
         });
         pinOverlays.push(ov);
         openPopup(f.lat, f.lng, buildFarmPopupHtml(f, idx >= 0 ? `${idx + 1}. ` : ''));
-        map.setCenter(new kakao.maps.LatLng(f.lat, f.lng));
-        map.setLevel(4, { animate: true });
+        focusPoint(f.lat, f.lng, 4);
         document.getElementById('eta-float')?.classList.add('hidden');
         return;
       }
@@ -2232,6 +2257,10 @@
       startEl.setAttribute('aria-label', MY_POS.label || '출발지');
       startEl.onmouseenter = () => showTip(MY_POS.lat, MY_POS.lng, MY_POS.label, 1.8);
       startEl.onmouseleave = hideTip;
+      startEl.onclick = (e) => {
+        e.stopPropagation();
+        focusPoint(MY_POS.lat, MY_POS.lng, 4);
+      };
       pinOverlays.push(new kakao.maps.CustomOverlay({
         map, position: new kakao.maps.LatLng(MY_POS.lat, MY_POS.lng),
         content: startEl, xAnchor: 0.5, yAnchor: 0.5, zIndex: 18, clickable: true,
@@ -2266,6 +2295,7 @@
           const nextSegIdx = hasDsnf ? activeIdx + 2 : activeIdx + 1;
           drawStraightRoute(currentWaypoints, currentHasDsnf, nextSegIdx);
           openPopup(f.lat, f.lng, buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf));
+          focusPoint(f.lat, f.lng, 4);
         };
         const ov = new kakao.maps.CustomOverlay({
           map, position: new kakao.maps.LatLng(f.lat, f.lng),
@@ -2426,8 +2456,23 @@
             openFarmDetail(id);
             return;
           }
+          const willExpand = !row.classList.contains('expanded');
           el.querySelectorAll('.stop-row.expanded').forEach((r) => { if (r !== row) r.classList.remove('expanded'); });
           row.classList.toggle('expanded');
+          if (willExpand) {
+            const f = FARMS.find((x) => x.id === id);
+            if (f) {
+              focusPoint(f.lat, f.lng, 4);
+              const activeFarms = ordered.filter((x) => !getFarmProgress(x).isDone);
+              const activeIdx = activeFarms.findIndex((x) => x.id === id);
+              if (activeIdx >= 0) {
+                const origIdx = ordered.findIndex((x) => x.id === id);
+                const nextSegIdx = hasDsnf ? activeIdx + 2 : activeIdx + 1;
+                drawStraightRoute(currentWaypoints, currentHasDsnf, nextSegIdx);
+                openPopup(f.lat, f.lng, buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf));
+              }
+            }
+          }
         };
       });
       el.querySelectorAll('.stop-row[data-dsnf-key]').forEach((row) => {
