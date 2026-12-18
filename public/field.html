@@ -268,6 +268,35 @@
       filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 1px 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 2px 6px rgba(0, 12, 30, 0.14));
     }
 
+    /* Floating Top-Right ETA Card (on map, left of rail) */
+    .eta-float {
+      position: absolute;
+      top: 20px;
+      right: 396px;
+      z-index: 600;
+      padding: 10px 16px;
+      border-radius: var(--r-xl);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-chip);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .eta-float.hidden { display: none; }
+    .eta-time { font-size: 16px; font-weight: 800; color: var(--g900); letter-spacing: -0.02em; }
+    .eta-sub { font-size: 12px; font-weight: 600; color: var(--g500); }
+    .eta-src {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--weak-bg);
+      color: var(--weak-fg);
+    }
+    .eta-src.kakao { background: #FEE500; color: #191919; }
+
     /* Floating Bottom-Right Buttons (next to rail) */
     .map-fab-group {
       position: absolute;
@@ -899,6 +928,7 @@
     /* Galaxy Tab 11" Landscape (1024px ~ 1366px, 16:10) */
     @media (min-width: 900px) and (max-width: 1366px) and (orientation: landscape) {
       .rail { width: 348px; top: 14px; right: 14px; bottom: 14px; }
+      .eta-float { top: 14px; right: 376px; }
       .map-fab-group { bottom: 14px; right: 376px; }
       .logo-float { top: 14px; left: 14px; padding: 10px 15px; }
     }
@@ -907,6 +937,8 @@
     @media (max-width: 899px) {
       .logo-float { top: 14px; left: 14px; padding: 2px; }
       .logo-float img { height: 24px; }
+      .eta-float { top: 12px; right: 12px; padding: 7px 12px; gap: 6px; }
+      .eta-time { font-size: 13.5px; }
       .rail {
         top: auto;
         left: 12px;
@@ -939,6 +971,13 @@
       <a href="/field" class="logo-float" aria-label="가축위생방역지원본부 홈">
         <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" />
       </a>
+
+      <!-- Top-Right Map Total Travel Time Badge (left of rail) -->
+      <div class="eta-float" id="eta-float">
+        <span class="eta-time" id="eta-time">계산 중...</span>
+        <span class="eta-sub" id="eta-dist">-</span>
+        <span class="eta-src" id="eta-src">도로</span>
+      </div>
 
       <!-- Bottom Kakao Map SDK Test Widget (main map untouched) -->
       <div class="kakao-test-wrap" id="kakao-test-wrap">
@@ -1376,7 +1415,8 @@
     let showAllCattle = false;
     let calDate = '2026-12-19';
     let alertCfg = { enabled: true, ch: 'kakao', prev: true, t30: true, t10: true };
-    let map, layer, dsnfLayer;
+    let map, layer, roadLayer, dsnfLayer;
+    let routeReqSeq = 0;
     let dsnfItems = [];
     let showDsnf = true;
     let pinMap = new Map();
@@ -1549,6 +1589,7 @@
         maxZoom: 19,
       }).addTo(map);
       L.control.zoom({ position: 'bottomleft' }).addTo(map);
+      roadLayer = L.layerGroup().addTo(map);
       layer = L.layerGroup().addTo(map);
       dsnfLayer = L.layerGroup().addTo(map);
       setTimeout(() => map.invalidateSize(), 200);
@@ -1660,8 +1701,78 @@
     window._naviFarm = (id) => { const f = FARMS.find((x) => x.id === id); if (f) openKakaoNavi(f); };
     window._openFarm = (id) => openFarmDetail(id);
 
+    function formatDuration(sec) {
+      const mins = Math.max(1, Math.round(sec / 60));
+      if (mins < 60) return `${mins}분`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m ? `${h}시간 ${m}분` : `${h}시간`;
+    }
+
+    async function fetchAndDrawRoadRoute(waypoints) {
+      const seq = ++routeReqSeq;
+      const etaBox = document.getElementById('eta-float');
+      const etaTime = document.getElementById('eta-time');
+      const etaDist = document.getElementById('eta-dist');
+      const etaSrc = document.getElementById('eta-src');
+      if (!waypoints || waypoints.length < 2) {
+        if (roadLayer) roadLayer.clearLayers();
+        if (etaBox) etaBox.classList.add('hidden');
+        return;
+      }
+      if (etaBox) etaBox.classList.remove('hidden');
+      if (etaTime) etaTime.textContent = '계산 중...';
+      try {
+        const base = location.protocol === 'file:' ? 'https://aegisfarm-kr.aegisfarm-kr.workers.dev' : '';
+        const res = await fetch(`${base}/api/route`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ points: waypoints }),
+        });
+        const data = await res.json();
+        if (seq !== routeReqSeq || !res.ok) return;
+        if (!roadLayer) return;
+        roadLayer.clearLayers();
+        const isBio = mode === 'biosecurity';
+        const mainColor = isBio ? '#03b26c' : '#3182f6';
+        if (data.provider === 'kakao' && Array.isArray(data.segments) && data.segments.length) {
+          data.segments.forEach((seg, idx) => {
+            if (!seg.coords || seg.coords.length < 2) return;
+            const isDsnfLeg = idx === 0 || idx >= data.segments.length - 2;
+            L.polyline(seg.coords, { color: '#fff', weight: 8, opacity: 0.9 }).addTo(roadLayer);
+            L.polyline(seg.coords, {
+              color: isDsnfLeg ? '#03b26c' : mainColor,
+              weight: 4.5,
+              dashArray: isDsnfLeg ? '7, 7' : null,
+              opacity: 0.95,
+            }).addTo(roadLayer);
+          });
+        } else if (Array.isArray(data.geometry) && data.geometry.length > 1) {
+          L.polyline(data.geometry, { color: '#fff', weight: 8, opacity: 0.92 }).addTo(roadLayer);
+          L.polyline(data.geometry, { color: mainColor, weight: 4.5, opacity: 0.95 }).addTo(roadLayer);
+        }
+        const km = (data.distanceM / 1000).toFixed(1);
+        const durStr = formatDuration(data.durationS);
+        if (etaTime) etaTime.textContent = `총 ${durStr}`;
+        if (etaDist) etaDist.textContent = `${km} km`;
+        if (etaSrc) {
+          etaSrc.textContent = data.provider === 'kakao' ? '카카오내비' : '실제 도로';
+          etaSrc.classList.toggle('kakao', data.provider === 'kakao');
+        }
+        const ordered = getOrdered();
+        let total = 0, done = 0;
+        ordered.forEach((f) => { if (f.kind !== 'dsnf') { const p = getFarmProgress(f); total += p.target; done += p.done; } });
+        const isManual = Array.isArray(customOrderByDate[activeDate]) && customOrderByDate[activeDate].length > 0;
+        const meta = document.getElementById('meta-text');
+        if (meta) meta.textContent = `${km} km · ${durStr} · ${done}/${total}두${isManual ? ' · 수동' : ''}`;
+      } catch {
+        // Fallback: keep straight-line estimate
+      }
+    }
+
     function renderMap(ordered) {
       layer.clearLayers();
+      if (roadLayer) roadLayer.clearLayers();
       pinMap.clear();
 
       // 상세(농가 선택) 화면에서는 좌측 지도에 해당 농가 1개만 표시
@@ -1681,6 +1792,7 @@
           .addTo(layer)
           .openPopup();
         map.setView([f.lat, f.lng], 14, { animate: true });
+        document.getElementById('eta-float')?.classList.add('hidden');
         return;
       }
 
@@ -1691,36 +1803,20 @@
 
       const { startDsnf, endDsnf } = getAutoDisinfectionStops(ordered);
 
-      // 출발 -> 첫 소독소 (점선 초록)
-      if (startDsnf && ordered.length) {
-        const sPt = [Number(startDsnf.lat), Number(startDsnf.lng)];
-        L.polyline([[MY_POS.lat, MY_POS.lng], sPt], { color: '#fff', weight: 6, opacity: 0.85 }).addTo(layer);
-        L.polyline([[MY_POS.lat, MY_POS.lng], sPt], { color: '#03b26c', weight: 3.5, dashArray: '6, 6', opacity: 0.95 }).addTo(layer);
-      }
-
-      // Main route polyline: (startDsnf or MY_POS) -> 농가 1..N
-      const pts = [
-        startDsnf && ordered.length ? [Number(startDsnf.lat), Number(startDsnf.lng)] : [MY_POS.lat, MY_POS.lng],
-        ...ordered.map((f) => [f.lat, f.lng]),
-      ];
-      if (pts.length > 1) {
-        L.polyline(pts, { color: '#ffffff', weight: 7, opacity: 0.9 }).addTo(layer);
-        L.polyline(pts, {
-          color: mode === 'biosecurity' ? '#03b26c' : '#3182f6',
-          weight: 4,
-          dashArray: mode === 'biosecurity' ? '8, 8' : null,
-          opacity: 0.95,
-        }).addTo(layer);
-      }
-
-      // 마지막 농가 -> 복귀 소독소 -> 사무실(구항길 380)
+      // Full ordered waypoints for real-road routing API
+      const fullWaypoints = [{ lat: MY_POS.lat, lng: MY_POS.lng, name: '출발' }];
+      if (startDsnf && ordered.length) fullWaypoints.push({ lat: Number(startDsnf.lat), lng: Number(startDsnf.lng), name: startDsnf.name });
+      ordered.forEach((f) => fullWaypoints.push({ lat: f.lat, lng: f.lng, name: f.name }));
       if (endDsnf && ordered.length) {
-        const last = ordered[ordered.length - 1];
-        const ePt = [Number(endDsnf.lat), Number(endDsnf.lng)];
-        const retPts = [[last.lat, last.lng], ePt, [START_DEFAULT.lat, START_DEFAULT.lng]];
-        L.polyline(retPts, { color: '#fff', weight: 6, opacity: 0.85 }).addTo(layer);
-        L.polyline(retPts, { color: '#03b26c', weight: 3.5, dashArray: '6, 6', opacity: 0.95 }).addTo(layer);
+        fullWaypoints.push({ lat: Number(endDsnf.lat), lng: Number(endDsnf.lng), name: endDsnf.name });
+        fullWaypoints.push({ lat: START_DEFAULT.lat, lng: START_DEFAULT.lng, name: '사무실' });
       }
+      // Subtle preview line before road route resolves
+      if (fullWaypoints.length > 1) {
+        const previewPts = fullWaypoints.map((p) => [p.lat, p.lng]);
+        L.polyline(previewPts, { color: '#90c2ff', weight: 2.5, dashArray: '4, 6', opacity: 0.65 }).addTo(roadLayer);
+      }
+      fetchAndDrawRoadRoute(fullWaypoints);
 
       ordered.forEach((f, i) => {
         const { isDone } = getFarmProgress(f);

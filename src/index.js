@@ -578,6 +578,82 @@ async function handleIngestMafra(request, env) {
   return json({ ok: true, rawRows: allItems.length, appliedRegions: rows.length, mode });
 }
 
+async function handleRoute(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const pts = Array.isArray(body.points) ? body.points : [];
+  if (pts.length < 2) {
+    return json({ provider: 'none', distanceM: 0, durationS: 0, segments: [] });
+  }
+
+  // 1) Kakao Mobility Waypoints Directions API (when KAKAO_REST_API_KEY secret is set)
+  const kakaoKey = (env.KAKAO_REST_API_KEY || '').trim();
+  if (kakaoKey) {
+    try {
+      const origin = { x: Number(pts[0].lng), y: Number(pts[0].lat) };
+      const destination = { x: Number(pts[pts.length - 1].lng), y: Number(pts[pts.length - 1].lat) };
+      const waypoints = pts.slice(1, -1).map((p, i) => ({
+        name: p.name || `wp${i + 1}`,
+        x: Number(p.lng),
+        y: Number(p.lat),
+      }));
+      const kRes = await fetch('https://apis-navi.kakaomobility.com/v1/waypoints/directions', {
+        method: 'POST',
+        headers: {
+          Authorization: `KakaoAK ${kakaoKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ origin, destination, waypoints, priority: 'RECOMMEND' }),
+      });
+      if (kRes.ok) {
+        const kData = await kRes.json();
+        const route = kData?.routes?.[0];
+        if (route && route.result_code === 0 && route.summary) {
+          const segments = (route.sections || []).map((sec) => {
+            const coords = [];
+            (sec.roads || []).forEach((road) => {
+              const v = road.vertexes || [];
+              for (let i = 0; i < v.length - 1; i += 2) {
+                coords.push([v[i + 1], v[i]]); // [lat, lng]
+              }
+            });
+            return { coords, distanceM: sec.distance || 0, durationS: sec.duration || 0 };
+          });
+          return json({
+            provider: 'kakao',
+            distanceM: route.summary.distance || 0,
+            durationS: route.summary.duration || 0,
+            segments,
+          });
+        }
+      }
+    } catch {
+      // Fallback to OSRM below
+    }
+  }
+
+  // 2) OSRM Real-Road Driving API (free fallback, no key required)
+  const coordStr = pts.map((p) => `${Number(p.lng).toFixed(5)},${Number(p.lat).toFixed(5)}`).join(';');
+  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson&steps=false`;
+  const oRes = await fetch(osrmUrl, { headers: { 'User-Agent': 'LHCAFieldApp/1.0' } });
+  if (!oRes.ok) {
+    return json({ error: `경로 API 오류 (HTTP ${oRes.status})` }, 502);
+  }
+  const oData = await oRes.json();
+  const route = oData?.routes?.[0];
+  if (!route) {
+    return json({ error: '도로 경로를 찾지 못했습니다.' }, 404);
+  }
+  const fullCoords = (route.geometry?.coordinates || []).map(([lng, lat]) => [lat, lng]);
+  const legs = (route.legs || []).map((l) => ({ distanceM: l.distance || 0, durationS: l.duration || 0 }));
+  return json({
+    provider: 'osrm',
+    distanceM: Math.round(route.distance || 0),
+    durationS: Math.round(route.duration || 0),
+    geometry: fullCoords,
+    legs,
+  });
+}
+
 async function handleGetDisinfection(url, env) {
   const q = (url.searchParams.get('q') || '').trim();
   let sql = 'SELECT id, name, addr, hours, phone, lat, lng, updated_at FROM disinfection_facilities';
@@ -774,6 +850,9 @@ export default {
       }
       if (pathname === '/api/ingest/mafra' && request.method === 'POST') {
         return await handleIngestMafra(request, env);
+      }
+      if (pathname === '/api/route' && request.method === 'POST') {
+        return await handleRoute(request, env);
       }
       if (pathname === '/api/disinfection' && request.method === 'GET') {
         return await handleGetDisinfection(url, env);
