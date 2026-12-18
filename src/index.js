@@ -890,6 +890,10 @@ export default {
         const fieldUrl = new URL('/field.html', request.url);
         return env.ASSETS.fetch(new Request(fieldUrl, request));
       }
+      if (pathname === '/osong') {
+        const osongUrl = new URL('/osong-route.html', request.url);
+        return env.ASSETS.fetch(new Request(osongUrl, request));
+      }
 
       return env.ASSETS.fetch(request);
     } catch (err) {
