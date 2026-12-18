@@ -4326,7 +4326,6 @@
       });
 
       // 스케줄 추가 (예시 100호 + 엑셀 업로드 + 당일 추천 일정) 모달 로직
-      const WORK_MIN = { cow: 20, pig: 45, chicken: 30 };
       const DSNF_MIN_EACH = 15;
       const SAMPLE_POOL_100 = [
         ...FARM_DB.filter((f) => f.kind === 'cow').slice(0, 40),
@@ -4410,10 +4409,9 @@
             driveMin += estDriveMin(cur, START_DEFAULT);
           }
         }
-        const workMin = chosen.reduce((sum, f) => sum + (WORK_MIN[f.kind] || 20), 0);
-        const totalMin = chosen.length ? driveMin + workMin + dsnfMin : 0;
+        const totalMin = chosen.length ? driveMin + dsnfMin : 0;
         const highCnt = chosen.filter((f) => f.risk === 'high').length;
-        return { farms: chosen, driveMin, workMin, dsnfMin, totalMin, highCnt };
+        return { farms: chosen, driveMin, dsnfMin, totalMin, highCnt };
       }
 
       function renderSchedModalState() {
@@ -4463,12 +4461,12 @@
             <button type="button" class="sched-rec-card ${schedStrategy === 'shortest' ? 'active' : ''}" data-strategy="shortest">
               <span class="sched-rec-tag">최단거리 추천</span>
               <div class="sched-rec-time">총 ${fmtMin(shortest.totalMin)}</div>
-              <div class="sched-rec-sub">이동 ${fmtMin(shortest.driveMin)} · 작업 ${fmtMin(shortest.workMin)}${shortest.dsnfMin ? ` · 소독 ${shortest.dsnfMin}분` : ''}</div>
+              <div class="sched-rec-sub">이동 ${fmtMin(shortest.driveMin)}${shortest.dsnfMin ? ` · 소독 ${shortest.dsnfMin}분` : ''}</div>
             </button>
             <button type="button" class="sched-rec-card ${schedStrategy === 'priority' ? 'active' : ''}" data-strategy="priority">
               <span class="sched-rec-tag">방역 우선 추천</span>
               <div class="sched-rec-time">총 ${fmtMin(priority.totalMin)}</div>
-              <div class="sched-rec-sub">고위험 ${priority.highCnt}호 · 이동 ${fmtMin(priority.driveMin)} · 작업 ${fmtMin(priority.workMin)}</div>
+              <div class="sched-rec-sub">고위험 ${priority.highCnt}호 · 이동 ${fmtMin(priority.driveMin)}${priority.dsnfMin ? ` · 소독 ${priority.dsnfMin}분` : ''}</div>
             </button>
           `;
           grid.querySelectorAll('.sched-rec-card').forEach((c) => {
