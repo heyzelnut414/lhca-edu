@@ -2067,8 +2067,6 @@
     window._infoFarm = (id) => openFarmInfoModal(id);
 
     function buildFarmPopupHtml(f, orderLabel, farmIdx = -1, ordered = [], hasDsnf = false) {
-      const sop = SOP[f.sopKey] || { title: '거점소독 경유' };
-      const { target, done } = getFarmProgress(f);
       const nextLeg = farmIdx >= 0 ? getNextLegInfo(farmIdx, ordered, hasDsnf) : null;
       return `
         <div>
@@ -2077,10 +2075,7 @@
             <span class="sp-tag ${f.kind}">${speciesLabel(f.kind)}</span>
           </div>
           <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">농가번호 ${f.farmNo} · ${f.owner} (${f.phone})</div>
-          <div style="font-size:12px; color:var(--g500); margin-bottom:6px;">${f.addr}</div>
-          <div style="font-size:12px; color:var(--g800); background:var(--g50); padding:6px 8px; border-radius:8px; margin-bottom:8px;">
-            <strong>${sop.title}</strong> · ${done}/${target}${f.kind === 'chicken' ? '점' : '두'}
-          </div>
+          <div style="font-size:12px; color:var(--g500); margin-bottom:8px;">${f.addr}</div>
           ${nextLeg ? `
             <div class="next-leg-box" style="background:${nextLeg.color}18; color:${nextLeg.color};">
               <span>다음 → ${nextLeg.nextName}</span>
@@ -2203,9 +2198,8 @@
         const dimmed = highlightIdx >= 0 && !isHi;
         const seg = lastRouteSegments?.[i];
         const hasRoadCoords = Array.isArray(seg?.coords) && seg.coords.length >= 2;
-        const path = hasRoadCoords
-          ? seg.coords.map(([lat, lng]) => new kakao.maps.LatLng(lat, lng))
-          : [new kakao.maps.LatLng(a.lat, a.lng), new kakao.maps.LatLng(b.lat, b.lng)];
+        if (!hasRoadCoords) continue;
+        const path = seg.coords.map(([lat, lng]) => new kakao.maps.LatLng(lat, lng));
         const casing = new kakao.maps.Polyline({
           map, path,
           strokeWeight: isHi ? 15 : 11.5,
@@ -2217,7 +2211,7 @@
           map, path,
           strokeWeight: isHi ? 9.5 : 7,
           strokeColor: color,
-          strokeStyle: !hasRoadCoords ? 'shortdot' : (isDsnfLeg ? 'shortdash' : 'solid'),
+          strokeStyle: isDsnfLeg ? 'shortdash' : 'solid',
           strokeOpacity: dimmed ? 0.3 : 1,
           zIndex: isHi ? 9 : 3,
         });
@@ -2298,11 +2292,9 @@
       }
       if (etaBox) etaBox.classList.remove('hidden');
       lastRouteSegments = [];
-      // 즉시 직선 합계 표시 후 실제 도로 합계로 갱신
-      let sKm = 0;
-      for (let i = 0; i < waypoints.length - 1; i++) sKm += distKm(waypoints[i], waypoints[i + 1]);
-      if (etaTime) etaTime.textContent = `총 ${formatDuration(Math.round((sKm / 38) * 3600))}`;
-      if (etaDist) etaDist.textContent = `직선 ${sKm.toFixed(1)} km`;
+      // 실제 도로 경로 수신 전에는 직선거리 추정치를 숨김
+      if (etaTime) etaTime.textContent = '경로 계산 중';
+      if (etaDist) etaDist.textContent = '';
       if (etaSrc) { etaSrc.textContent = '계산중'; etaSrc.classList.remove('kakao'); }
 
       try {
@@ -2400,6 +2392,7 @@
         fullWaypoints.push({ lat: START_DEFAULT.lat, lng: START_DEFAULT.lng, name: '사무실' });
       }
       const hasDsnf = !!(startDsnf && activeFarms.length);
+      lastRouteSegments = [];
       drawStraightRoute(fullWaypoints, hasDsnf, -1);
       fetchTotalRoadEta(fullWaypoints, hasDsnf);
 
@@ -2500,7 +2493,7 @@
             <div class="stop-right">
               ${isDone
                 ? '<span class="visited-badge">방문완료</span>'
-                : `<span class="stop-count">${f.kind === 'dsnf' ? '경유' : `${done}/${target}`}</span>`}
+                : (f.kind === 'dsnf' ? '<span class="stop-count">경유</span>' : '')}
               <label class="farm-done-hit" title="방문완료 체크">
                 <input type="checkbox" class="farm-done-chk" data-id="${f.id}" ${isDone ? 'checked' : ''} aria-label="${f.name} 방문완료 체크" />
               </label>
