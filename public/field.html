@@ -300,6 +300,85 @@
       color: var(--weak-fg);
     }
     .eta-src.kakao { background: #FEE500; color: #191919; }
+    .eta-float { pointer-events: auto; }
+    .btn-navi-start {
+      height: 30px;
+      padding: 0 11px;
+      border: none;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-navi-start:hover { background: var(--primary-hover); }
+
+    /* Navigation Mode HUD (top-left/center of map) */
+    .navi-hud {
+      position: absolute;
+      top: 70px;
+      left: 20px;
+      z-index: 650;
+      width: 316px;
+      max-width: calc(100vw - 40px);
+      background: #191f28;
+      color: #fff;
+      border-radius: 20px;
+      padding: 16px 18px;
+      box-shadow: 0 18px 48px rgba(0, 12, 30, 0.34);
+      display: none;
+    }
+    .navi-hud.open { display: block; }
+    .navi-hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #90c2ff;
+      margin-bottom: 6px;
+    }
+    .navi-hud-dest {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    .navi-hud-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 8px 0 14px;
+    }
+    .navi-hud-dur { font-size: 24px; font-weight: 800; color: #3fd599; letter-spacing: -0.02em; }
+    .navi-hud-dist { font-size: 13px; font-weight: 600; color: #d1d6db; }
+    .navi-hud-actions { display: flex; gap: 6px; }
+    .navi-hud-btn {
+      flex: 1;
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .navi-hud-btn.next { background: #03b26c; color: #fff; }
+    .navi-hud-btn.app { background: #FEE500; color: #191919; }
+    .navi-hud-btn.stop { background: rgba(255,255,255,0.14); color: #fff; flex: 0.7; }
+    .pin-gps-live {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #3182f6;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 6px rgba(49, 130, 246, 0.28), 0 3px 10px rgba(0,0,0,0.3);
+    }
     .leg-pill {
       display: inline-flex;
       align-items: center;
@@ -1043,6 +1122,26 @@
         <span class="eta-time" id="eta-time">계산 중...</span>
         <span class="eta-sub" id="eta-dist">-</span>
         <span class="eta-src" id="eta-src">도로</span>
+        <button id="btn-navi-mode" class="btn-navi-start" type="button">안내 시작</button>
+      </div>
+
+      <!-- Navigation HUD Card -->
+      <div class="navi-hud" id="navi-hud">
+        <div class="navi-hud-top">
+          <span id="nh-step">구간 1 / 5</span>
+          <span id="nh-eta-clock">-</span>
+        </div>
+        <div class="navi-hud-dest" id="nh-dest">-</div>
+        <div style="font-size:12px; color:#b0b8c1;" id="nh-sub">-</div>
+        <div class="navi-hud-meta">
+          <span class="navi-hud-dur" id="nh-dur">-</span>
+          <span class="navi-hud-dist" id="nh-dist">-</span>
+        </div>
+        <div class="navi-hud-actions">
+          <button id="nh-btn-app" class="navi-hud-btn app" type="button">카카오내비 앱</button>
+          <button id="nh-btn-next" class="navi-hud-btn next" type="button">도착 · 다음</button>
+          <button id="nh-btn-stop" class="navi-hud-btn stop" type="button">종료</button>
+        </div>
       </div>
 
       <!-- Bottom-Left Floating Zoom Controls -->
@@ -1486,6 +1585,94 @@
       });
     }
 
+    function formatArrivalClock(durSec) {
+      const d = new Date(Date.now() + durSec * 1000);
+      const h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0');
+      const ap = h < 12 ? '오전' : '오후';
+      const hh = h % 12 === 0 ? 12 : h % 12;
+      return `${ap} ${hh}:${m} 도착 예정`;
+    }
+
+    function updateNaviHud(zoomToLeg = true) {
+      const hud = document.getElementById('navi-hud');
+      const totalSegs = currentWaypoints.length - 1;
+      if (!naviActive || totalSegs <= 0) {
+        stopNaviMode();
+        return;
+      }
+      if (naviStepIdx >= totalSegs) {
+        toast('모든 구간 안내가 완료됐어요!');
+        stopNaviMode();
+        return;
+      }
+      hud.classList.add('open');
+      const from = currentWaypoints[naviStepIdx];
+      const to = currentWaypoints[naviStepIdx + 1];
+      const seg = lastRouteSegments?.[naviStepIdx];
+      const durS = seg ? seg.durationS : Math.round((distKm(from, to) / 38) * 3600);
+      const km = seg ? (seg.distanceM / 1000).toFixed(1) : distKm(from, to).toFixed(1);
+
+      document.getElementById('nh-step').textContent = `구간 ${naviStepIdx + 1} / ${totalSegs}`;
+      document.getElementById('nh-eta-clock').textContent = formatArrivalClock(durS);
+      document.getElementById('nh-dest').textContent = to.name || '다음 목적지';
+      document.getElementById('nh-sub').textContent = `${from.name}에서 출발 · 다음 목적지로 이동 중`;
+      document.getElementById('nh-dur').textContent = formatDuration(durS);
+      document.getElementById('nh-dist').textContent = `${km} km`;
+      document.getElementById('nh-btn-next').textContent = naviStepIdx === totalSegs - 1 ? '안내 완료' : '도착 · 다음';
+
+      drawStraightRoute(currentWaypoints, currentHasDsnf, naviStepIdx);
+      if (zoomToLeg && map && window.kakao) {
+        const b = new kakao.maps.LatLngBounds();
+        if (Array.isArray(seg?.coords) && seg.coords.length >= 2) {
+          seg.coords.forEach(([lat, lng]) => b.extend(new kakao.maps.LatLng(lat, lng)));
+        } else {
+          b.extend(new kakao.maps.LatLng(from.lat, from.lng));
+          b.extend(new kakao.maps.LatLng(to.lat, to.lng));
+        }
+        const isWide = window.innerWidth >= 900;
+        map.setBounds(b, 140, isWide ? 404 : 36, isWide ? 80 : Math.round(window.innerHeight * 0.48), 80);
+      }
+    }
+
+    function startNaviMode() {
+      if (currentWaypoints.length < 2) {
+        toast('안내할 동선이 없어요');
+        return;
+      }
+      naviActive = true;
+      naviStepIdx = 0;
+      document.getElementById('btn-navi-mode').textContent = '안내 중';
+      closePopup(false);
+      updateNaviHud(true);
+      if (navigator.geolocation && gpsWatchId === null) {
+        gpsWatchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            if (!map || !window.kakao) return;
+            const ll = new kakao.maps.LatLng(pos.coords.latitude, pos.coords.longitude);
+            if (!gpsLiveOverlay) {
+              const dot = document.createElement('div');
+              dot.className = 'pin-gps-live';
+              gpsLiveOverlay = new kakao.maps.CustomOverlay({ map, position: ll, content: dot, xAnchor: 0.5, yAnchor: 0.5, zIndex: 55 });
+            } else {
+              gpsLiveOverlay.setPosition(ll);
+            }
+          },
+          () => {},
+          { enableHighAccuracy: true }
+        );
+      }
+    }
+
+    function stopNaviMode() {
+      naviActive = false;
+      document.getElementById('navi-hud').classList.remove('open');
+      document.getElementById('btn-navi-mode').textContent = '안내 시작';
+      if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+      if (gpsLiveOverlay) { gpsLiveOverlay.setMap(null); gpsLiveOverlay = null; }
+      drawStraightRoute(currentWaypoints, currentHasDsnf, -1);
+      fitRouteBounds(getOrdered());
+    }
+
     function closePopup(restoreLines = true) {
       if (activePopup) { activePopup.setMap(null); activePopup = null; }
       if (restoreLines && activeHighlightIdx >= 0) {
@@ -1824,6 +2011,10 @@
     let currentWaypoints = [];
     let currentHasDsnf = false;
     let activeHighlightIdx = -1;
+    let naviActive = false;
+    let naviStepIdx = 0; // active segment index (0 .. totalSegs-1)
+    let gpsWatchId = null;
+    let gpsLiveOverlay = null;
 
     function legColorFor(segIdx, totalSegs, hasDsnf) {
       if (hasDsnf && (segIdx === 0 || segIdx >= totalSegs - 2)) return '#03b26c';
@@ -1846,29 +2037,33 @@
         const color = legColorFor(i, totalSegs, hasDsnf);
         const isHi = highlightIdx === i;
         const dimmed = highlightIdx >= 0 && !isHi;
-        const path = [new kakao.maps.LatLng(a.lat, a.lng), new kakao.maps.LatLng(b.lat, b.lng)];
+        const seg = lastRouteSegments?.[i];
+        const hasRoadCoords = Array.isArray(seg?.coords) && seg.coords.length >= 2;
+        const path = hasRoadCoords
+          ? seg.coords.map(([lat, lng]) => new kakao.maps.LatLng(lat, lng))
+          : [new kakao.maps.LatLng(a.lat, a.lng), new kakao.maps.LatLng(b.lat, b.lng)];
         const casing = new kakao.maps.Polyline({
           map, path,
-          strokeWeight: isHi ? 9 : 6.5,
+          strokeWeight: isHi ? 10 : 7.5,
           strokeColor: '#ffffff',
-          strokeOpacity: dimmed ? 0.3 : 0.9,
+          strokeOpacity: dimmed ? 0.28 : 0.92,
           zIndex: isHi ? 8 : 2,
         });
         const line = new kakao.maps.Polyline({
           map, path,
-          strokeWeight: isHi ? 5.5 : 3.5,
+          strokeWeight: isHi ? 6 : 4.2,
           strokeColor: color,
-          strokeStyle: isDsnfLeg ? 'shortdash' : 'solid',
-          strokeOpacity: dimmed ? 0.2 : 0.95,
+          strokeStyle: !hasRoadCoords ? 'shortdot' : (isDsnfLeg ? 'shortdash' : 'solid'),
+          strokeOpacity: dimmed ? 0.22 : 0.96,
           zIndex: isHi ? 9 : 3,
         });
         roadOverlays.push(casing, line);
         straightLegLines.push(line);
 
         if (isHi) {
-          const midLat = (a.lat + b.lat) / 2;
-          const midLng = (a.lng + b.lng) / 2;
-          const seg = lastRouteSegments?.[i];
+          const midPt = hasRoadCoords
+            ? seg.coords[Math.floor(seg.coords.length / 2)]
+            : [(a.lat + b.lat) / 2, (a.lng + b.lng) / 2];
           const text = seg
             ? `${formatDuration(seg.durationS)} · ${(seg.distanceM / 1000).toFixed(1)}km`
             : `약 ${formatDuration(Math.round((distKm(a, b) / 38) * 3600))}`;
@@ -1878,7 +2073,7 @@
           pillEl.innerHTML = `<i style="background:${color}; width:7px; height:7px;"></i>${text}`;
           const pillOv = new kakao.maps.CustomOverlay({
             map,
-            position: new kakao.maps.LatLng(midLat, midLng),
+            position: new kakao.maps.LatLng(midPt[0], midPt[1]),
             content: pillEl,
             xAnchor: 0.5,
             yAnchor: 0.5,
@@ -1925,6 +2120,7 @@
         return;
       }
       if (etaBox) etaBox.classList.remove('hidden');
+      lastRouteSegments = [];
       // 즉시 직선 합계 표시 후 실제 도로 합계로 갱신
       let sKm = 0;
       for (let i = 0; i < waypoints.length - 1; i++) sKm += distKm(waypoints[i], waypoints[i + 1]);
@@ -1942,7 +2138,9 @@
         const data = await res.json();
         if (seq !== routeReqSeq || !res.ok) return;
         lastRouteSegments = Array.isArray(data.segments) ? data.segments : [];
-        if (activeHighlightIdx >= 0) drawStraightRoute(currentWaypoints, currentHasDsnf, activeHighlightIdx);
+        // 실제 도로 좌표 수신 즉시 지도 선을 도로 곡선으로 갱신
+        drawStraightRoute(currentWaypoints, currentHasDsnf, naviActive ? naviStepIdx : activeHighlightIdx);
+        if (naviActive) updateNaviHud(false);
         const km = (data.distanceM / 1000).toFixed(1);
         const durStr = formatDuration(data.durationS);
         if (etaTime) etaTime.textContent = `총 ${durStr}`;
@@ -2664,6 +2862,13 @@
       loadDisinfection();
       document.getElementById('btn-zoom-in').onclick = () => { if (map) map.setLevel(map.getLevel() - 1, { animate: true }); };
       document.getElementById('btn-zoom-out').onclick = () => { if (map) map.setLevel(map.getLevel() + 1, { animate: true }); };
+      document.getElementById('btn-navi-mode').onclick = () => { naviActive ? stopNaviMode() : startNaviMode(); };
+      document.getElementById('nh-btn-stop').onclick = stopNaviMode;
+      document.getElementById('nh-btn-next').onclick = () => { naviStepIdx++; updateNaviHud(true); };
+      document.getElementById('nh-btn-app').onclick = () => {
+        const to = currentWaypoints[naviStepIdx + 1];
+        if (to) openKakaoNavi(to);
+      };
       document.getElementById('btn-dsnf').onclick = async (e) => {
         if (dsnfItems.length === 0) {
           showDsnf = true;
