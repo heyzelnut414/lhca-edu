@@ -657,7 +657,7 @@
     }
     .stop-row.done .stop-count { color: var(--green500); }
 
-    /* Hover-revealed drawer */
+    /* Click-revealed drawer (expanded only on click) */
     .stop-detail {
       padding-left: 42px;
       max-height: 0;
@@ -665,7 +665,6 @@
       overflow: hidden;
       transition: max-height 0.24s ease, opacity 0.18s ease, margin-top 0.18s ease;
     }
-    .stop-row:hover .stop-detail,
     .stop-row.expanded .stop-detail {
       max-height: 190px;
       opacity: 1;
@@ -2114,14 +2113,20 @@
         row.onclick = (e) => {
           if (window._justDragged) return;
           if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping') || e.target.closest('.a-remove') || e.target.closest('.farm-done-chk')) return;
-          const f = FARMS.find((x) => x.id === id);
-          if (f && f.kind === 'dsnf') {
-            f.checked = !f.checked;
-            render();
-            toast(`${f.name} ${f.checked ? '소독 완료' : '미완료'}`);
+          if (e.target.closest('.a-detail')) {
+            const f = FARMS.find((x) => x.id === id);
+            if (f && f.kind === 'dsnf') {
+              f.visited = !f.visited;
+              f.checked = f.visited;
+              render();
+              toast(`${f.name} ${f.visited ? '소독 완료' : '미완료'}`);
+              return;
+            }
+            openFarmDetail(id);
             return;
           }
-          openFarmDetail(id);
+          el.querySelectorAll('.stop-row.expanded').forEach((r) => { if (r !== row) r.classList.remove('expanded'); });
+          row.classList.toggle('expanded');
         };
       });
       el.querySelectorAll('.stop-row[data-dsnf-key]').forEach((row) => {
