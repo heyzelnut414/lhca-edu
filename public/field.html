@@ -267,12 +267,17 @@
       filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 1px 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 2px 6px rgba(0, 12, 30, 0.14));
     }
 
-    /* Floating Recalculate Button (bottom-right next to rail) */
-    .recalc-float {
+    /* Floating Bottom-Right Buttons (next to rail) */
+    .map-fab-group {
       position: absolute;
       bottom: 20px;
       right: 396px;
       z-index: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .recalc-float {
       height: 44px;
       padding: 0 14px;
       border: none;
@@ -289,7 +294,24 @@
       cursor: pointer;
     }
     .recalc-float:hover { background: var(--g50); color: var(--g900); box-shadow: var(--shadow-rail); }
+    .recalc-float.on { background: #03b26c; color: #fff; }
+    .recalc-float.on svg { color: #fff; }
     .recalc-float svg { width: 16px; height: 16px; stroke-width: 2; color: var(--primary); }
+    .pin-dsnf {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: #18a5a5;
+      color: #fff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #fff;
+      box-shadow: 0 3px 10px rgba(0, 12, 30, 0.24);
+    }
 
     /* Right Floating Route Rail (TDS) */
     .rail {
@@ -809,7 +831,7 @@
     /* Galaxy Tab 11" Landscape (1024px ~ 1366px, 16:10) */
     @media (min-width: 900px) and (max-width: 1366px) and (orientation: landscape) {
       .rail { width: 348px; top: 14px; right: 14px; bottom: 14px; }
-      .recalc-float { bottom: 14px; right: 376px; }
+      .map-fab-group { bottom: 14px; right: 376px; }
       .logo-float { top: 14px; left: 14px; padding: 10px 15px; }
     }
 
@@ -835,8 +857,8 @@
         border-bottom-color: var(--line);
       }
       .leaflet-control-zoom { margin: 0 0 calc(44vh + 22px) 12px !important; }
-      .recalc-float { bottom: calc(44% + 22px); right: 12px; }
-      .kakao-test-wrap { bottom: calc(44% + 22px); left: 64px; width: 190px; }
+      .map-fab-group { bottom: calc(44% + 22px); right: 12px; }
+      .kakao-test-wrap { bottom: calc(44% + 22px); left: 64px; width: 150px; }
     }
   </style>
 </head>
@@ -859,11 +881,17 @@
         <div id="kakao-test-map">카카오맵 SDK 로딩 중...</div>
       </div>
 
-      <!-- Bottom-Right Floating Recalculate Button (next to rail) -->
-      <button id="btn-gps" class="recalc-float" type="button" title="현재 위치 기준 최단거리 재계산">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-        재계산
-      </button>
+      <!-- Bottom-Right Floating Buttons (next to rail) -->
+      <div class="map-fab-group">
+        <button id="btn-dsnf" class="recalc-float on" type="button" title="거점소독시설 표시/숨김 (MAFRA 실시간)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:currentColor;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          소독소
+        </button>
+        <button id="btn-gps" class="recalc-float" type="button" title="현재 위치 기준 최단거리 재계산">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          재계산
+        </button>
+      </div>
 
       <!-- Right Floating Route Rail -->
       <aside class="rail" id="rail">
@@ -1271,7 +1299,9 @@
     let showAllCattle = false;
     let calDate = '2026-12-19';
     let alertCfg = { enabled: true, ch: 'kakao', prev: true, t30: true, t10: true };
-    let map, layer;
+    let map, layer, dsnfLayer;
+    let dsnfItems = [];
+    let showDsnf = true;
     let pinMap = new Map();
 
     const distKm = (a, b) => {
@@ -1365,6 +1395,7 @@
       }).addTo(map);
       L.control.zoom({ position: 'bottomleft' }).addTo(map);
       layer = L.layerGroup().addTo(map);
+      dsnfLayer = L.layerGroup().addTo(map);
       setTimeout(() => map.invalidateSize(), 200);
       window.addEventListener('resize', () => map.invalidateSize());
     }
@@ -1943,11 +1974,59 @@
       });
     }
 
+    async function loadDisinfection() {
+      try {
+        const res = await fetch('/api/disinfection');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '조회 실패');
+        dsnfItems = data.items || [];
+        renderDisinfection();
+      } catch (err) {
+        toast('거점소독시설 조회 실패');
+      }
+    }
+
+    function renderDisinfection() {
+      if (!dsnfLayer) return;
+      dsnfLayer.clearLayers();
+      if (!showDsnf) return;
+      const icon = L.divIcon({
+        className: '',
+        html: '<div class="pin-dsnf"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>',
+        iconSize: [26, 26],
+        iconAnchor: [13, 13],
+      });
+      dsnfItems.forEach((d, idx) => {
+        const m = L.marker([d.lat, d.lng], { icon, zIndexOffset: -100 }).addTo(dsnfLayer);
+        m.bindTooltip(`${d.name} (${d.hours || '시간 확인'})`, { className: 'clean-tip', direction: 'top', offset: [0, -10] });
+        m.bindPopup(`
+          <div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+              <strong style="font-size:14px; color:var(--g900);">${d.name}</strong>
+              <span class="sp-tag chicken">거점소독</span>
+            </div>
+            <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">운영: ${d.hours || '문의'}</div>
+            <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">전화: ${d.phone || '-'}</div>
+            <div style="font-size:12px; color:var(--g500); margin-bottom:10px;">${d.addr}</div>
+            <button type="button" class="act-btn btn-kakao" style="width:100%; height:34px;" onclick="window._naviDsnf(${idx})">카카오내비 길찾기</button>
+          </div>
+        `, { offset: [0, -8] });
+      });
+    }
+    window._naviDsnf = (idx) => { const d = dsnfItems[idx]; if (d) openKakaoNavi(d); };
+
     document.addEventListener('DOMContentLoaded', () => {
       initMap();
       render();
       fitRouteBounds(getOrdered());
+      loadDisinfection();
       setTimeout(initKakaoTestMap, 600);
+      document.getElementById('btn-dsnf').onclick = (e) => {
+        showDsnf = !showDsnf;
+        e.currentTarget.classList.toggle('on', showDsnf);
+        renderDisinfection();
+        toast(showDsnf ? `거점소독시설 ${dsnfItems.length}개소 표시` : '거점소독시설 숨김');
+      };
       document.getElementById('kakao-test-toggle').onclick = () => {
         document.getElementById('kakao-test-wrap').classList.toggle('collapsed');
       };

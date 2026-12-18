@@ -578,6 +578,37 @@ async function handleIngestMafra(request, env) {
   return json({ ok: true, rawRows: allItems.length, appliedRegions: rows.length, mode });
 }
 
+async function handleGetDisinfection(url, env) {
+  const apiKey = (env.MAFRA_API_KEY || '').trim();
+  if (!apiKey) {
+    return json({ error: 'MAFRA_API_KEY 시크릿이 설정되지 않았습니다.' }, 500);
+  }
+  const q = (url.searchParams.get('q') || '').trim();
+  const apiUrl = `http://211.237.50.150:7080/openapi/${encodeURIComponent(apiKey)}/json/Grid_20220621000000000618_1/1/1000`;
+  const res = await fetch(apiUrl, { cf: { cacheTtl: 1800, cacheEverything: true } });
+  if (!res.ok) {
+    return json({ error: `MAFRA API 응답 오류 (HTTP ${res.status})` }, 502);
+  }
+  const data = await res.json();
+  const grid = data?.Grid_20220621000000000618_1;
+  if (!grid || grid.result?.code !== 'INFO-000') {
+    return json({ error: grid?.result?.message || '거점소독시설 데이터를 불러오지 못했습니다.' }, 502);
+  }
+  const items = (Array.isArray(grid.row) ? grid.row : [])
+    .map((r) => ({
+      name: String(r.PSTN_DSNF_PLC_NM || '').trim(),
+      addr: String(r.ADDR || '').trim(),
+      hours: String(r.OPER_HR || '').trim(),
+      phone: String(r.PIC_TELNO || '').trim(),
+      lat: Number(r.LAT),
+      lng: Number(r.LOT),
+    }))
+    .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng) && r.lat > 32 && r.lng > 124)
+    .filter((r) => !q || r.addr.includes(q) || r.name.includes(q));
+
+  return json({ total: grid.totalCnt ?? items.length, count: items.length, items });
+}
+
 async function handleGetNews() {
   const rssUrl =
     'https://news.google.com/rss/search?q=%EA%B5%AC%EC%A0%9C%EC%97%AD+OR+%EB%9F%BC%ED%94%BC%EC%8A%A4%ED%82%A8%EB%B3%91&hl=ko&gl=KR&ceid=KR:ko';
@@ -757,6 +788,9 @@ export default {
       }
       if (pathname === '/api/ingest/mafra' && request.method === 'POST') {
         return await handleIngestMafra(request, env);
+      }
+      if (pathname === '/api/disinfection' && request.method === 'GET') {
+        return await handleGetDisinfection(url, env);
       }
       if (pathname === '/api/news' && request.method === 'GET') {
         return await handleGetNews();
