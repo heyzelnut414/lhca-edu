@@ -339,6 +339,10 @@
       background: var(--red50);
       color: var(--red600);
     }
+    .sp-tag.chicken {
+      background: var(--green50);
+      color: var(--green500);
+    }
     .counter-row {
       display: flex;
       align-items: center;
@@ -1031,7 +1035,7 @@
       { name: '구항면', lat: 36.5950, lng: 126.6040, ris: ['오봉리', '마온리', '황곡리', '청광리', '내현리'] },
     ];
 
-    // 신청 10농가: 오늘(12/18) 5농가(소3·돼지2) + 내일(12/19) 5농가(소3·돼지2) — 전부 홍성군
+    // 신청 농가 (날짜별 단일 데이터 소스 — 모든 날짜에서 구항길 380 기준 최단거리 계산)
     const FARMS = [
       // --- 2026-12-18 (오늘: 소 3, 돼지 2) ---
       { id: 1, date: '2026-12-18', name: '홍성 한빛한우', owner: '김철수', phone: '010-2345-6789', farmNo: '301001', species: '한우', kind: 'cow', sopKey: 'cow_brucella', risk: 'low', addr: '충남 홍성군 금마면 가산리 112', lat: 36.6120, lng: 126.7180, chute: '유압 보정틀', memo: '오전 9~11시 농장주 상주, 진입로 양호', cattle: makeCattle(4829, rand10to50()) },
@@ -1046,6 +1050,16 @@
       { id: 8, date: '2026-12-19', name: '결성 들녘농장', owner: '임태준', phone: '010-4456-7893', farmNo: '301008', species: '한우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 결성면 교항리 27', lat: 36.5690, lng: 126.5490, chute: '유압 보정틀', memo: '진입로 완만, 주차 공간 여유', cattle: makeCattle(7901, rand10to50()) },
       { id: 9, date: '2026-12-19', name: '장곡 산마루돈사', owner: '정수진', phone: '010-6789-0123', farmNo: '301009', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_fin', risk: 'high', addr: '충남 홍성군 장곡면 도산리 61', lat: 36.5230, lng: 126.7090, chute: '비육전문', memo: '오후 1시 이후 방문 선호', pigGroups: [{ label: '비육돈', target: 16, done: 0 }], totalHeads: 1120 },
       { id: 10, date: '2026-12-19', name: '서부 하늘양돈', owner: '배지훈', phone: '010-5567-8904', farmNo: '301010', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_all', risk: 'high', addr: '충남 홍성군 서부면 이호리 190', lat: 36.6020, lng: 126.5040, chute: '일관사육', memo: '대규모 농장 — 소독 철저', pigGroups: [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }], totalHeads: 2100 },
+
+      // --- 2026-12-21 (월: 닭 1, 소 1, 돼지 1) ---
+      { id: 51, date: '2026-12-21', name: '홍성 황금빛양계', owner: '윤미영', phone: '010-6112-3344', farmNo: '301051', species: '닭', kind: 'chicken', sopKey: 'chicken_ai', risk: 'medium', addr: '충남 홍성군 홍성읍 남장리 92', lat: 36.5770, lng: 126.6780, chute: '개방형 평사', memo: 'AI 정기예찰 — 인후두·총배설강 스왑', pigGroups: [{ label: '인후두·총배설강 스왑', target: 20, done: 0 }, { label: '혈청', target: 20, done: 0 }], totalHeads: 12000 },
+      { id: 52, date: '2026-12-21', name: '금마 산들한우', owner: '오세훈', phone: '010-6223-4455', farmNo: '301052', species: '한우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 금마면 화양리 54', lat: 36.6210, lng: 126.7380, chute: '유압 보정틀', memo: '오전 방문 요청', cattle: makeCattle(9311, rand10to50()) },
+      { id: 53, date: '2026-12-21', name: '갈산 미소양돈', owner: '송지연', phone: '010-6334-5566', farmNo: '301053', species: '돼지', kind: 'pig', sopKey: 'pig_asf', risk: 'high', addr: '충남 홍성군 갈산면 운곡리 118', lat: 36.6470, lng: 126.5590, chute: '일관사육', memo: 'ASF 정기예찰', pigGroups: [{ label: '모돈', target: 5, done: 0 }, { label: '비육돈', target: 5, done: 0 }], totalHeads: 860 },
+
+      // --- 2026-12-23 (수: 돼지 1, 소 2) ---
+      { id: 54, date: '2026-12-23', name: '홍북 대성양돈', owner: '장현우', phone: '010-6445-6677', farmNo: '301054', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_all', risk: 'high', addr: '충남 홍성군 홍북읍 대동리 77', lat: 36.6620, lng: 126.6650, chute: '일관사육', memo: '구제역 항체 예찰', pigGroups: [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }], totalHeads: 1340 },
+      { id: 55, date: '2026-12-23', name: '장곡 청솔한우', owner: '권기태', phone: '010-6556-7788', farmNo: '301055', species: '한우', kind: 'cow', sopKey: 'cow_brucella', risk: 'low', addr: '충남 홍성군 장곡면 신동리 142', lat: 36.5120, lng: 126.7260, chute: '유압 보정틀', memo: '브루셀라 거래전 검사', cattle: makeCattle(9520, rand10to50()) },
+      { id: 56, date: '2026-12-23', name: '결성 햇살목장', owner: '안선영', phone: '010-6667-8899', farmNo: '301056', species: '육우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 결성면 금곡리 31', lat: 36.5540, lng: 126.5350, chute: '유압 보정틀', memo: '오후 2시 이후 방문', cattle: makeCattle(9644, rand10to50()) },
     ];
     FARMS.forEach((f) => { if (f.kind === 'cow') f.totalHeads = f.cattle.length; });
 
@@ -1095,11 +1109,6 @@
       return db;
     })();
 
-    const SCHEDULES = [
-      { id: 101, date: '2026-12-21', time: '10:30', farm: '황금빛 양계농장', owner: '윤미영', species: '닭', heads: 20, sopKey: 'chicken_ai', me: true, ow: true },
-      { id: 102, date: '2026-12-23', time: '10:00', farm: '일죽 돼지영농조합', owner: '오세훈', species: '돼지', heads: 19, sopKey: 'pig_fmd_all', me: true, ow: true },
-    ];
-
     let mode = 'shortest';
     let activeDate = TODAY_DATE;
     let currentView = 'route'; // 'route' | 'cal' | 'detail'
@@ -1119,15 +1128,17 @@
     };
 
     function getFarmProgress(f) {
-      if (f.kind === 'pig') {
+      if (f.kind !== 'cow' && f.pigGroups) {
         const target = f.pigGroups.reduce((s, g) => s + g.target, 0);
         const done = f.pigGroups.reduce((s, g) => s + g.done, 0);
         return { target, done, isDone: target > 0 && done >= target };
       }
-      const target = f.cattle.filter((c) => c.target).length;
-      const done = f.cattle.filter((c) => c.target && c.checked).length;
+      const list = f.cattle || [];
+      const target = list.filter((c) => c.target).length;
+      const done = list.filter((c) => c.target && c.checked).length;
       return { target, done, isDone: target > 0 && done >= target };
     }
+    function speciesLabel(kind) { return kind === 'pig' ? '돼지' : kind === 'chicken' ? '닭' : '소'; }
 
     function getOrdered(targetDate = activeDate) {
       const w = { low: 0, medium: 1, high: 2 };
@@ -1309,7 +1320,7 @@
             <div class="stop-left">
               <span class="stop-num ${numCls}">${isDone ? '✓' : i + 1}</span>
               <span class="stop-name">${f.name}</span>
-              <span class="sp-tag ${f.kind === 'pig' ? 'pig' : ''}">${f.kind === 'pig' ? '돼지' : '소'}</span>
+              <span class="sp-tag ${f.kind}">${speciesLabel(f.kind)}</span>
             </div>
             <span class="stop-count">${done}/${target}</span>
           </div>
@@ -1329,7 +1340,7 @@
               <button class="act-btn danger a-remove" data-no="${f.farmNo}" data-name="${f.name}" type="button" title="동선에서 제거">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
               </button>
-              <button class="act-btn primary a-detail" type="button">${f.kind === 'pig' ? '채혈' : '이력제'}</button>
+              <button class="act-btn primary a-detail" type="button">${f.kind === 'cow' ? '이력제' : '채혈'}</button>
             </div>
           </div>
         </div>`;
@@ -1371,11 +1382,11 @@
       const el = document.getElementById('view-detail');
 
       let bodyHtml = '';
-      if (f.kind === 'pig') {
+      if (f.kind !== 'cow' && f.pigGroups) {
         bodyHtml = `
           <div class="block">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <span class="block-label" style="margin:0;">사육단계별 채혈</span>
+              <span class="block-label" style="margin:0;">${f.kind === 'chicken' ? '시료별 채취' : '사육단계별 채혈'}</span>
               <span style="font-size:12px; font-weight:700; color:${isDone ? 'var(--lhca-green)' : 'var(--ink)'};">${done} / ${target}두</span>
             </div>
             ${f.pigGroups.map((g, gi) => `
@@ -1450,7 +1461,7 @@
       `;
 
       document.getElementById('sop-hover').onclick = (e) => e.currentTarget.classList.toggle('open');
-      if (f.kind === 'pig') {
+      if (f.kind !== 'cow' && f.pigGroups) {
         el.querySelectorAll('.p-dec').forEach((b) => {
           b.onclick = () => { const g = f.pigGroups[Number(b.dataset.gi)]; if (g.done > 0) g.done--; render(); };
         });
@@ -1490,10 +1501,9 @@
       for (let d = 1; d <= days; d++) {
         const ds = `2026-12-${String(d).padStart(2, '0')}`;
         const dayFarms = FARMS.filter((f) => f.date === ds);
-        const dayScheds = SCHEDULES.filter((s) => s.date === ds);
-        const hasCow = dayFarms.some((f) => f.kind === 'cow') || dayScheds.some((s) => s.species === '한우' || s.species === '육우');
-        const hasPig = dayFarms.some((f) => f.kind === 'pig') || dayScheds.some((s) => s.species === '돼지');
-        const hasChicken = dayScheds.some((s) => s.species === '닭');
+        const hasCow = dayFarms.some((f) => f.kind === 'cow');
+        const hasPig = dayFarms.some((f) => f.kind === 'pig');
+        const hasChicken = dayFarms.some((f) => f.kind === 'chicken');
         const dots = [
           hasCow ? '<span class="dot"></span>' : '',
           hasPig ? '<span class="dot pig"></span>' : '',
@@ -1502,10 +1512,9 @@
         cells += `<div class="cal-day ${ds === TODAY_DATE ? 'today' : ''} ${ds === calDate ? 'selected' : ''}" data-d="${ds}"><span>${d}</span><div class="dots">${dots}</div></div>`;
       }
 
-      const dayFarms = FARMS.filter((f) => f.date === calDate);
-      const dayScheds = SCHEDULES.filter((s) => s.date === calDate);
+      const dayFarms = getOrdered(calDate);
       const selDow = dows[new Date(calDate + 'T00:00:00').getDay()];
-      const totalCnt = dayFarms.length + dayScheds.length;
+      const totalCnt = dayFarms.length;
 
       el.innerHTML = `
         <div class="block">
@@ -1529,35 +1538,19 @@
         </div>
         ${totalCnt === 0
           ? '<div style="text-align:center; padding:24px; font-size:12px; color:var(--ink-3);">예정된 일정이 없습니다.</div>'
-          : [
-              ...dayFarms.map((f) => {
-                const sop = SOP[f.sopKey];
-                const { target } = getFarmProgress(f);
-                return `
-                <div class="sched-item">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <strong style="font-size:13px;">${f.name}</strong>
-                    <span class="sp-tag ${f.kind === 'pig' ? 'pig' : ''}">${f.kind === 'pig' ? '돼지' : '소'} ${target}두</span>
-                  </div>
-                  <div style="font-size:11.5px; color:var(--ink-2); margin-top:3px;">${sop.title}</div>
-                  <div style="font-size:11px; color:var(--ink-3); margin-top:4px;">${f.addr} · ${f.owner}</div>
-                </div>`;
-              }),
-              ...dayScheds.map((it) => {
-                const sop = SOP[it.sopKey];
-                return `
-                <div class="sched-item">
-                  <div style="display:flex; justify-content:space-between; align-items:baseline;">
-                    <strong style="font-size:13px;">${it.time} · ${it.farm}</strong>
-                    <span class="sp-tag ${it.species === '돼지' ? 'pig' : ''}">${it.species} ${it.heads}두</span>
-                  </div>
-                  <div style="font-size:11.5px; color:var(--ink-2); margin-top:3px;">${sop ? `${sop.title} — ${sop.breakdown}` : ''}</div>
-                  <div style="font-size:11px; color:var(--ink-3); margin-top:4px;">
-                    ${it.owner} · 알림: ${it.me ? '나' : ''}${it.me && it.ow ? ' / ' : ''}${it.ow ? '축주(전날·30분전)' : ''}
-                  </div>
-                </div>`;
-              }),
-            ].join('')}
+          : dayFarms.map((f, idx) => {
+              const sop = SOP[f.sopKey];
+              const { target } = getFarmProgress(f);
+              return `
+              <div class="sched-item" style="cursor:pointer;" data-fid="${f.id}">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <strong style="font-size:13.5px;">${idx + 1}. ${f.name}</strong>
+                  <span class="sp-tag ${f.kind}">${speciesLabel(f.kind)} ${target}${f.kind === 'chicken' ? '점' : '두'}</span>
+                </div>
+                <div style="font-size:12px; color:var(--ink-2); margin-top:3px;">${sop.title}</div>
+                <div style="font-size:11.5px; color:var(--ink-3); margin-top:4px;">${f.addr} · ${f.owner}</div>
+              </div>`;
+            }).join('')}
       `;
 
       el.querySelectorAll('.cal-day[data-d]').forEach((c) => {
@@ -1579,6 +1572,9 @@
           fitRouteBounds(getOrdered());
         };
       }
+      el.querySelectorAll('.sched-item[data-fid]').forEach((item) => {
+        item.onclick = () => openFarmDetail(Number(item.dataset.fid));
+      });
       document.getElementById('btn-new-sc').onclick = () => {
         document.getElementById('sc-date').value = calDate;
         fillSopSelect();
@@ -1799,23 +1795,42 @@
         const farm = document.getElementById('sc-farm').value.trim();
         if (!farm) return toast('농가명을 입력하세요');
         const date = document.getElementById('sc-date').value;
-        SCHEDULES.push({
+        const species = document.getElementById('sc-species').value;
+        const kind = species === '돼지' ? 'pig' : species === '닭' ? 'chicken' : 'cow';
+        const sopKey = document.getElementById('sc-sop').value;
+        const heads = Number(document.getElementById('sc-heads').value) || 10;
+        const owner = document.getElementById('sc-owner').value.trim() || '축주';
+        const town = HS_TOWNS[FARMS.length % HS_TOWNS.length];
+        const ri = town.ris[FARMS.length % town.ris.length];
+        const matchedDb = FARM_DB.find((x) => x.name.includes(farm));
+        const newFarm = {
           id: Date.now(),
           date,
-          time: document.getElementById('sc-time').value,
-          farm,
-          owner: document.getElementById('sc-owner').value.trim() || '축주',
-          species: document.getElementById('sc-species').value,
-          heads: Number(document.getElementById('sc-heads').value) || 1,
-          sopKey: document.getElementById('sc-sop').value,
-          me: document.getElementById('sc-me').checked,
-          ow: document.getElementById('sc-ow').checked,
-        });
+          name: farm,
+          owner,
+          phone: matchedDb ? matchedDb.phone : '010-0000-0000',
+          farmNo: matchedDb ? matchedDb.farmNo : String(302000 + FARMS.length),
+          species,
+          kind,
+          sopKey,
+          risk: kind === 'pig' ? 'high' : 'low',
+          addr: matchedDb ? matchedDb.addr : `충남 홍성군 ${town.name} ${ri} ${20 + (FARMS.length * 13) % 200}`,
+          lat: matchedDb ? matchedDb.lat : Number((town.lat + ((FARMS.length % 7) - 3) * 0.004).toFixed(4)),
+          lng: matchedDb ? matchedDb.lng : Number((town.lng + ((FARMS.length % 5) - 2) * 0.005).toFixed(4)),
+          chute: kind === 'pig' ? '일관사육' : kind === 'chicken' ? '개방형 평사' : '유압 보정틀',
+          memo: `${document.getElementById('sc-time').value} 방문 예정`,
+          cattle: kind === 'cow' ? makeCattle(5000 + FARMS.length * 31, Math.max(10, Math.min(50, heads))) : null,
+          pigGroups: kind !== 'cow' ? [{ label: kind === 'chicken' ? '스왑 시료' : '채혈 대상', target: heads, done: 0 }] : null,
+          totalHeads: kind === 'cow' ? Math.max(10, Math.min(50, heads)) : heads * 20,
+        };
+        FARMS.push(newFarm);
         calDate = date;
+        activeDate = date;
         document.getElementById('sc-farm').value = '';
         document.getElementById('modal-sched').classList.remove('open');
-        renderCal();
-        toast('일정이 등록되었습니다');
+        render();
+        fitRouteBounds(getOrdered(date));
+        toast('일정이 등록되고 최단거리가 계산됐어요');
       };
     });
   </script>
