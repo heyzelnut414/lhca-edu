@@ -1671,6 +1671,20 @@
       border-radius: 10px;
     }
     .sched-alt-btn:hover { background: var(--g100); color: var(--g900); }
+    .sched-date-input {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 9px;
+      border: 1.5px solid var(--g200);
+      background: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--g900);
+      outline: none;
+      cursor: pointer;
+    }
+    .sched-date-input:focus { border-color: var(--primary); }
   </style>
 </head>
 <body>
@@ -1875,8 +1889,8 @@
 
           <div class="sched-section">
             <div class="sched-sec-title">
-              <span>당일 추천 일정 설정</span>
-              <span style="font-weight:500; color:var(--g400);">오늘 (12/18) 기준</span>
+              <span>추천 일정 설정</span>
+              <input type="date" id="sched-target-date" class="sched-date-input" aria-label="반영할 날짜 선택" />
             </div>
             <div class="sched-sp-grid" id="sched-sp-grid">
               <button type="button" class="sched-sp-btn active" data-kind="all"><span>전체</span><span class="cnt" id="sp-cnt-all">100호</span></button>
@@ -4000,6 +4014,7 @@
       let schedKind = 'all';
       let schedCount = 5;
       let schedStrategy = 'shortest';
+      let schedDate = TODAY_DATE;
       let schedPlans = { shortest: null, priority: null };
 
       const excelInput = document.getElementById('sched-excel-input');
@@ -4010,6 +4025,7 @@
       const excelApplyBtn = document.getElementById('btn-sched-excel-apply');
       const recApplyBtn = document.getElementById('btn-sched-rec-apply');
       const cntInput = document.getElementById('sched-cnt-input');
+      const schedDateInput = document.getElementById('sched-target-date');
 
       function estDriveMin(a, b) {
         if (!a || !b) return 0;
@@ -4138,7 +4154,8 @@
           recApplyBtn.disabled = false;
           recApplyBtn.style.opacity = '1';
           const stratLabel = schedStrategy === 'priority' ? '방역 우선' : '최단거리';
-          recApplyBtn.textContent = `오늘 일정에 ${stratLabel} ${schedCount}호 반영하기`;
+          const dateTag = schedDate === TODAY_DATE ? '오늘' : `${Number(schedDate.slice(5, 7))}/${Number(schedDate.slice(8, 10))}`;
+          recApplyBtn.textContent = `${dateTag} 일정에 ${stratLabel} ${schedCount}호 반영하기`;
         }
         if (excelApplyBtn) {
           excelApplyBtn.style.display = parsedExcelRows.length ? 'block' : 'none';
@@ -4303,8 +4320,21 @@
       }
 
       document.getElementById('btn-sched-excel')?.addEventListener('click', () => {
+        schedDate = (activeDate && !isWeekendDate(activeDate)) ? activeDate : TODAY_DATE;
+        if (schedDateInput) schedDateInput.value = schedDate;
         renderSchedModalState();
         document.getElementById('modal-sched-excel')?.classList.add('open');
+      });
+      schedDateInput?.addEventListener('change', () => {
+        const val = schedDateInput.value;
+        if (!val) return;
+        if (isWeekendDate(val)) {
+          toast('주말에는 일정을 등록할 수 없어요');
+          schedDateInput.value = schedDate;
+          return;
+        }
+        schedDate = val;
+        renderSchedModalState();
       });
       document.getElementById('btn-sched-pool-reset')?.addEventListener('click', resetToSamplePool);
       document.querySelectorAll('#sched-sp-grid .sched-sp-btn').forEach((btn) => {
@@ -4325,18 +4355,19 @@
         if (!plan || !plan.farms.length) return;
         recApplyBtn.disabled = true;
         recApplyBtn.textContent = '동선 반영 중...';
-        FARMS.forEach((f) => { if (f.date === TODAY_DATE) f.date = null; });
-        const ids = await upsertFarmRecords(plan.farms, TODAY_DATE);
-        activeDate = TODAY_DATE;
-        calDate = TODAY_DATE;
+        FARMS.forEach((f) => { if (f.date === schedDate) f.date = null; });
+        const ids = await upsertFarmRecords(plan.farms, schedDate);
+        activeDate = schedDate;
+        calDate = schedDate;
         mode = schedStrategy === 'priority' ? 'biosecurity' : 'shortest';
-        customOrderByDate[TODAY_DATE] = ids;
+        customOrderByDate[schedDate] = ids;
         document.querySelectorAll('#mode-seg button').forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
         document.getElementById('modal-sched-excel')?.classList.remove('open');
         recApplyBtn.disabled = false;
-        renderRoute(getOrdered(TODAY_DATE));
+        renderRoute(getOrdered(schedDate));
         setView('route');
-        toast(`오늘 일정에 추천 ${ids.length}호를 반영했어요`);
+        const dateTag = schedDate === TODAY_DATE ? '오늘' : `${Number(schedDate.slice(5, 7))}/${Number(schedDate.slice(8, 10))}`;
+        toast(`${dateTag} 일정에 추천 ${ids.length}호를 반영했어요`);
       });
 
       excelInput?.addEventListener('change', (e) => handleExcelFile(e.target.files?.[0]));
