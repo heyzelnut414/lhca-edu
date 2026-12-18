@@ -901,8 +901,9 @@
   <div class="tab-badge">Galaxy Tab 11&quot; (16:10 · 1280×800) Preview</div>
 
   <script>
-    // 기준 출발지: 충청남도 홍성군청 인근
-    const MY_POS = { lat: 36.6012, lng: 126.6608 };
+    // 기준 출발지: 충청남도 홍성군 홍성읍 구항길 380 (가축위생방역지원본부 충남도본부 서부사무소)
+    const START_DEFAULT = { lat: 36.5884, lng: 126.6579, label: '출발 · 구항길 380 (서부사무소)' };
+    const MY_POS = { ...START_DEFAULT };
 
     const SOP = {
       cow_fmd: {
@@ -1129,12 +1130,13 @@
         (pos) => {
           MY_POS.lat = pos.coords.latitude;
           MY_POS.lng = pos.coords.longitude;
+          MY_POS.label = '출발 (현재 GPS 위치)';
           render();
           if (currentView === 'route') fitRouteBounds(getOrdered());
           if (!silent) toast('현재 위치 기준으로 최단거리를 재계산했습니다');
         },
         () => {
-          if (!silent) toast('위치 권한이 거부되어 기본 출발지(홍성)를 사용합니다');
+          if (!silent) toast('위치 권한이 거부되어 기본 출발지(구항길 380)를 사용합니다');
         },
         { enableHighAccuracy: true, timeout: 6000 }
       );
@@ -1149,7 +1151,7 @@
     }
 
     function initMap() {
-      map = L.map('field-map', { zoomControl: false }).setView([36.6012, 126.6608], 12);
+      map = L.map('field-map', { zoomControl: false }).setView([START_DEFAULT.lat, START_DEFAULT.lng], 12);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
@@ -1204,10 +1206,10 @@
         return;
       }
 
-      // Start point (my location)
+      // Start point (구항길 380 / my location)
       L.circleMarker([MY_POS.lat, MY_POS.lng], {
-        radius: 6, color: '#fff', weight: 2.5, fillColor: '#1F6E43', fillOpacity: 1,
-      }).bindTooltip('출발 (내 위치)', { className: 'clean-tip', direction: 'top', offset: [0, -6] }).addTo(layer);
+        radius: 7, color: '#fff', weight: 2.5, fillColor: '#1F6E43', fillOpacity: 1,
+      }).bindTooltip(MY_POS.label, { className: 'clean-tip', direction: 'top', offset: [0, -6] }).addTo(layer);
 
       // Route polyline
       const pts = [[MY_POS.lat, MY_POS.lng], ...ordered.map((f) => [f.lat, f.lng])];
@@ -1634,7 +1636,6 @@
       initMap();
       render();
       fitRouteBounds(getOrdered());
-      updateMyLocation(true);
 
       document.getElementById('btn-add-farm').onclick = () => {
         const inp = document.getElementById('farm-search-input');
