@@ -8,6 +8,9 @@
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Kakao Maps SDK & Kakao JS SDK (for KakaoNavi & bottom map test) -->
+  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=f00ec30212fc66630bd5122976a9ce4c&autoload=false" defer></script>
+  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" defer></script>
   <style>
     /* Tokens from oh-my-design/design-md/toss/DESIGN.md (TDS) */
     :root {
@@ -164,6 +167,57 @@
       box-shadow: 0 8px 24px rgba(0, 12, 30, 0.22);
     }
     .leaflet-tooltip.clean-tip::before { border-top-color: rgba(25, 31, 40, 0.94); }
+    .leaflet-popup-content-wrapper {
+      border-radius: 16px !important;
+      box-shadow: var(--shadow-rail) !important;
+      padding: 0 !important;
+      overflow: hidden;
+    }
+    .leaflet-popup-content { margin: 14px 16px !important; font-family: inherit !important; min-width: 220px; }
+    .leaflet-popup-tip { background: #fff !important; }
+
+    /* Bottom Kakao Map Test Card (does not touch main Leaflet map) */
+    .kakao-test-wrap {
+      position: absolute;
+      bottom: 20px;
+      left: 72px;
+      z-index: 600;
+      width: 280px;
+      background: var(--canvas);
+      border-radius: 16px;
+      box-shadow: var(--shadow-chip);
+      overflow: hidden;
+    }
+    .kakao-test-head {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--g800);
+      background: var(--g50);
+      cursor: pointer;
+    }
+    .kakao-test-status { font-size: 10.5px; font-weight: 600; color: var(--g500); }
+    #kakao-test-map {
+      width: 100%;
+      height: 140px;
+      background: var(--g100);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--g500);
+      text-align: center;
+      padding: 10px;
+    }
+    .kakao-test-wrap.collapsed #kakao-test-map { display: none; }
+    .btn-kakao {
+      background: #FEE500;
+      color: #191919;
+    }
+    .btn-kakao:hover { background: #F5DC00; color: #000; }
 
     /* Top-Left Floating Official Logo Only (Transparent over map) */
     .logo-float {
@@ -760,6 +814,7 @@
       }
       .leaflet-control-zoom { margin: 0 0 calc(44vh + 22px) 12px !important; }
       .recalc-float { bottom: calc(44% + 22px); right: 12px; }
+      .kakao-test-wrap { bottom: calc(44% + 22px); left: 64px; width: 190px; }
     }
   </style>
 </head>
@@ -772,6 +827,15 @@
       <a href="/field" class="logo-float" aria-label="가축위생방역지원본부 홈">
         <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" />
       </a>
+
+      <!-- Bottom Kakao Map SDK Test Widget (main map untouched) -->
+      <div class="kakao-test-wrap" id="kakao-test-wrap">
+        <div class="kakao-test-head" id="kakao-test-toggle">
+          <span>카카오맵 연결 테스트</span>
+          <span class="kakao-test-status" id="kakao-test-status">확인 중...</span>
+        </div>
+        <div id="kakao-test-map">카카오맵 SDK 로딩 중...</div>
+      </div>
 
       <!-- Bottom-Right Floating Recalculate Button (next to rail) -->
       <button id="btn-gps" class="recalc-float" type="button" title="현재 위치 기준 최단거리 재계산">
@@ -943,6 +1007,61 @@
   <div class="tab-badge">Galaxy Tab 11&quot; (16:10 · 1280×800) Preview</div>
 
   <script>
+    const KAKAO_JS_KEY = 'f00ec30212fc66630bd5122976a9ce4c';
+
+    // 카카오내비 길찾기 (모바일 앱 호출 + PC/미설치 시 카카오맵 웹 길찾기)
+    function openKakaoNavi(farm) {
+      const name = encodeURIComponent(farm.name);
+      const webUrl = `https://map.kakao.com/link/to/${name},${farm.lat},${farm.lng}`;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      try {
+        if (isMobile && window.Kakao) {
+          if (!Kakao.isInitialized()) Kakao.init(KAKAO_JS_KEY);
+          if (Kakao.Navi && typeof Kakao.Navi.start === 'function') {
+            Kakao.Navi.start({
+              name: farm.name,
+              x: farm.lng,
+              y: farm.lat,
+              coordType: 'wgs84',
+            });
+            return;
+          }
+        }
+      } catch (e) {
+        // Fallback to web directions
+      }
+      window.open(webUrl, '_blank', 'noopener,noreferrer');
+      toast(`${farm.name} 카카오내비(웹) 길찾기를 열었어요`);
+    }
+
+    function initKakaoTestMap() {
+      const statusEl = document.getElementById('kakao-test-status');
+      const boxEl = document.getElementById('kakao-test-map');
+      if (window.Kakao && !Kakao.isInitialized()) {
+        try { Kakao.init(KAKAO_JS_KEY); } catch (e) {}
+      }
+      if (!window.kakao || !window.kakao.maps) {
+        statusEl.textContent = '미연결';
+        statusEl.style.color = 'var(--red500)';
+        boxEl.innerHTML = 'SDK 로드 실패<br/>Kakao Developers &gt; Web 도메인에<br/>현재 주소를 등록해 주세요.';
+        return;
+      }
+      window.kakao.maps.load(() => {
+        try {
+          boxEl.innerHTML = '';
+          const center = new kakao.maps.LatLng(START_DEFAULT.lat, START_DEFAULT.lng);
+          const kmap = new kakao.maps.Map(boxEl, { center, level: 5 });
+          new kakao.maps.Marker({ position: center, map: kmap });
+          statusEl.textContent = '연결됨';
+          statusEl.style.color = 'var(--green500)';
+        } catch (err) {
+          statusEl.textContent = '오류';
+          statusEl.style.color = 'var(--red500)';
+          boxEl.textContent = '지도 초기화 실패: ' + (err?.message || '도메인/키 확인');
+        }
+      });
+    }
+
     // 기준 출발지: 충청남도 홍성군 홍성읍 구항길 380 (가축위생방역지원본부 충남도본부 서부사무소)
     const START_DEFAULT = { lat: 36.5884, lng: 126.6579, label: '출발 · 구항길 380 (서부사무소)' };
     const MY_POS = { ...START_DEFAULT };
@@ -1241,6 +1360,30 @@
       renderDetail();
     }
 
+    function buildFarmPopupHtml(f, orderLabel) {
+      const sop = SOP[f.sopKey];
+      const { target, done } = getFarmProgress(f);
+      return `
+        <div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+            <strong style="font-size:14.5px; color:var(--g900);">${orderLabel}${f.name}</strong>
+            <span class="sp-tag ${f.kind}">${speciesLabel(f.kind)}</span>
+          </div>
+          <div style="font-size:12px; color:var(--g600); margin-bottom:2px;">No. ${f.farmNo} · ${f.owner} (${f.phone})</div>
+          <div style="font-size:12px; color:var(--g500); margin-bottom:6px;">${f.addr}</div>
+          <div style="font-size:12px; color:var(--g800); background:var(--g50); padding:6px 8px; border-radius:8px; margin-bottom:10px;">
+            <strong>${sop.title}</strong> · ${done}/${target}${f.kind === 'chicken' ? '점' : '두'}
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="act-btn btn-kakao" style="flex:1.2; height:34px;" onclick="window._naviFarm(${f.id})">카카오내비</button>
+            <button type="button" class="act-btn primary" style="flex:1; height:34px; margin-left:0;" onclick="window._openFarm(${f.id})">${f.kind === 'cow' ? '이력제' : '상세'}</button>
+          </div>
+        </div>
+      `;
+    }
+    window._naviFarm = (id) => { const f = FARMS.find((x) => x.id === id); if (f) openKakaoNavi(f); };
+    window._openFarm = (id) => openFarmDetail(id);
+
     function renderMap(ordered) {
       layer.clearLayers();
       pinMap.clear();
@@ -1258,8 +1401,9 @@
           iconAnchor: [17, 17],
         });
         L.marker([f.lat, f.lng], { icon })
-          .bindTooltip(`${idx >= 0 ? idx + 1 + '. ' : ''}${f.name} · ${f.addr}`, { className: 'clean-tip', direction: 'top', offset: [0, -16], permanent: true })
-          .addTo(layer);
+          .bindPopup(buildFarmPopupHtml(f, idx >= 0 ? `${idx + 1}. ` : ''), { offset: [0, -10] })
+          .addTo(layer)
+          .openPopup();
         map.setView([f.lat, f.lng], 14, { animate: true });
         return;
       }
@@ -1291,7 +1435,7 @@
         const sop = SOP[f.sopKey];
         const m = L.marker([f.lat, f.lng], { icon }).addTo(layer);
         m.bindTooltip(`${i + 1}. ${f.name} · ${sop.title}`, { className: 'clean-tip', direction: 'top', offset: [0, -12] });
-        m.on('click', () => openFarmDetail(f.id));
+        m.bindPopup(buildFarmPopupHtml(f, `${i + 1}. `), { offset: [0, -10] });
         pinMap.set(f.id, m);
       });
     }
@@ -1328,8 +1472,8 @@
             <div class="stop-purpose">${sop.title}</div>
             <div class="stop-addr">${f.addr} · ${f.chute}</div>
             <div class="stop-actions">
-              <button class="act-btn a-navi" data-name="${f.name}" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>길안내
+              <button class="act-btn btn-kakao a-navi" data-id="${f.id}" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>카카오내비
               </button>
               <button class="act-btn a-call" data-phone="${f.phone}" type="button" title="전화">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
@@ -1361,7 +1505,10 @@
           openFarmDetail(id);
         };
       });
-      el.querySelectorAll('.a-navi').forEach((b) => (b.onclick = () => toast(`${b.dataset.name} 길안내를 실행할게요`)));
+      el.querySelectorAll('.a-navi').forEach((b) => (b.onclick = () => {
+        const f = FARMS.find((x) => x.id === Number(b.dataset.id));
+        if (f) openKakaoNavi(f);
+      }));
       el.querySelectorAll('.a-call').forEach((b) => (b.onclick = () => toast(`${b.dataset.phone}로 연결할게요`)));
       el.querySelectorAll('.a-ping').forEach((b) => (b.onclick = () => toast(`${b.dataset.owner} 축주께 도착 알림을 보냈어요`)));
       el.querySelectorAll('.a-remove').forEach((b) => {
@@ -1444,6 +1591,10 @@
             <div class="kv"><span>${f.kind === 'pig' ? '사육 형태' : '보정 시설'}</span><strong>${f.chute}</strong></div>
           </div>
           <div class="note-line">${f.memo}</div>
+          <div style="display:flex; gap:6px; margin-top:12px;">
+            <button type="button" id="btn-detail-navi" class="act-btn btn-kakao" style="flex:1; height:38px;">카카오내비 길찾기</button>
+            <button type="button" id="btn-detail-call" class="act-btn" style="height:38px; padding:0 14px;">전화</button>
+          </div>
         </div>
 
         <div class="block subtle sop-hover" id="sop-hover">
@@ -1460,6 +1611,8 @@
         ${bodyHtml}
       `;
 
+      document.getElementById('btn-detail-navi').onclick = () => openKakaoNavi(f);
+      document.getElementById('btn-detail-call').onclick = () => toast(`${f.phone}로 연결할게요`);
       document.getElementById('sop-hover').onclick = (e) => e.currentTarget.classList.toggle('open');
       if (f.kind !== 'cow' && f.pigGroups) {
         el.querySelectorAll('.p-dec').forEach((b) => {
@@ -1711,6 +1864,10 @@
       initMap();
       render();
       fitRouteBounds(getOrdered());
+      setTimeout(initKakaoTestMap, 600);
+      document.getElementById('kakao-test-toggle').onclick = () => {
+        document.getElementById('kakao-test-wrap').classList.toggle('collapsed');
+      };
 
       document.getElementById('btn-add-farm').onclick = () => {
         const inp = document.getElementById('farm-search-input');
