@@ -1278,7 +1278,7 @@
     }
     .briefing-card {
       width: 100%;
-      max-width: 392px;
+      max-width: 440px;
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
@@ -1435,6 +1435,147 @@
     .brief-body p { margin: 0 0 8px; }
     .brief-body p:last-child { margin-bottom: 0; }
     .brief-body strong { color: var(--g900); font-weight: 700; }
+    .brief-picker {
+      margin-bottom: 14px;
+    }
+    .brief-picker-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--g500);
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brief-sp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .brief-sp-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 62px;
+      border-radius: 14px;
+      border: 1.5px solid var(--g200);
+      background: #fff;
+      color: var(--g800);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 0.15s ease;
+    }
+    .brief-sp-btn span.sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--g500);
+    }
+    .brief-sp-btn svg { width: 18px; height: 18px; }
+    .brief-sp-btn:hover { border-color: var(--g300); background: var(--g50); }
+    .brief-sp-btn:active { transform: scale(0.97); }
+    .brief-sp-btn.active {
+      border-color: var(--primary);
+      background: var(--weak-bg);
+      color: var(--primary);
+    }
+    .brief-sp-btn.active span.sub { color: var(--primary); opacity: 0.85; }
+    .brief-time-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .brief-time-btn {
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 12, 30, 0.07);
+      background: rgba(242, 244, 246, 0.78);
+      color: var(--g600);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 0.14s ease;
+    }
+    .brief-time-btn.active {
+      background: var(--g900);
+      border-color: var(--g900);
+      color: #fff;
+    }
+    .rec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 460px) {
+      .rec-grid { grid-template-columns: 1fr; }
+    }
+    .rec-card {
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 16px;
+      border: 1.5px solid var(--g200);
+      background: #fff;
+      font-family: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 0.16s ease;
+    }
+    .rec-card:hover { border-color: var(--g300); background: var(--g50); }
+    .rec-card.active {
+      border-color: var(--primary);
+      background: rgba(49, 130, 246, 0.06);
+      box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.1);
+    }
+    .rec-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--g500);
+      margin-bottom: 4px;
+      display: block;
+    }
+    .rec-card.active .rec-tag { color: var(--primary); }
+    .rec-main {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--g900);
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    .rec-time {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--g700);
+      margin-bottom: 2px;
+    }
+    .rec-sub {
+      font-size: 11px;
+      color: var(--g500);
+      line-height: 1.35;
+    }
+    .brief-skip-btn {
+      width: 100%;
+      height: 36px;
+      margin-top: 6px;
+      border: none;
+      background: transparent;
+      color: var(--g500);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 10px;
+      transition: color 0.14s ease, background-color 0.14s ease;
+    }
+    .brief-skip-btn:hover { color: var(--g800); background: var(--g100); }
   </style>
 </head>
 <body>
@@ -1485,7 +1626,25 @@
           <p class="brief-date" id="brief-date"></p>
           <div class="brief-chips" id="brief-chips"></div>
           <div class="brief-body" id="brief-body"></div>
+          <div class="brief-picker">
+            <div class="brief-picker-label">
+              <span>축종별 맞춤 동선 추천</span>
+              <span style="font-weight:500; color:var(--g400);">각 50호 DB</span>
+            </div>
+            <div class="brief-sp-grid" id="brief-sp-grid">
+              <button type="button" class="brief-sp-btn" data-kind="cow"><span>소</span><span class="sub">호당 20분</span></button>
+              <button type="button" class="brief-sp-btn" data-kind="pig"><span>돼지</span><span class="sub">호당 45분</span></button>
+              <button type="button" class="brief-sp-btn" data-kind="chicken"><span>닭</span><span class="sub">호당 30분</span></button>
+            </div>
+            <div class="brief-time-row" id="brief-time-row">
+              <button type="button" class="brief-time-btn active" data-min="180">오전 3시간</button>
+              <button type="button" class="brief-time-btn" data-min="240">오후 4시간</button>
+              <button type="button" class="brief-time-btn" data-min="360">종일 6시간</button>
+            </div>
+          </div>
+          <div id="brief-rec-area" style="display:none;"></div>
           <button type="button" class="login-btn" id="btn-brief-start">지도로 시작하기</button>
+          <button type="button" class="brief-skip-btn" id="btn-brief-skip" style="display:none;">기존 일정으로 보기</button>
         </div>
       </div>
 
@@ -1599,7 +1758,7 @@
             </button>
           </div>
           <input id="farm-search-input" class="input" type="text" placeholder="농가명, 농가번호, 소독소 검색 (예: 홍동, 광천, 301012)" autocomplete="off" />
-          <div id="farm-search-count" style="font-size:11px; color:var(--ink-3); margin:8px 2px 6px;">전체 50개소</div>
+          <div id="farm-search-count" style="font-size:11px; color:var(--ink-3); margin:8px 2px 6px;">전체 150호</div>
           <div id="farm-search-list" style="max-height:340px; overflow-y:auto; border-top:1px solid var(--line);"></div>
         </div>
       </div>
@@ -1866,51 +2025,66 @@
     ];
     FARMS.forEach((f) => { if (f.kind === 'cow') f.totalHeads = f.cattle.length; });
 
-    // 백그라운드 홍성군 농가 DB 50개 생성 (검색/+ 추가용)
+    // 백그라운드 홍성군 농가 DB 150호 생성 (소 50 · 돼지 50 · 닭 50, AI 추천/검색/+ 추가용)
     const FARM_DB = (() => {
-      const prefixes = ['황금', '푸른', '새벽', '늘푸른', '행복', '미소', '햇살', '산들', '고향', '태양', '으뜸', '사랑', '우정', '대성', '풍년', '반석', '드림', '자연', '청솔', '한울'];
+      const prefixes = ['황금', '푸른', '새벽', '늘푸른', '행복', '미소', '햇살', '산들', '고향', '태양', '으뜸', '사랑', '우정', '대성', '풍년', '반석', '드림', '자연', '청솔', '한울', '맑은', '보람', '신성', '미래', '동녘', '참빛', '누리', '가온', '해오름', '은빛'];
       const cowSuffix = ['한우농장', '한우목장', '축산', '육우목장', '영농조합'];
       const pigSuffix = ['양돈농장', '돈사', '양돈영농', '돼지농장'];
+      const chkSuffix = ['양계장', '가금농장', '산란계농장', '양계영농', '육계농장'];
       const surnames = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오', '서', '신', '권', '황', '안', '송', '류', '홍'];
       const given = ['민수', '영호', '지훈', '성민', '현우', '수진', '은지', '정호', '동현', '태준', '상우', '미영', '준호', '재현', '선영', '경수', '병철', '영숙', '기태', '승호'];
-      // 카카오 로컬 API 검증 도로명/실제 장소 좌표 40개
-      const REAL_SPOTS = [["충남 홍성군 광천읍 오서길351번길 8-3",36.481458,126.638663],["충남 홍성군 금마면 봉수산로850번길 89",36.62794,126.74573],["충남 홍성군 장곡면 홍남동로473번길 79-22",36.508894,126.6974],["충남 홍성군 은하면 충서로69번길 87",36.490647,126.612545],["충남 홍성군 장곡면 무한로1181번길 35-4",36.511916,126.756041],["충남 홍성군 결성면 홍남서로843번길 160",36.534535,126.563099],["충남 홍성군 광천읍 광금남로63번길 175",36.532796,126.652431],["충남 홍성군 홍동면 원천1길 61",36.552298,126.659023],["충남 홍성군 홍동면 충절로 619",36.578538,126.705835],["충남 홍성군 장곡면 장곡동길 660",36.537573,126.739018],["충남 홍성군 갈산면 갈산로121번길 8",36.603423,126.552643],["충남 홍성군 서부면 남당항로 231",36.540886,126.472203],["충남 홍성군 서부면 홍남서로375번길 9",36.543861,126.518446],["충남 홍성군 홍성읍 월계1길 80",36.603787,126.644442],["충남 홍성군 홍북읍 내용길 521",36.637428,126.702552],["충남 홍성군 홍성읍 청기2길 2",36.610345,126.649915],["충남 홍성군 구항면 거북로 440",36.570518,126.609295],["충남 홍성군 갈산면 백야로347번길 91",36.583336,126.547319],["충남 홍성군 장곡면 홍남동로 305-12",36.512294,126.67702],["충남 홍성군 홍동면 초롱산길 113",36.566476,126.734693],["충남 홍성군 서부면 거차1길 10",36.565198,126.471873],["충남 홍성군 금마면 홍양길 518",36.601026,126.721941],["충남 홍성군 홍성읍 소향길 76-7",36.610881,126.655348],["충남 홍성군 결성면 형산1길 22",36.58476,126.570606],["충남 홍성군 홍북읍 매죽헌길 323",36.642724,126.722395],["충남 홍성군 홍동면 광금북로114번길 144",36.577733,126.73293],["충남 홍성군 금마면 봉수산로419번길 67-8",36.587327,126.749117],["충남 홍성군 장곡면 홍장남로144번길 144",36.514418,126.709614],["충남 홍성군 금마면 봉수산로348번길 41",36.589047,126.761632],["충남 홍성군 광천읍 오서길 50",36.500968,126.631107],["충남 홍성군 홍성읍 문화로 108",36.597047,126.663151],["충남 홍성군 홍북읍 홍북로 450",36.649629,126.692635],["충남 홍성군 금마면 광금북로 478",36.611948,126.732674],["충남 홍성군 홍동면 홍장남로 712",36.559093,126.688112],["충남 홍성군 광천읍 광천로 342",36.504604,126.624964],["충남 홍성군 갈산면 갈산로 104",36.604172,126.550261],["충남 홍성군 장곡면 홍남동로 461",36.50515,126.691283],["충남 홍성군 구항면 구항길 109",36.587808,126.610817],["충남 홍성군 은하면 은하로 258",36.531961,126.590497],["충남 홍성군 결성면 홍남서로738번길 5",36.524294,126.546665]];
+      // 카카오 로컬 API 검증 홍성군 도로명/실제 장소 좌표 150개
+      const REAL_SPOTS = [["충남 홍성군 구항면 거북로 440",36.570518,126.609295],["충남 홍성군 갈산면 수덕사로261번길 48-24",36.617003,126.581852],["충남 홍성군 갈산면 오두1길 9",36.596486,126.528398],["충남 홍성군 금마면 홍양길43번길 66",36.602185,126.701878],["충남 홍성군 홍북읍 매죽헌길 323",36.642724,126.722395],["충남 홍성군 광천읍 담산길 13",36.49631,126.642679],["충남 홍성군 결성면 형산1길 22",36.58476,126.570606],["충남 홍성군 홍성읍 도청대로96번길 85-17",36.617022,126.668258],["충남 홍성군 홍성읍 충절로873번길 64-9",36.585764,126.680464],["충남 홍성군 금마면 금북로 46",36.622246,126.71306],["충남 홍성군 광천읍 광금남로197번길 52-39",36.530202,126.659276],["충남 홍성군 갈산면 동산1길 3",36.597244,126.584323],["충남 홍성군 홍성읍 충절로1032번길 34-5",36.599274,126.669754],["충남 홍성군 홍성읍 홍장북로140번길 6",36.570972,126.681414],["충남 홍성군 금마면 금마로436번길 71",36.6042,126.752465],["충남 홍성군 홍동면 홍남동로183번길 326",36.532059,126.688538],["충남 홍성군 구항면 구항서길 225-2",36.588193,126.582164],["충남 홍성군 홍성읍 홍성천길 120-27",36.597963,126.664011],["충남 홍성군 홍성읍 홍장북로237번길 154",36.565259,126.670338],["충남 홍성군 홍동면 문당길 142",36.536594,126.704017],["충남 홍성군 홍동면 충서로726번길 347-17",36.540605,126.665418],["충남 홍성군 구항면 구항길193번길 76",36.590489,126.619927],["충남 홍성군 갈산면 백야로314번길 57",36.582673,126.561911],["충남 홍성군 서부면 홍남서로375번길 5",36.543418,126.518395],["충남 홍성군 금마면 철마산길 89",36.616711,126.729008],["충남 홍성군 홍동면 홍장남로672번길 28-5",36.55483,126.690211],["충남 홍성군 구항면 구항길115번길 115-30",36.591091,126.609839],["충남 홍성군 은하면 은하로406번길 156",36.551303,126.606501],["충남 홍성군 서부면 이호길 10",36.579803,126.51336],["충남 홍성군 홍동면 충절로 619",36.578538,126.705835],["충남 홍성군 홍동면 광금북로17번길 47",36.580555,126.714417],["충남 홍성군 장곡면 홍남동로473번길 79-22",36.508894,126.6974],["충남 홍성군 갈산면 수덕사로187번길 17-2",36.608219,126.576803],["충남 홍성군 금마면 홍양길79번길 29",36.598201,126.698589],["충남 홍성군 금마면 충서로1910번길 29",36.607925,126.702495],["충남 홍성군 홍북읍 매죽헌길320번길 61",36.638563,126.724906],["충남 홍성군 장곡면 무한로1181번길 35-4",36.511908,126.756055],["충남 홍성군 홍성읍 월계1길 80",36.603787,126.644442],["충남 홍성군 결성면 만해로435번길 53-4",36.567876,126.537847],["충남 홍성군 홍성읍 충서로1575번길 100",36.609074,126.666812],["충남 홍성군 금마면 금북로165번길 28",36.632826,126.714895],["충남 홍성군 장곡면 홍장남로272번길 58-32",36.524688,126.702631],["충남 홍성군 구항면 내포로686번길 240",36.605056,126.592816],["충남 홍성군 은하면 은하로406번길 8",36.544392,126.593242],["충남 홍성군 홍성읍 충서로1707번길 366-2",36.605783,126.677216],["충남 홍성군 금마면 봉수산로850번길 89",36.62794,126.74573],["충남 홍성군 홍동면 홍동길 197",36.551979,126.699953],["충남 홍성군 구항면 구항남길171번길 7",36.543062,126.617215],["충남 홍성군 홍성읍 조양로10번길 76",36.597966,126.660588],["충남 홍성군 은하면 은하로 261",36.532164,126.589812],["충남 홍성군 금마면 봉수산로419번길 67-8",36.587324,126.749158],["충남 홍성군 홍동면 월현2길 21",36.548053,126.669723],["충남 홍성군 구항면 충서로726번길 142",36.542629,126.648675],["충남 홍성군 결성면 백야로138번길 6",36.57034,126.569243],["충남 홍성군 홍동면 홍남동로183번길 375",36.533718,126.692774],["충남 홍성군 금마면 광금북로154번길 8",36.584891,126.723233],["충남 홍성군 홍동면 홍동길 435",36.542402,126.708763],["충남 홍성군 구항면 충서로872번길 43-17",36.55523,126.649659],["충남 홍성군 갈산면 수덕사로324번길 56",36.618328,126.592325],["충남 홍성군 갈산면 갈산서길301번길 48",36.621895,126.521726],["충남 홍성군 홍동면 팔괘1길 5",36.575305,126.697481],["충남 홍성군 홍북읍 매죽헌길 423",36.644446,126.732843],["충남 홍성군 장곡면 무한로865번길 3",36.486834,126.743732],["충남 홍성군 홍북읍 홍천문화1길 114",36.616552,126.632073],["충남 홍성군 홍성읍 충서로1707번길 90",36.608945,126.685609],["충남 홍성군 금마면 홍양길144번길 55",36.593332,126.696378],["충남 홍성군 금마면 광금북로482번길 165",36.618052,126.735563],["충남 홍성군 장곡면 장곡동길 375",36.521365,126.7462],["충남 홍성군 갈산면 구성북로 372-12",36.614411,126.612763],["충남 홍성군 광천읍 충서로545번길 91",36.534672,126.628021],["충남 홍성군 홍성읍 조양로232번길 11",36.59878,126.675115],["충남 홍성군 금마면 광금북로 233-21",36.592029,126.726859],["충남 홍성군 장곡면 홍남동로357번길 222",36.521081,126.688468],["충남 홍성군 구항면 거북로 538-32",36.576501,126.603781],["충남 홍성군 결성면 산업로 388",36.575052,126.558482],["충남 홍성군 홍성읍 충절로818번길 108",36.596469,126.688243],["충남 홍성군 금마면 홍양길 518",36.601026,126.721941],["충남 홍성군 홍동면 충절로371번길 94",36.55958,126.718806],["충남 홍성군 구항면 충서로999번길 101-6",36.569849,126.640928],["충남 홍성군 결성면 백야로68번길 135",36.578036,126.575314],["충남 홍성군 홍동면 광금북로114번길 13",36.581511,126.722119],["충남 홍성군 금마면 봉수산로676번길 2-31",36.614335,126.747294],["충남 홍성군 홍동면 광금남로572번길 11",36.550618,126.68127],["충남 홍성군 구항면 거북로 202",36.556756,126.625248],["충남 홍성군 홍성읍 충서로1301번길 9-32",36.589808,126.654303],["충남 홍성군 결성면 성남길 6",36.524192,126.547101],["충남 홍성군 홍동면 광금남로 787-13",36.565796,126.696057],["충남 홍성군 홍동면 초롱산길 113",36.566476,126.734693],["충남 홍성군 구항면 구항남길 544",36.568257,126.597286],["충남 홍성군 은하면 은하로560번길 17",36.556566,126.590332],["충남 홍성군 결성면 구성남로 27",36.5269,126.548331],["충남 홍성군 홍북읍 내용길 385",36.626627,126.698957],["충남 홍성군 홍동면 광금북로114번길 144",36.577733,126.73293],["충남 홍성군 광천읍 삼봉1길 32-7",36.49768,126.626176],["충남 홍성군 홍성읍 내포로196번길 1",36.59295,126.648974],["충남 홍성군 결성면 구성남로219번길 13",36.541709,126.556541],["충남 홍성군 홍북읍 내용길 270",36.618079,126.692686],["충남 홍성군 금마면 금북로 148-6",36.63046,126.717305],["충남 홍성군 장곡면 홍남동로832번길 9",36.496666,126.725887],["충남 홍성군 홍성읍 내포로251번길 120",36.583457,126.642103],["충남 홍성군 홍성읍 충절로810번길 18",36.588897,126.690057],["충남 홍성군 홍성읍 의사로57번길 14-1",36.603124,126.669909],["충남 홍성군 금마면 금북로126번길 72",36.629018,126.723897],["충남 홍성군 광천읍 홍남동로183번길 124",36.524237,126.670856],["충남 홍성군 구항면 충서로641번길 14-3",36.538924,126.630971],["충남 홍성군 홍성읍 남장중로 63-19",36.586342,126.66387],["충남 홍성군 홍성읍 대학길 211-7",36.566061,126.663087],["충남 홍성군 금마면 봉수산로348번길 41",36.589051,126.761627],["충남 홍성군 홍동면 홍동길 66",36.562138,126.70322],["충남 홍성군 구항면 충서로999번길 10",36.566567,126.648508],["충남 홍성군 홍성읍 문화로33번길 11",36.591801,126.656739],["충남 홍성군 홍북읍 홍북로453번길 47-19",36.649542,126.689617],["충남 홍성군 금마면 금마로382번길 30-29",36.604574,126.74021],["충남 홍성군 홍동면 월현3길 115",36.556939,126.673966],["충남 홍성군 구항면 백야로246번길 413",36.584487,126.598976],["충남 홍성군 홍성읍 조양로33번길 20-18",36.599736,126.656114],["충남 홍성군 광천읍 광천로359번길 32-9",36.506083,126.621978],["충남 홍성군 금마면 충서로2036번길 32",36.616791,126.712562],["충남 홍성군 홍동면 원천1길 61",36.552298,126.659023],["충남 홍성군 구항면 구성남로912번길 45",36.582648,126.609618],["충남 홍성군 홍성읍 청기2길 2",36.610345,126.649915],["충남 홍성군 갈산면 갈산서길 233",36.616488,126.52611],["충남 홍성군 홍동면 광금남로699번길 293-6",36.578995,126.691384],["충남 홍성군 홍북읍 내용길 521",36.637428,126.702552],["충남 홍성군 장곡면 장곡길416번길 21",36.485996,126.67891],["충남 홍성군 갈산면 내포로951번길 71",36.59389,126.57372],["충남 홍성군 홍북읍 도청대로 204",36.622777,126.66373],["충남 홍성군 홍북읍 내용길 213",36.617617,126.686969],["충남 홍성군 금마면 봉수산로804번길 58-6",36.621523,126.743828],["충남 홍성군 장곡면 홍남동로474번길 120-1",36.499963,126.68146],["충남 홍성군 홍성읍 백월로117번길 77",36.596368,126.639082],["충남 홍성군 홍북읍 이응노로183번길 97",36.637039,126.633975],["충남 홍성군 홍성읍 충절로903번길 48",36.589295,126.675904],["충남 홍성군 금마면 금마로324번길 12",36.603305,126.735283],["충남 홍성군 광천읍 광금남로63번길 175",36.532796,126.652431],["충남 홍성군 구항면 거북로175번길 30-14",36.551695,126.626242],["충남 홍성군 홍성읍 문화로80번길 32-14",36.594075,126.664002],["충남 홍성군 홍성읍 홍장북로 97",36.567192,126.68248],["충남 홍성군 금마면 금마로497번길 58",36.614934,126.754076],["충남 홍성군 홍동면 광금남로498번길 89",36.543106,126.686389],["충남 홍성군 구항면 구항서길100번길 2-3",36.57984,126.58704],["충남 홍성군 홍성읍 소향길 76-7",36.610881,126.655348],["충남 홍성군 은하면 홍남서로886번길 177",36.508307,126.565648],["충남 홍성군 홍동면 충절로 427-9",36.568509,126.722138],["충남 홍성군 홍동면 광금남로446번길 61",36.537463,126.67897],["충남 홍성군 구항면 거북로8번길 5-14",36.547695,126.638417],["충남 홍성군 홍성읍 충서로1159번길 18-7",36.581226,126.654418],["충남 홍성군 금마면 송암리 469",36.590289,126.712025],["충남 홍성군 홍동면 광금남로699번길 58",36.564664,126.686244],["충남 홍성군 홍북읍 내용길 645-13",36.64478,126.706142]];
       const db = [...FARMS.map((f) => ({ ...f }))];
-      for (let i = 11; i <= 50; i++) {
-        const town = HS_TOWNS[(i * 3) % HS_TOWNS.length];
-        const ri = town.ris[i % town.ris.length];
-        const isPig = i % 3 === 0;
-        const kind = isPig ? 'pig' : 'cow';
-        const species = isPig ? '돼지' : (i % 4 === 0 ? '육우' : '한우');
-        const pfx = prefixes[(i * 7) % prefixes.length];
-        const sfx = isPig ? pigSuffix[i % pigSuffix.length] : cowSuffix[i % cowSuffix.length];
+      const counts = {
+        cow: db.filter((f) => f.kind === 'cow').length,
+        pig: db.filter((f) => f.kind === 'pig').length,
+        chicken: db.filter((f) => f.kind === 'chicken').length,
+      };
+      const toAdd = [];
+      for (const kind of ['cow', 'pig', 'chicken']) {
+        while (counts[kind] < 50) { toAdd.push(kind); counts[kind]++; }
+      }
+      toAdd.forEach((kind, idx) => {
+        const i = idx + 1;
+        const id = 100 + i;
+        const spot = REAL_SPOTS[idx % REAL_SPOTS.length];
+        const addr = spot[0];
+        const townMatch = addr.match(/홍성군\s+([가-힣]+[읍면])/);
+        const townName = townMatch ? townMatch[1] : HS_TOWNS[i % HS_TOWNS.length].name;
+        const pfx = prefixes[(i * 7 + idx) % prefixes.length];
+        const sfx = kind === 'pig' ? pigSuffix[i % pigSuffix.length] : (kind === 'chicken' ? chkSuffix[i % chkSuffix.length] : cowSuffix[i % cowSuffix.length]);
         const owner = surnames[(i * 5) % surnames.length] + given[(i * 11) % given.length];
-        const latOff = (((i * 17) % 41) - 20) * 0.0011;
-        const lngOff = (((i * 23) % 41) - 20) * 0.0013;
-        const farmNo = String(301000 + i);
-        const cattle = isPig ? null : makeCattle(2000 + i * 73, 10 + ((i * 13) % 41));
+        const farmNo = String(301000 + id);
+        const risk = i % 5 === 0 ? 'high' : (i % 3 === 0 ? 'medium' : 'low');
+        const species = kind === 'pig' ? '돼지' : (kind === 'chicken' ? '닭' : (i % 4 === 0 ? '육우' : '한우'));
+        const cattle = kind === 'cow' ? makeCattle(2000 + id * 73, 10 + ((i * 13) % 41)) : null;
         const pigSop = i % 6 === 0 ? 'pig_asf' : (i % 2 === 0 ? 'pig_fmd_fin' : 'pig_fmd_all');
+        const sopKey = kind === 'pig' ? pigSop : (kind === 'chicken' ? 'chicken_ai' : (i % 2 === 0 ? 'cow_fmd' : 'cow_brucella'));
+        const pigGroups = kind === 'pig'
+          ? (pigSop === 'pig_asf' ? [{ label: '모돈', target: 5, done: 0 }, { label: '비육돈', target: 5, done: 0 }] : pigSop === 'pig_fmd_fin' ? [{ label: '비육돈', target: 16, done: 0 }] : [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }])
+          : (kind === 'chicken' ? [{ label: '인후두·총배설강 스왑', target: 20, done: 0 }, { label: '혈청', target: 20, done: 0 }] : null);
         db.push({
-          id: i,
+          id,
           date: null,
-          name: `${town.name.replace(/[읍면]/, '')} ${pfx}${sfx}`,
+          name: `${townName.replace(/[읍면]/, '')} ${pfx}${sfx}`,
           owner,
-          phone: `010-${String(2000 + i * 37).slice(-4)}-${String(4000 + i * 53).slice(-4)}`,
+          phone: `010-${String(2000 + id * 37).slice(-4)}-${String(4000 + id * 53).slice(-4)}`,
           farmNo,
           species,
           kind,
-          sopKey: isPig ? pigSop : (i % 2 === 0 ? 'cow_fmd' : 'cow_brucella'),
-          risk: isPig ? 'high' : (i % 5 === 0 ? 'medium' : 'low'),
-          addr: REAL_SPOTS[i - 11] ? REAL_SPOTS[i - 11][0] : `충남 홍성군 ${town.name} ${ri}`,
-          lat: REAL_SPOTS[i - 11] ? REAL_SPOTS[i - 11][1] : town.lat,
-          lng: REAL_SPOTS[i - 11] ? REAL_SPOTS[i - 11][2] : town.lng,
-          chute: isPig ? (pigSop === 'pig_fmd_fin' ? '비육전문' : '일관사육') : (i % 5 === 0 ? '수동 보정틀' : '유압 보정틀'),
-          memo: `${town.name} 등록 농가 (도착 전 연락 권장)`,
+          sopKey,
+          risk,
+          addr,
+          lat: spot[1],
+          lng: spot[2],
+          chute: kind === 'pig' ? (pigSop === 'pig_fmd_fin' ? '비육전문' : '일관사육') : (kind === 'chicken' ? '개방형 평사' : (i % 5 === 0 ? '수동 보정틀' : '유압 보정틀')),
+          memo: `${townName} 등록 농가 (도착 전 연락 권장)`,
           cattle,
-          pigGroups: isPig ? (pigSop === 'pig_asf' ? [{ label: '모돈', target: 5, done: 0 }, { label: '비육돈', target: 5, done: 0 }] : pigSop === 'pig_fmd_fin' ? [{ label: '비육돈', target: 16, done: 0 }] : [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }]) : null,
-          totalHeads: isPig ? 600 + ((i * 97) % 1800) : cattle.length,
+          pigGroups,
+          totalHeads: kind === 'pig' ? 600 + ((id * 97) % 1800) : (kind === 'chicken' ? 5000 + ((id * 733) % 15000) : cattle.length),
         });
-      }
+      });
       return db;
     })();
 
@@ -3593,6 +3767,9 @@
       briefSpeechText = baseSpeech;
 
       const screen = document.getElementById('briefing-screen');
+      recKind = null;
+      recStrategy = 'shortest';
+      renderBriefRecommendations(false);
       screen.classList.add('open');
       setTimeout(() => document.getElementById('btn-brief-start')?.focus(), 120);
 
@@ -3607,6 +3784,189 @@
         wChip.remove();
       }
       playBriefSpeech();
+    }
+
+    const WORK_MIN_BY_KIND = { cow: 20, pig: 45, chicken: 30 };
+    const DSNF_WORK_MIN = 15;
+    let recKind = null;
+    let recBudgetMin = 180;
+    let recStrategy = 'shortest';
+    let recPlans = { shortest: null, priority: null };
+
+    function estDriveMin(a, b) {
+      if (!a || !b) return 0;
+      const km = distKm(a, b) * 1.38;
+      return Math.max(3, Math.round((km / 38) * 60));
+    }
+    function fmtMin(m) {
+      const h = Math.floor(m / 60);
+      const r = m % 60;
+      return h > 0 ? (r > 0 ? `${h}시간 ${r}분` : `${h}시간`) : `${r}분`;
+    }
+    function computeSpeciesPlan(kind, budgetMin, strategy) {
+      const pool = FARM_DB.filter((f) => f.kind === kind);
+      const workEach = WORK_MIN_BY_KIND[kind] || 20;
+      const riskRank = { high: 3, medium: 2, low: 1 };
+      const chosen = [];
+      const used = new Set();
+      let cur = MY_POS;
+      let startDsnfDrive = 0;
+      let startDsnfObj = null;
+      if (dsnfItems.length) {
+        let best = Infinity;
+        for (const d of dsnfItems) {
+          const lat = Number(d.lat), lng = Number(d.lng);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+          const dist = distKm(MY_POS, { lat, lng });
+          if (dist < best) { best = dist; startDsnfObj = { lat, lng }; }
+        }
+        if (startDsnfObj) {
+          startDsnfDrive = estDriveMin(MY_POS, startDsnfObj);
+          cur = startDsnfObj;
+        }
+      }
+      const dsnfMin = startDsnfObj ? DSNF_WORK_MIN * 2 : 0;
+      let driveSoFar = startDsnfDrive;
+
+      const returnDriveFrom = (pt) => {
+        if (!dsnfItems.length) return estDriveMin(pt, START_DEFAULT);
+        let best = Infinity, endObj = null;
+        for (const d of dsnfItems) {
+          const lat = Number(d.lat), lng = Number(d.lng);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+          const cost = distKm(pt, { lat, lng }) + distKm({ lat, lng }, START_DEFAULT);
+          if (cost < best) { best = cost; endObj = { lat, lng }; }
+        }
+        return endObj ? estDriveMin(pt, endObj) + estDriveMin(endObj, START_DEFAULT) : estDriveMin(pt, START_DEFAULT);
+      };
+
+      while (chosen.length < 15) {
+        const candidates = pool.filter((f) => !used.has(f.id));
+        if (!candidates.length) break;
+        candidates.sort((a, b) => {
+          if (strategy === 'priority') {
+            const rd = (riskRank[b.risk] || 1) - (riskRank[a.risk] || 1);
+            if (rd !== 0) return rd;
+          }
+          return distKm(cur, a) - distKm(cur, b);
+        });
+        let picked = null;
+        for (const c of candidates) {
+          const dTo = estDriveMin(cur, c);
+          const dRet = returnDriveFrom(c);
+          const nextTotal = driveSoFar + dTo + dRet + (chosen.length + 1) * workEach + dsnfMin;
+          if (nextTotal <= budgetMin) {
+            picked = { farm: c, dTo };
+            break;
+          }
+          if (strategy === 'shortest') break;
+        }
+        if (!picked) break;
+        chosen.push(picked.farm);
+        used.add(picked.farm.id);
+        driveSoFar += picked.dTo;
+        cur = picked.farm;
+      }
+      const retDrive = chosen.length ? returnDriveFrom(cur) : 0;
+      const totalDrive = chosen.length ? driveSoFar + retDrive : 0;
+      const workMin = chosen.length * workEach;
+      const totalMin = chosen.length ? totalDrive + workMin + dsnfMin : 0;
+      const highCnt = chosen.filter((f) => f.risk === 'high').length;
+      return { farms: chosen, totalMin, driveMin: totalDrive, workMin, dsnfMin, highCnt };
+    }
+
+    function renderBriefRecommendations(speak = false) {
+      const area = document.getElementById('brief-rec-area');
+      const startBtn = document.getElementById('btn-brief-start');
+      const skipBtn = document.getElementById('btn-brief-skip');
+      document.querySelectorAll('#brief-sp-grid .brief-sp-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.kind === recKind);
+      });
+      document.querySelectorAll('#brief-time-row .brief-time-btn').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.min) === recBudgetMin);
+      });
+      if (!recKind) {
+        if (area) { area.style.display = 'none'; area.innerHTML = ''; }
+        if (startBtn) startBtn.textContent = '지도로 시작하기';
+        if (skipBtn) skipBtn.style.display = 'none';
+        return;
+      }
+      const shortest = computeSpeciesPlan(recKind, recBudgetMin, 'shortest');
+      const priority = computeSpeciesPlan(recKind, recBudgetMin, 'priority');
+      recPlans = { shortest, priority };
+      const spName = speciesLabel(recKind);
+      const budgetLabel = recBudgetMin === 180 ? '오전 3시간' : (recBudgetMin === 240 ? '오후 4시간' : '종일 6시간');
+      area.style.display = 'block';
+      area.innerHTML = `
+        <div class="rec-grid">
+          <button type="button" class="rec-card ${recStrategy === 'shortest' ? 'active' : ''}" data-strategy="shortest">
+            <span class="rec-tag">최단거리 추천</span>
+            <div class="rec-main">${spName} ${shortest.farms.length}호</div>
+            <div class="rec-time">총 ${fmtMin(shortest.totalMin)}</div>
+            <div class="rec-sub">이동 ${fmtMin(shortest.driveMin)} · 작업 ${fmtMin(shortest.workMin)}${shortest.dsnfMin ? ` · 소독 ${shortest.dsnfMin}분` : ''}</div>
+          </button>
+          <button type="button" class="rec-card ${recStrategy === 'priority' ? 'active' : ''}" data-strategy="priority">
+            <span class="rec-tag">방역 우선 추천</span>
+            <div class="rec-main">${spName} ${priority.farms.length}호</div>
+            <div class="rec-time">총 ${fmtMin(priority.totalMin)}</div>
+            <div class="rec-sub">고위험 ${priority.highCnt}호 · 이동 ${fmtMin(priority.driveMin)} · 작업 ${fmtMin(priority.workMin)}</div>
+          </button>
+        </div>
+      `;
+      area.querySelectorAll('.rec-card').forEach((card) => {
+        card.onclick = () => {
+          recStrategy = card.dataset.strategy;
+          renderBriefRecommendations(false);
+        };
+      });
+      const activePlan = recPlans[recStrategy];
+      const stratLabel = recStrategy === 'priority' ? '방역 우선' : '최단거리';
+      if (startBtn) {
+        startBtn.textContent = activePlan?.farms.length
+          ? `${stratLabel} ${activePlan.farms.length}호로 시작하기`
+          : '지도로 시작하기';
+      }
+      if (skipBtn) skipBtn.style.display = 'block';
+
+      if (speak) {
+        briefSpeechText = `${budgetLabel} 기준 ${spName} 농가는 최단거리 ${shortest.farms.length}호, 방역 우선 ${priority.farms.length}호를 추천합니다.`;
+        playBriefSpeech();
+      }
+    }
+
+    function applyRecommendedPlan() {
+      const plan = recPlans[recStrategy];
+      if (!plan || !plan.farms.length) {
+        enterFieldApp();
+        return;
+      }
+      FARMS.forEach((f) => { if (f.date === TODAY_DATE) f.date = null; });
+      const ids = [];
+      for (const rec of plan.farms) {
+        let target = FARMS.find((f) => f.farmNo === rec.farmNo);
+        if (!target) {
+          target = {
+            ...rec,
+            cattle: rec.cattle ? rec.cattle.map((c) => ({ ...c, checked: false })) : null,
+            pigGroups: rec.pigGroups ? rec.pigGroups.map((g) => ({ ...g, done: 0 })) : null,
+          };
+          FARMS.push(target);
+        }
+        target.date = TODAY_DATE;
+        target.visited = false;
+        ids.push(target.id);
+      }
+      activeDate = TODAY_DATE;
+      calDate = TODAY_DATE;
+      mode = recStrategy === 'priority' ? 'biosecurity' : 'shortest';
+      customOrderByDate[TODAY_DATE] = ids;
+      document.querySelectorAll('#mode-seg button').forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
+      stopBriefSpeech();
+      document.getElementById('briefing-screen')?.classList.remove('open');
+      const ordered = getOrdered(TODAY_DATE);
+      renderRoute(ordered);
+      setView('route');
+      toast(`${speciesLabel(recKind)} ${plan.farms.length}호 추천 동선을 적용했어요`);
     }
 
     function enterFieldApp() {
@@ -3658,11 +4018,33 @@
         if (btn.classList.contains('speaking')) stopBriefSpeech();
         else playBriefSpeech();
       });
-      document.getElementById('btn-brief-start')?.addEventListener('click', enterFieldApp);
+      document.getElementById('btn-brief-start')?.addEventListener('click', () => {
+        if (recKind && recPlans[recStrategy]?.farms.length) applyRecommendedPlan();
+        else enterFieldApp();
+      });
+      document.getElementById('btn-brief-skip')?.addEventListener('click', () => {
+        recKind = null;
+        enterFieldApp();
+      });
+      document.querySelectorAll('#brief-sp-grid .brief-sp-btn').forEach((btn) => {
+        const k = btn.dataset.kind;
+        btn.insertAdjacentHTML('afterbegin', speciesIconSvg(k));
+        btn.addEventListener('click', () => {
+          recKind = recKind === k ? null : k;
+          renderBriefRecommendations(!!recKind);
+        });
+      });
+      document.querySelectorAll('#brief-time-row .brief-time-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          recBudgetMin = Number(btn.dataset.min) || 180;
+          renderBriefRecommendations(!!recKind);
+        });
+      });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.repeat && !e.target.closest('#login-form') && document.getElementById('briefing-screen')?.classList.contains('open')) {
           e.preventDefault();
-          enterFieldApp();
+          if (recKind && recPlans[recStrategy]?.farms.length) applyRecommendedPlan();
+          else enterFieldApp();
         }
       });
 
