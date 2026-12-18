@@ -1020,6 +1020,7 @@
     let calDate = '2026-12-18';
     let alertCfg = { enabled: true, ch: 'kakao', prev: true, t30: true, t10: true };
     let map, layer;
+    let pinMap = new Map();
 
     const distKm = (a, b) => {
       const R = 6371, r = (d) => (d * Math.PI) / 180;
@@ -1061,7 +1062,12 @@
     function fitRouteBounds(ordered) {
       if (!map || !ordered.length) return;
       const bounds = L.latLngBounds([[MY_POS.lat, MY_POS.lng], ...ordered.map((f) => [f.lat, f.lng])]);
-      map.fitBounds(bounds.pad(0.22));
+      const isWide = window.innerWidth >= 900;
+      map.fitBounds(bounds, {
+        paddingTopLeft: [48, 76],
+        paddingBottomRight: isWide ? [380, 48] : [36, Math.round(window.innerHeight * 0.48)],
+        maxZoom: 13,
+      });
     }
 
     function updateMyLocation(silent = false) {
@@ -1126,6 +1132,7 @@
 
     function renderMap(ordered) {
       layer.clearLayers();
+      pinMap.clear();
 
       // 상세(농가 선택) 화면에서는 좌측 지도에 해당 농가 1개만 표시
       if (currentView === 'detail') {
@@ -1173,6 +1180,7 @@
         const m = L.marker([f.lat, f.lng], { icon }).addTo(layer);
         m.bindTooltip(`${i + 1}. ${f.name} · ${sop.title}`, { className: 'clean-tip', direction: 'top', offset: [0, -12] });
         m.on('click', () => openFarmDetail(f.id));
+        pinMap.set(f.id, m);
       });
     }
 
@@ -1222,8 +1230,12 @@
       el.querySelectorAll('.stop-row').forEach((row) => {
         const id = Number(row.dataset.id);
         row.onmouseenter = () => {
-          const f = FARMS.find((x) => x.id === id);
-          if (f) map.panTo([f.lat, f.lng], { animate: true, duration: 0.35 });
+          const m = pinMap.get(id);
+          if (m) m.openTooltip();
+        };
+        row.onmouseleave = () => {
+          const m = pinMap.get(id);
+          if (m) m.closeTooltip();
         };
         row.onclick = (e) => {
           if (e.target.closest('.a-navi') || e.target.closest('.a-call') || e.target.closest('.a-ping')) return;
