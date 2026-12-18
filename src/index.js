@@ -778,6 +778,10 @@ export default {
         const adminUrl = new URL('/admin.html', request.url);
         return env.ASSETS.fetch(new Request(adminUrl, request));
       }
+      if (pathname === '/field') {
+        const fieldUrl = new URL('/field.html', request.url);
+        return env.ASSETS.fetch(new Request(fieldUrl, request));
+      }
 
       return env.ASSETS.fetch(request);
     } catch (err) {

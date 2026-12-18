@@ -36,31 +36,29 @@
       flex-direction: column;
     }
 
-    /* Top Header */
+    /* Ultra-minimal Top Header */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 1000;
-      background: rgba(255, 255, 255, 0.86);
+      height: 54px;
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
-      padding: 10px 18px;
+      padding: 0 20px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      justify-content: flex-start;
     }
-    .brand-group { display: flex; align-items: center; gap: 10px; }
-    .brand-logo { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; }
-    .brand-title { font-weight: 800; font-size: 1rem; letter-spacing: -0.02em; }
-    .mockup-pill {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--orange-soft);
-      color: #b25000;
+    .brand-home {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+    .brand-official-logo {
+      height: 28px;
+      width: auto;
+      display: block;
     }
     .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .gps-pill {
@@ -269,81 +267,121 @@
     .layout {
       flex: 1;
       display: grid;
-      grid-template-columns: 1.15fr 460px;
-      min-height: calc(100vh - 114px);
+      grid-template-columns: 1fr 330px;
+      height: calc(100vh - 54px);
     }
-    .map-pane { position: relative; min-height: 400px; }
-    #field-map { width: 100%; height: 100%; min-height: 400px; }
-    .map-hint {
-      position: absolute;
-      bottom: 14px;
-      left: 14px;
-      z-index: 500;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(10px);
-      padding: 7px 12px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      color: var(--muted);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
-    }
+    .map-pane { position: relative; height: 100%; }
+    #field-map { width: 100%; height: 100%; }
 
     /* Right Panel */
     .side-pane {
-      background: var(--bg);
+      background: #fff;
       border-left: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      max-height: calc(100vh - 114px);
+      height: calc(100vh - 54px);
+      transition: width 0.2s ease;
     }
-    .panel-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      background: #fff;
+    .side-header {
+      padding: 14px 16px 10px;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .panel-tabs button {
+    .side-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .hover-tools {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .side-pane:hover .hover-tools,
+    .hover-tools.visible {
+      opacity: 1;
+    }
+    .icon-btn {
       border: none;
       background: transparent;
-      padding: 12px 6px;
-      font-size: 0.8rem;
-      font-weight: 700;
       color: var(--muted);
-      border-bottom: 2.5px solid transparent;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 8px;
       cursor: pointer;
     }
-    .panel-tabs button.active {
-      color: var(--blue);
-      border-bottom-color: var(--blue);
+    .icon-btn:hover { background: var(--bg); color: var(--text); }
+    .icon-btn.active { background: var(--blue-soft); color: var(--blue); }
+
+    .mini-summary {
+      padding: 8px 16px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+      opacity: 0;
+      max-height: 0;
+      overflow: hidden;
+      padding-top: 0;
+      padding-bottom: 0;
+      transition: all 0.22s ease;
     }
+    .side-pane:hover .mini-summary {
+      opacity: 1;
+      max-height: 44px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
     .panel-body {
       flex: 1;
       overflow-y: auto;
-      padding: 14px;
+      padding: 10px 12px;
     }
 
-    /* Farm Cards */
+    /* Ultra-minimal Farm Cards (expand on hover) */
     .farm-card {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 10px;
+      background: #fff;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 6px;
       cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
+      transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .farm-card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05); }
-    .farm-card.selected { border-color: var(--blue); background: #fff; }
-    .farm-card.done { opacity: 0.72; border-color: var(--green); }
+    .farm-card:hover {
+      background: var(--bg);
+      border-color: var(--border);
+    }
+    .farm-card.done .farm-name { color: var(--muted); text-decoration: line-through; }
 
-    .farm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .farm-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .farm-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
     .order-badge {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
-      background: var(--blue);
+      background: #1d1d1f;
       color: #fff;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
@@ -353,8 +391,34 @@
     .order-badge.high { background: var(--red); }
     .order-badge.done { background: var(--green); }
 
-    .farm-name { font-weight: 700; font-size: 0.96rem; }
-    .farm-addr { font-size: 0.77rem; color: var(--muted); margin-top: 2px; }
+    .farm-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .farm-count {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* Hidden details revealed on hover */
+    .farm-hover-detail {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.24s ease, opacity 0.2s ease, margin-top 0.2s ease;
+    }
+    .farm-card:hover .farm-hover-detail,
+    .farm-card.expanded .farm-hover-detail {
+      max-height: 220px;
+      opacity: 1;
+      margin-top: 10px;
+    }
+    .farm-addr { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
     .tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
     .tag {
       font-size: 0.7rem;
@@ -532,44 +596,32 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand-group">
-      <img src="/lhca-logo.jpg" alt="LHCA" class="brand-logo" />
-      <span class="brand-title">LHCA 현장 채혈 동선</span>
-      <span class="mockup-pill">UI 시안 · 샘플 데이터</span>
-      <span class="gps-pill" id="gps-status-pill"><span class="gps-dot"></span>차량 GPS 연동 · 알림 ON</span>
-    </div>
-    <div class="top-actions">
-      <button id="btn-open-cal" class="btn btn-soft" type="button">📅 캘린더</button>
-      <button id="btn-open-alert" class="btn btn-soft" type="button">🔔 도착 알림 설정</button>
-      <button id="btn-open-ezi" class="btn btn-primary" type="button">📄 농업e지 불러오기</button>
-      <a href="/" class="btn btn-soft">🏠 교육 홈</a>
-    </div>
+    <a href="/field" class="brand-home" title="홈">
+      <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" class="brand-official-logo" />
+    </a>
   </header>
-
-  <section class="summary-bar">
-    <div class="mode-switch" id="mode-switch">
-      <button type="button" data-mode="shortest" class="active">⚡ 최단거리 순</button>
-      <button type="button" data-mode="biosecurity">🛡️ 방역안전 순 (교차오염 방지)</button>
-    </div>
-    <div class="stats-chips">
-      <span class="stat-chip">방문 <strong id="sum-farms">5농가</strong></span>
-      <span class="stat-chip">채혈 진행 <strong id="sum-heads">0 / 15두</strong></span>
-      <span class="stat-chip">예상 이동 <strong id="sum-dist">28.4 km</strong></span>
-      <span class="stat-chip">완료 예상 <strong id="sum-eta">14:40</strong></span>
-    </div>
-  </section>
 
   <main class="layout">
     <section class="map-pane">
       <div id="field-map"></div>
-      <div class="map-hint">📍 파란 점: 내 현재 위치 · 번호 마커 클릭 시 <b>축산물이력제</b> 개체 목록 표시</div>
     </section>
 
-    <aside class="side-pane">
-      <div class="panel-tabs">
-        <button id="tab-btn-route" class="active" type="button">🗺️ 오늘 동선 (5)</button>
-        <button id="tab-btn-cal" type="button">📅 캘린더</button>
-        <button id="tab-btn-mtrace" type="button">🐄 이력제 상세</button>
+    <aside class="side-pane" id="side-pane">
+      <div class="side-header">
+        <span class="side-title" id="side-title">오늘 동선</span>
+        <div class="hover-tools" id="hover-tools">
+          <button id="btn-back-route" class="icon-btn" type="button" style="display:none;">← 동선</button>
+          <button id="btn-open-cal" class="icon-btn" type="button" title="캘린더">📅</button>
+          <button id="btn-open-alert" class="icon-btn" type="button" title="도착 알림 설정">🔔</button>
+          <button id="btn-open-ezi" class="icon-btn" type="button" title="농업e지 불러오기">📄</button>
+        </div>
+      </div>
+      <div class="mini-summary" id="mini-summary">
+        <span id="sum-line">5농가 · 28.4km · 0/15두</span>
+        <div style="display:flex; gap:4px;" id="mode-switch">
+          <button type="button" data-mode="shortest" class="icon-btn active" style="font-size:0.7rem; padding:3px 6px;">최단</button>
+          <button type="button" data-mode="biosecurity" class="icon-btn" style="font-size:0.7rem; padding:3px 6px;">방역</button>
+        </div>
       </div>
       <div class="panel-body" id="panel-route"></div>
       <div class="panel-body" id="panel-cal" style="display:none;"></div>
@@ -956,13 +1008,7 @@
         totalChecked += f.cattle.filter((c) => c.target && c.checked).length;
       });
 
-      document.getElementById('sum-farms').textContent = `${ordered.length}농가`;
-      document.getElementById('sum-heads').textContent = `${totalChecked} / ${totalTarget}두`;
-      document.getElementById('sum-dist').textContent = `${totalDist.toFixed(1)} km`;
-      const etaMins = 9 * 60 + Math.round(totalDist * 2.2 + totalTarget * 8 + ordered.length * 15);
-      const hh = String(Math.floor(etaMins / 60)).padStart(2, '0');
-      const mm = String(etaMins % 60).padStart(2, '0');
-      document.getElementById('sum-eta').textContent = `${hh}:${mm}`;
+      document.getElementById('sum-line').textContent = `${ordered.length}농가 · ${totalDist.toFixed(1)}km · ${totalChecked}/${totalTarget}두`;
 
       renderMap(ordered);
       renderRouteList(ordered);
@@ -1027,34 +1073,28 @@
           const sop = SOP_TEMPLATES[f.sopKey] || SOP_TEMPLATES.cow_fmd;
 
           return `
-          <div class="farm-card ${f.id === selectedFarmId ? 'selected' : ''} ${isDone ? 'done' : ''}" data-farm-id="${f.id}">
-            <div class="purpose-pill">🎯 ${sop.title}</div>
+          <div class="farm-card ${isDone ? 'done' : ''}" data-farm-id="${f.id}">
             <div class="farm-head">
-              <div style="display:flex; gap:10px; align-items:flex-start;">
+              <div class="farm-left">
                 <span class="order-badge ${isDone ? 'done' : f.risk === 'high' ? 'high' : ''}">${isDone ? '✓' : idx + 1}</span>
-                <div>
-                  <div class="farm-name">${f.name}</div>
-                  <div class="farm-addr">${f.addr}</div>
-                </div>
+                <span class="farm-name">${f.name}</span>
               </div>
-              <span style="font-size:0.74rem; font-weight:700; color:var(--muted);">약 ${targets.length * 8 + 15}분</span>
+              <span class="farm-count" style="color:${isDone ? 'var(--green)' : 'var(--muted)'};">${checked}/${targets.length}</span>
             </div>
-            <div class="tags">
-              <span class="tag tag-blue">${f.species}</span>
-              <span class="tag ${riskTagClass}">${f.riskLabel}</span>
-              <span class="tag">농업e지 연동</span>
-              <span class="tag">${f.chute}</span>
-            </div>
-            <div class="progress-row">
-              <span>목표 채혈두수</span>
-              <span style="color:${isDone ? 'var(--green)' : 'var(--blue)'};">${checked} / ${targets.length}두 (${pct}%)</span>
-            </div>
-            <div class="progress-bar"><div class="progress-fill ${isDone ? 'done' : ''}" style="width:${pct}%"></div></div>
-            <div class="card-actions">
-              <button class="btn btn-soft btn-xs btn-navi" type="button" data-name="${f.name}">🧭 길안내</button>
-              <button class="btn btn-soft btn-xs btn-call" type="button" data-phone="${f.phone}">📞 전화</button>
-              <button class="btn btn-soft btn-xs btn-notify" type="button" data-name="${f.name}" data-owner="${f.owner}">🔔 알림</button>
-              <button class="btn btn-primary btn-xs btn-open-mtrace" type="button" style="margin-left:auto;">🐄 이력제 · 체크</button>
+            <div class="farm-hover-detail">
+              <div class="purpose-pill">🎯 ${sop.title}</div>
+              <div class="farm-addr">${f.addr}</div>
+              <div class="tags" style="margin:6px 0 8px;">
+                <span class="tag tag-blue">${f.species}</span>
+                <span class="tag ${riskTagClass}">${f.riskLabel}</span>
+                <span class="tag">${f.chute}</span>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-soft btn-xs btn-navi" type="button" data-name="${f.name}">🧭 길안내</button>
+                <button class="btn btn-soft btn-xs btn-call" type="button" data-phone="${f.phone}">📞</button>
+                <button class="btn btn-soft btn-xs btn-notify" type="button" data-name="${f.name}" data-owner="${f.owner}">🔔</button>
+                <button class="btn btn-primary btn-xs btn-open-mtrace" type="button" style="margin-left:auto;">이력제</button>
+              </div>
             </div>
           </div>`;
         })
@@ -1062,13 +1102,19 @@
 
       el.querySelectorAll('.farm-card').forEach((card) => {
         const id = Number(card.dataset.farmId);
+        card.onmouseenter = () => {
+          const f = FARMS.find((x) => x.id === id);
+          if (f) map.panTo([f.lat, f.lng], { animate: true, duration: 0.4 });
+        };
         card.onclick = (e) => {
           if (e.target.closest('.btn-navi') || e.target.closest('.btn-call') || e.target.closest('.btn-notify')) return;
           selectedFarmId = id;
-          if (e.target.closest('.btn-open-mtrace')) switchTab('mtrace');
-          const f = FARMS.find((x) => x.id === id);
-          if (f) map.panTo([f.lat, f.lng]);
-          renderAll();
+          if (e.target.closest('.btn-open-mtrace')) {
+            switchTab('mtrace');
+          } else {
+            card.classList.toggle('expanded');
+          }
+          renderMtraceDetail();
         };
       });
       el.querySelectorAll('.btn-navi').forEach((b) => {
@@ -1199,12 +1245,29 @@
     }
 
     function switchTab(tab) {
-      document.getElementById('tab-btn-route').classList.toggle('active', tab === 'route');
-      document.getElementById('tab-btn-cal').classList.toggle('active', tab === 'cal');
-      document.getElementById('tab-btn-mtrace').classList.toggle('active', tab === 'mtrace');
       document.getElementById('panel-route').style.display = tab === 'route' ? 'block' : 'none';
       document.getElementById('panel-cal').style.display = tab === 'cal' ? 'block' : 'none';
       document.getElementById('panel-mtrace').style.display = tab === 'mtrace' ? 'block' : 'none';
+      const title = document.getElementById('side-title');
+      const backBtn = document.getElementById('btn-back-route');
+      const tools = document.getElementById('hover-tools');
+      const summary = document.getElementById('mini-summary');
+      if (tab === 'route') {
+        title.textContent = '오늘 동선';
+        backBtn.style.display = 'none';
+        tools.classList.remove('visible');
+        summary.style.display = 'flex';
+      } else if (tab === 'cal') {
+        title.textContent = '채혈 캘린더';
+        backBtn.style.display = 'inline-block';
+        tools.classList.add('visible');
+        summary.style.display = 'none';
+      } else {
+        title.textContent = '축산물이력제';
+        backBtn.style.display = 'inline-block';
+        tools.classList.add('visible');
+        summary.style.display = 'none';
+      }
     }
 
     function renderCalendar() {
@@ -1332,9 +1395,7 @@
         };
       });
 
-      document.getElementById('tab-btn-route').onclick = () => switchTab('route');
-      document.getElementById('tab-btn-cal').onclick = () => switchTab('cal');
-      document.getElementById('tab-btn-mtrace').onclick = () => switchTab('mtrace');
+      document.getElementById('btn-back-route').onclick = () => switchTab('route');
       document.getElementById('btn-open-cal').onclick = () => switchTab('cal');
 
       const modal = document.getElementById('ezi-modal');
@@ -1381,12 +1442,6 @@
       };
       document.getElementById('btn-save-alert').onclick = () => {
         alertConfig.enabled = document.getElementById('global-alert-toggle').checked;
-        const pill = document.getElementById('gps-status-pill');
-        pill.innerHTML = alertConfig.enabled
-          ? '<span class="gps-dot"></span>차량 GPS 연동 · 알림 ON'
-          : '차량 GPS · 알림 OFF';
-        pill.style.background = alertConfig.enabled ? 'var(--green-soft)' : 'rgba(0,0,0,0.06)';
-        pill.style.color = alertConfig.enabled ? 'var(--green)' : 'var(--muted)';
         alertModal.classList.remove('open');
         showToast('✅ GPS 도착 알림 설정이 저장되었습니다 (시안)');
         renderMtraceDetail();
