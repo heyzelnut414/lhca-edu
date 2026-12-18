@@ -54,3 +54,14 @@ CREATE TABLE IF NOT EXISTS weather_snapshots (
   fetched_at TEXT NOT NULL DEFAULT (datetime('now', '+9 hours')),
   UNIQUE(sido, sigun)
 );
+
+CREATE TABLE IF NOT EXISTS disinfection_facilities (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  addr TEXT NOT NULL,
+  hours TEXT,
+  phone TEXT,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now', '+9 hours'))
+);

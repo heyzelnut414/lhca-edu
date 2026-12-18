@@ -579,34 +579,17 @@ async function handleIngestMafra(request, env) {
 }
 
 async function handleGetDisinfection(url, env) {
-  const apiKey = (env.MAFRA_API_KEY || '').trim();
-  if (!apiKey) {
-    return json({ error: 'MAFRA_API_KEY 시크릿이 설정되지 않았습니다.' }, 500);
-  }
   const q = (url.searchParams.get('q') || '').trim();
-  const apiUrl = `http://211.237.50.150:7080/openapi/${encodeURIComponent(apiKey)}/json/Grid_20220621000000000618_1/1/1000`;
-  const res = await fetch(apiUrl, { cf: { cacheTtl: 1800, cacheEverything: true } });
-  if (!res.ok) {
-    return json({ error: `MAFRA API 응답 오류 (HTTP ${res.status})` }, 502);
+  let sql = 'SELECT id, name, addr, hours, phone, lat, lng, updated_at FROM disinfection_facilities';
+  const params = [];
+  if (q) {
+    sql += ' WHERE addr LIKE ? OR name LIKE ?';
+    params.push(`%${q}%`, `%${q}%`);
   }
-  const data = await res.json();
-  const grid = data?.Grid_20220621000000000618_1;
-  if (!grid || grid.result?.code !== 'INFO-000') {
-    return json({ error: grid?.result?.message || '거점소독시설 데이터를 불러오지 못했습니다.' }, 502);
-  }
-  const items = (Array.isArray(grid.row) ? grid.row : [])
-    .map((r) => ({
-      name: String(r.PSTN_DSNF_PLC_NM || '').trim(),
-      addr: String(r.ADDR || '').trim(),
-      hours: String(r.OPER_HR || '').trim(),
-      phone: String(r.PIC_TELNO || '').trim(),
-      lat: Number(r.LAT),
-      lng: Number(r.LOT),
-    }))
-    .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng) && r.lat > 32 && r.lng > 124)
-    .filter((r) => !q || r.addr.includes(q) || r.name.includes(q));
-
-  return json({ total: grid.totalCnt ?? items.length, count: items.length, items });
+  sql += ' ORDER BY id ASC';
+  const { results } = await env.DB.prepare(sql).bind(...params).all();
+  const totalRow = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM disinfection_facilities').first();
+  return json({ total: totalRow?.cnt ?? results.length, count: results.length, items: results, source: 'MAFRA_D1' });
 }
 
 async function handleGetNews() {
