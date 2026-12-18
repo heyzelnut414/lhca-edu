@@ -298,19 +298,16 @@
     .recalc-float.on svg { color: #fff; }
     .recalc-float svg { width: 16px; height: 16px; stroke-width: 2; color: var(--primary); }
     .pin-dsnf {
-      width: 26px;
-      height: 26px;
-      border-radius: 8px;
-      background: #18a5a5;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: #03b26c;
       color: #fff;
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       border: 2.5px solid #fff;
-      box-shadow: 0 3px 10px rgba(0, 12, 30, 0.24);
+      box-shadow: 0 4px 12px rgba(0, 12, 30, 0.28);
     }
 
     /* Right Floating Route Rail (TDS) */
@@ -885,7 +882,7 @@
       <div class="map-fab-group">
         <button id="btn-dsnf" class="recalc-float on" type="button" title="거점소독시설 표시/숨김 (MAFRA 실시간)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:currentColor;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          소독소
+          <span id="dsnf-label">소독소</span>
         </button>
         <button id="btn-gps" class="recalc-float" type="button" title="현재 위치 기준 최단거리 재계산" aria-label="최단거리 재계산" style="width:44px; padding:0; justify-content:center;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="color:var(--g800);"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
@@ -1974,14 +1971,19 @@
     }
 
     async function loadDisinfection() {
+      const label = document.getElementById('dsnf-label');
+      if (label) label.textContent = '소독소...';
       try {
-        const res = await fetch('/api/disinfection');
+        const base = location.protocol === 'file:' ? 'https://aegisfarm-kr.aegisfarm-kr.workers.dev' : '';
+        const res = await fetch(`${base}/api/disinfection?t=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || '조회 실패');
-        dsnfItems = data.items || [];
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        dsnfItems = Array.isArray(data.items) ? data.items : [];
+        if (label) label.textContent = `소독소 ${dsnfItems.length}`;
         renderDisinfection();
       } catch (err) {
-        toast('거점소독시설 조회 실패');
+        if (label) label.textContent = '소독소 재시도';
+        toast(`거점소독시설 조회 실패: ${err?.message || '네트워크 오류'}`);
       }
     }
 
@@ -1991,13 +1993,15 @@
       if (!showDsnf) return;
       const icon = L.divIcon({
         className: '',
-        html: '<div class="pin-dsnf"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>',
-        iconSize: [26, 26],
-        iconAnchor: [13, 13],
+        html: '<div class="pin-dsnf"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>',
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
       });
       dsnfItems.forEach((d, idx) => {
-        const m = L.marker([d.lat, d.lng], { icon, zIndexOffset: -100 }).addTo(dsnfLayer);
-        m.bindTooltip(`${d.name} (${d.hours || '시간 확인'})`, { className: 'clean-tip', direction: 'top', offset: [0, -10] });
+        const lat = Number(d.lat), lng = Number(d.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        const m = L.marker([lat, lng], { icon, zIndexOffset: 200 }).addTo(dsnfLayer);
+        m.bindTooltip(`${d.name} (${d.hours || '시간 확인'})`, { className: 'clean-tip', direction: 'top', offset: [0, -12] });
         m.bindPopup(`
           <div>
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
@@ -2009,7 +2013,7 @@
             <div style="font-size:12px; color:var(--g500); margin-bottom:10px;">${d.addr}</div>
             <button type="button" class="act-btn btn-kakao" style="width:100%; height:34px;" onclick="window._naviDsnf(${idx})">카카오내비 길찾기</button>
           </div>
-        `, { offset: [0, -8] });
+        `, { offset: [0, -10] });
       });
     }
     window._naviDsnf = (idx) => { const d = dsnfItems[idx]; if (d) openKakaoNavi(d); };
@@ -2020,7 +2024,13 @@
       fitRouteBounds(getOrdered());
       loadDisinfection();
       setTimeout(initKakaoTestMap, 600);
-      document.getElementById('btn-dsnf').onclick = (e) => {
+      document.getElementById('btn-dsnf').onclick = async (e) => {
+        if (dsnfItems.length === 0) {
+          showDsnf = true;
+          e.currentTarget.classList.add('on');
+          await loadDisinfection();
+          return;
+        }
         showDsnf = !showDsnf;
         e.currentTarget.classList.toggle('on', showDsnf);
         renderDisinfection();

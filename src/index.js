@@ -589,7 +589,10 @@ async function handleGetDisinfection(url, env) {
   sql += ' ORDER BY id ASC';
   const { results } = await env.DB.prepare(sql).bind(...params).all();
   const totalRow = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM disinfection_facilities').first();
-  return json({ total: totalRow?.cnt ?? results.length, count: results.length, items: results, source: 'MAFRA_D1' });
+  return new Response(
+    JSON.stringify({ total: totalRow?.cnt ?? results.length, count: results.length, items: results, source: 'MAFRA_D1' }),
+    { status: 200, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+  );
 }
 
 async function handleGetNews() {
