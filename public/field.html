@@ -1501,6 +1501,176 @@
       user-select: none;
     }
     .excel-opt input { width: 16px; height: 16px; accent-color: var(--primary); }
+    .sched-pool-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 11px;
+      background: var(--weak-bg);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .sched-pool-reset {
+      border: none;
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--primary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .sched-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--g200);
+    }
+    .sched-sec-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--g700);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sched-sp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .sched-sp-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      height: 54px;
+      border-radius: 12px;
+      border: 1.5px solid var(--g200);
+      background: #fff;
+      color: var(--g800);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .sched-sp-btn span.cnt { font-size: 10.5px; font-weight: 500; color: var(--g500); }
+    .sched-sp-btn.active {
+      border-color: var(--primary);
+      background: var(--weak-bg);
+      color: var(--primary);
+    }
+    .sched-sp-btn.active span.cnt { color: var(--primary); }
+    .sched-count-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .sched-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--g50);
+      border: 1.5px solid var(--g200);
+      border-radius: 12px;
+      padding: 4px;
+    }
+    .sched-stepper button {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--g900);
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 12, 30, 0.06);
+    }
+    .sched-stepper button:hover { background: var(--g100); }
+    .sched-stepper input {
+      width: 44px;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--g900);
+      outline: none;
+    }
+    .sched-presets {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .sched-preset-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--g200);
+      background: #fff;
+      color: var(--g700);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sched-preset-btn.active {
+      background: var(--g900);
+      border-color: var(--g900);
+      color: #fff;
+    }
+    .sched-rec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .sched-rec-card {
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--g200);
+      background: #fff;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .sched-rec-card.active {
+      border-color: var(--primary);
+      background: rgba(49, 130, 246, 0.06);
+      box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.1);
+    }
+    .sched-rec-tag { font-size: 11px; font-weight: 700; color: var(--g500); margin-bottom: 3px; display: block; }
+    .sched-rec-card.active .sched-rec-tag { color: var(--primary); }
+    .sched-rec-time { font-size: 16px; font-weight: 700; color: var(--g900); letter-spacing: -0.02em; margin-bottom: 2px; }
+    .sched-rec-sub { font-size: 11px; color: var(--g500); line-height: 1.35; }
+    .sched-alt-btn {
+      width: 100%;
+      height: 36px;
+      margin-top: 6px;
+      border: none;
+      background: transparent;
+      color: var(--g600);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .sched-alt-btn:hover { background: var(--g100); color: var(--g900); }
   </style>
 </head>
 <body>
@@ -1673,36 +1843,69 @@
         </div>
       </div>
 
-      <!-- 스케줄 추가 (엑셀 업로드) Modal -->
+      <!-- 스케줄 추가 (엑셀 업로드 + 당일 추천 일정) Modal -->
       <div class="modal-bg" id="modal-sched-excel">
-        <div class="modal" style="max-width:460px;">
+        <div class="modal" style="max-width:460px; max-height:90dvh; overflow-y:auto;">
           <div class="modal-head">
             <h3>스케줄 추가</h3>
             <button class="icon-btn close-modal" data-target="modal-sched-excel" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <span style="font-size:12.5px; color:var(--g600);">엑셀 파일로 방문 스케줄을 한 번에 업데이트해요.</span>
-            <button type="button" id="btn-excel-template" class="act-btn" style="height:30px; padding:0 10px; font-size:11.5px; flex-shrink:0;">양식 다운로드</button>
+          <div class="sched-pool-bar" id="sched-pool-bar">
+            <span id="sched-pool-text">예시 농가 100호 사용 중 (소 40 · 돼지 30 · 닭 30)</span>
+            <button type="button" id="btn-sched-pool-reset" class="sched-pool-reset" style="display:none;">예시 100호로</button>
           </div>
-          <label class="excel-dropzone" id="excel-dropzone">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12px; color:var(--g500);">엑셀을 올리면 해당 농가 목록으로 교체돼요.</span>
+            <button type="button" id="btn-excel-template" class="act-btn" style="height:28px; padding:0 10px; font-size:11.5px; flex-shrink:0;">양식 다운로드</button>
+          </div>
+          <label class="excel-dropzone" id="excel-dropzone" style="padding:18px 14px; margin-top:8px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:22px; height:22px;">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <polyline points="14 2 14 8 20 8"/>
               <line x1="12" y1="18" x2="12" y2="12"/>
               <polyline points="9 15 12 12 15 15"/>
             </svg>
-            <span class="excel-drop-title" id="excel-drop-title">엑셀 파일을 선택하거나 끌어다 놓으세요</span>
-            <span class="excel-drop-sub" id="excel-drop-sub">.xlsx, .xls, .csv 지원 (열: 날짜, 농가명, 농가번호, 축종, 주소)</span>
+            <span class="excel-drop-title" id="excel-drop-title" style="font-size:13px;">엑셀 파일 선택 또는 드래그 (.xlsx, .xls, .csv)</span>
+            <span class="excel-drop-sub" id="excel-drop-sub" style="font-size:11.5px;">열: 날짜, 농가명, 농가번호, 축종, 주소</span>
             <input type="file" id="sched-excel-input" accept=".xlsx,.xls,.csv" />
           </label>
           <div id="sched-excel-preview" class="excel-preview" style="display:none;"></div>
-          <label class="excel-opt">
-            <input type="checkbox" id="sched-excel-replace" />
-            <span>같은 날짜의 기존 일정 덮어쓰기</span>
-          </label>
-          <button type="button" id="btn-sched-excel-apply" class="btn-full" disabled style="margin-top:12px; opacity:0.5;">스케줄 반영하기</button>
+
+          <div class="sched-section">
+            <div class="sched-sec-title">
+              <span>당일 추천 일정 설정</span>
+              <span style="font-weight:500; color:var(--g400);">오늘 (12/18) 기준</span>
+            </div>
+            <div class="sched-sp-grid" id="sched-sp-grid">
+              <button type="button" class="sched-sp-btn active" data-kind="all"><span>전체</span><span class="cnt" id="sp-cnt-all">100호</span></button>
+              <button type="button" class="sched-sp-btn" data-kind="cow"><span>소</span><span class="cnt" id="sp-cnt-cow">40호</span></button>
+              <button type="button" class="sched-sp-btn" data-kind="pig"><span>돼지</span><span class="cnt" id="sp-cnt-pig">30호</span></button>
+              <button type="button" class="sched-sp-btn" data-kind="chicken"><span>닭</span><span class="cnt" id="sp-cnt-chicken">30호</span></button>
+            </div>
+            <div class="sched-sec-title" style="margin-bottom:6px;">
+              <span>방문할 농가 호수</span>
+              <span id="sched-max-hint" style="font-weight:500; color:var(--g400);">최대 100호</span>
+            </div>
+            <div class="sched-count-bar">
+              <div class="sched-stepper">
+                <button type="button" id="sched-cnt-minus" aria-label="호수 줄이기">−</button>
+                <input type="number" id="sched-cnt-input" min="1" max="100" value="5" aria-label="방문 농가 호수" />
+                <button type="button" id="sched-cnt-plus" aria-label="호수 늘리기">+</button>
+              </div>
+              <div class="sched-presets" id="sched-presets">
+                <button type="button" class="sched-preset-btn" data-n="3">3호</button>
+                <button type="button" class="sched-preset-btn active" data-n="5">5호</button>
+                <button type="button" class="sched-preset-btn" data-n="7">7호</button>
+                <button type="button" class="sched-preset-btn" data-n="10">10호</button>
+              </div>
+            </div>
+            <div class="sched-rec-grid" id="sched-rec-grid"></div>
+          </div>
+
+          <button type="button" id="btn-sched-rec-apply" class="btn-full" style="margin-top:14px;">오늘 일정에 5호 반영하기</button>
+          <button type="button" id="btn-sched-excel-apply" class="sched-alt-btn" style="display:none;">엑셀 날짜 그대로 전체 반영하기</button>
         </div>
       </div>
 
@@ -3783,14 +3986,165 @@
         }
       });
 
-      // 스케줄 추가 (엑셀 업로드) 모달 로직
+      // 스케줄 추가 (예시 100호 + 엑셀 업로드 + 당일 추천 일정) 모달 로직
+      const WORK_MIN = { cow: 20, pig: 45, chicken: 30 };
+      const DSNF_MIN_EACH = 15;
+      const SAMPLE_POOL_100 = [
+        ...FARM_DB.filter((f) => f.kind === 'cow').slice(0, 40),
+        ...FARM_DB.filter((f) => f.kind === 'pig').slice(0, 30),
+        ...FARM_DB.filter((f) => f.kind === 'chicken').slice(0, 30),
+      ];
+      let schedPool = SAMPLE_POOL_100;
+      let schedPoolLabel = '';
       let parsedExcelRows = [];
+      let schedKind = 'all';
+      let schedCount = 5;
+      let schedStrategy = 'shortest';
+      let schedPlans = { shortest: null, priority: null };
+
       const excelInput = document.getElementById('sched-excel-input');
       const excelDrop = document.getElementById('excel-dropzone');
       const excelTitle = document.getElementById('excel-drop-title');
       const excelSub = document.getElementById('excel-drop-sub');
       const excelPreview = document.getElementById('sched-excel-preview');
       const excelApplyBtn = document.getElementById('btn-sched-excel-apply');
+      const recApplyBtn = document.getElementById('btn-sched-rec-apply');
+      const cntInput = document.getElementById('sched-cnt-input');
+
+      function estDriveMin(a, b) {
+        if (!a || !b) return 0;
+        return Math.max(3, Math.round(((distKm(a, b) * 1.38) / 38) * 60));
+      }
+      function fmtMin(m) {
+        const h = Math.floor(m / 60), r = m % 60;
+        return h > 0 ? (r > 0 ? `${h}시간 ${r}분` : `${h}시간`) : `${r}분`;
+      }
+      function buildPlanByCount(pool, count, strategy) {
+        const riskRank = { high: 3, medium: 2, low: 1 };
+        const chosen = [];
+        const used = new Set();
+        let cur = MY_POS;
+        let driveMin = 0;
+        let startDsnfObj = null;
+        if (dsnfItems.length) {
+          let best = Infinity;
+          for (const d of dsnfItems) {
+            const lat = Number(d.lat), lng = Number(d.lng);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+            const dist = distKm(MY_POS, { lat, lng });
+            if (dist < best) { best = dist; startDsnfObj = { lat, lng }; }
+          }
+          if (startDsnfObj) { driveMin += estDriveMin(MY_POS, startDsnfObj); cur = startDsnfObj; }
+        }
+        const limit = Math.min(count, pool.length);
+        while (chosen.length < limit) {
+          const cands = pool.filter((f) => !used.has(f.farmNo || f.id || f.name));
+          if (!cands.length) break;
+          cands.sort((a, b) => {
+            if (strategy === 'priority') {
+              const rd = (riskRank[b.risk] || 1) - (riskRank[a.risk] || 1);
+              if (rd !== 0) return rd;
+            }
+            return distKm(cur, a) - distKm(cur, b);
+          });
+          const pick = cands[0];
+          driveMin += estDriveMin(cur, pick);
+          chosen.push(pick);
+          used.add(pick.farmNo || pick.id || pick.name);
+          cur = pick;
+        }
+        let dsnfMin = 0;
+        if (chosen.length) {
+          if (dsnfItems.length) {
+            let best = Infinity, endObj = null;
+            for (const d of dsnfItems) {
+              const lat = Number(d.lat), lng = Number(d.lng);
+              if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+              const cost = distKm(cur, { lat, lng }) + distKm({ lat, lng }, START_DEFAULT);
+              if (cost < best) { best = cost; endObj = { lat, lng }; }
+            }
+            driveMin += endObj ? estDriveMin(cur, endObj) + estDriveMin(endObj, START_DEFAULT) : estDriveMin(cur, START_DEFAULT);
+            dsnfMin = (startDsnfObj ? DSNF_MIN_EACH : 0) + (endObj ? DSNF_MIN_EACH : 0);
+          } else {
+            driveMin += estDriveMin(cur, START_DEFAULT);
+          }
+        }
+        const workMin = chosen.reduce((sum, f) => sum + (WORK_MIN[f.kind] || 20), 0);
+        const totalMin = chosen.length ? driveMin + workMin + dsnfMin : 0;
+        const highCnt = chosen.filter((f) => f.risk === 'high').length;
+        return { farms: chosen, driveMin, workMin, dsnfMin, totalMin, highCnt };
+      }
+
+      function renderSchedModalState() {
+        const cows = schedPool.filter((f) => f.kind === 'cow').length;
+        const pigs = schedPool.filter((f) => f.kind === 'pig').length;
+        const chks = schedPool.filter((f) => f.kind === 'chicken').length;
+        const poolText = document.getElementById('sched-pool-text');
+        const resetBtn = document.getElementById('btn-sched-pool-reset');
+        if (poolText) {
+          poolText.textContent = schedPoolLabel
+            ? `${schedPoolLabel} (${schedPool.length}호 · 소 ${cows} · 돼지 ${pigs} · 닭 ${chks})`
+            : `예시 농가 ${schedPool.length}호 사용 중 (소 ${cows} · 돼지 ${pigs} · 닭 ${chks})`;
+        }
+        if (resetBtn) resetBtn.style.display = schedPoolLabel ? 'inline-block' : 'none';
+        document.getElementById('sp-cnt-all').textContent = `${schedPool.length}호`;
+        document.getElementById('sp-cnt-cow').textContent = `${cows}호`;
+        document.getElementById('sp-cnt-pig').textContent = `${pigs}호`;
+        document.getElementById('sp-cnt-chicken').textContent = `${chks}호`;
+        document.querySelectorAll('#sched-sp-grid .sched-sp-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.kind === schedKind);
+        });
+
+        const filtered = schedKind === 'all' ? schedPool : schedPool.filter((f) => f.kind === schedKind);
+        const maxN = Math.max(1, filtered.length);
+        schedCount = Math.max(1, Math.min(schedCount, maxN));
+        if (cntInput) { cntInput.max = String(maxN); cntInput.value = String(schedCount); }
+        const hint = document.getElementById('sched-max-hint');
+        if (hint) hint.textContent = `최대 ${filtered.length}호`;
+        document.querySelectorAll('#sched-presets .sched-preset-btn').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.n) === schedCount);
+          b.disabled = Number(b.dataset.n) > filtered.length;
+          b.style.opacity = b.disabled ? '0.4' : '1';
+        });
+
+        const grid = document.getElementById('sched-rec-grid');
+        if (!filtered.length) {
+          schedPlans = { shortest: null, priority: null };
+          if (grid) grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; font-size:12px; color:var(--g500); padding:14px;">선택한 축종의 농가가 없어요.</div>';
+          if (recApplyBtn) { recApplyBtn.disabled = true; recApplyBtn.style.opacity = '0.5'; }
+          return;
+        }
+        const shortest = buildPlanByCount(filtered, schedCount, 'shortest');
+        const priority = buildPlanByCount(filtered, schedCount, 'priority');
+        schedPlans = { shortest, priority };
+        if (grid) {
+          grid.innerHTML = `
+            <button type="button" class="sched-rec-card ${schedStrategy === 'shortest' ? 'active' : ''}" data-strategy="shortest">
+              <span class="sched-rec-tag">최단거리 추천</span>
+              <div class="sched-rec-time">총 ${fmtMin(shortest.totalMin)}</div>
+              <div class="sched-rec-sub">이동 ${fmtMin(shortest.driveMin)} · 작업 ${fmtMin(shortest.workMin)}${shortest.dsnfMin ? ` · 소독 ${shortest.dsnfMin}분` : ''}</div>
+            </button>
+            <button type="button" class="sched-rec-card ${schedStrategy === 'priority' ? 'active' : ''}" data-strategy="priority">
+              <span class="sched-rec-tag">방역 우선 추천</span>
+              <div class="sched-rec-time">총 ${fmtMin(priority.totalMin)}</div>
+              <div class="sched-rec-sub">고위험 ${priority.highCnt}호 · 이동 ${fmtMin(priority.driveMin)} · 작업 ${fmtMin(priority.workMin)}</div>
+            </button>
+          `;
+          grid.querySelectorAll('.sched-rec-card').forEach((c) => {
+            c.onclick = () => { schedStrategy = c.dataset.strategy; renderSchedModalState(); };
+          });
+        }
+        if (recApplyBtn) {
+          recApplyBtn.disabled = false;
+          recApplyBtn.style.opacity = '1';
+          const stratLabel = schedStrategy === 'priority' ? '방역 우선' : '최단거리';
+          recApplyBtn.textContent = `오늘 일정에 ${stratLabel} ${schedCount}호 반영하기`;
+        }
+        if (excelApplyBtn) {
+          excelApplyBtn.style.display = parsedExcelRows.length ? 'block' : 'none';
+          excelApplyBtn.textContent = `엑셀 날짜 그대로 전체 ${parsedExcelRows.length}호 반영하기`;
+        }
+      }
 
       function normalizeExcelDate(val) {
         if (!val && val !== 0) return activeDate || TODAY_DATE;
@@ -3812,13 +4166,15 @@
         return 'cow';
       }
 
-      function resetExcelModal() {
+      function resetToSamplePool() {
+        schedPool = SAMPLE_POOL_100;
+        schedPoolLabel = '';
         parsedExcelRows = [];
         if (excelInput) excelInput.value = '';
-        if (excelTitle) excelTitle.textContent = '엑셀 파일을 선택하거나 끌어다 놓으세요';
-        if (excelSub) excelSub.textContent = '.xlsx, .xls, .csv 지원 (열: 날짜, 농가명, 농가번호, 축종, 주소)';
+        if (excelTitle) excelTitle.textContent = '엑셀 파일 선택 또는 드래그 (.xlsx, .xls, .csv)';
+        if (excelSub) excelSub.textContent = '열: 날짜, 농가명, 농가번호, 축종, 주소';
         if (excelPreview) { excelPreview.style.display = 'none'; excelPreview.innerHTML = ''; }
-        if (excelApplyBtn) { excelApplyBtn.disabled = true; excelApplyBtn.style.opacity = '0.5'; excelApplyBtn.textContent = '스케줄 반영하기'; }
+        renderSchedModalState();
       }
 
       async function handleExcelFile(file) {
@@ -3850,50 +4206,139 @@
             if (isWeekendDate(date)) { weekendSkipped++; continue; }
             const speciesRaw = String(pick('축종', '가축', '종류')).trim();
             const kind = normalizeExcelKind(speciesRaw);
+            const matchedDb = FARM_DB.find((x) => (farmNo && x.farmNo === farmNo) || x.name === name || x.name.includes(name));
+            const town = HS_TOWNS[rows.length % HS_TOWNS.length];
             rows.push({
+              ...(matchedDb || {}),
               date,
-              name: name || `농가 ${farmNo}`,
-              farmNo,
+              name: name || matchedDb?.name || `농가 ${farmNo}`,
+              farmNo: farmNo || matchedDb?.farmNo || String(309000 + rows.length),
               kind,
-              species: speciesRaw || speciesLabel(kind),
-              owner: String(pick('축주명', '축주', '대표자')).trim(),
-              phone: String(pick('전화번호', '연락처', '휴대폰')).trim(),
-              addr: String(pick('주소', '소재지', '도로명주소')).trim(),
-              memo: String(pick('특이사항', '메모', '비고')).trim(),
+              species: speciesRaw || matchedDb?.species || speciesLabel(kind),
+              owner: String(pick('축주명', '축주', '대표자')).trim() || matchedDb?.owner || '축주',
+              phone: String(pick('전화번호', '연락처', '휴대폰')).trim() || matchedDb?.phone || '010-0000-0000',
+              addr: String(pick('주소', '소재지', '도로명주소')).trim() || matchedDb?.addr || `충남 홍성군 ${town.name}`,
+              memo: String(pick('특이사항', '메모', '비고')).trim() || matchedDb?.memo || '엑셀 스케줄 등록 농가',
+              lat: matchedDb ? matchedDb.lat : town.lat,
+              lng: matchedDb ? matchedDb.lng : town.lng,
+              risk: matchedDb ? matchedDb.risk : (kind === 'pig' ? 'high' : 'low'),
+              _needsGeo: !matchedDb,
             });
           }
           parsedExcelRows = rows;
-          excelTitle.textContent = file.name;
-          excelSub.textContent = weekendSkipped > 0
-            ? `평일 ${rows.length}호 확인됨 (주말 ${weekendSkipped}건 자동 제외)`
-            : `총 ${rows.length}호 확인됨`;
           if (rows.length > 0) {
-            const shown = rows.slice(0, 8).map((r) => `
+            schedPool = rows;
+            schedPoolLabel = file.name;
+            excelTitle.textContent = file.name;
+            excelSub.textContent = weekendSkipped > 0
+              ? `평일 ${rows.length}호 불러옴 (주말 ${weekendSkipped}건 제외)`
+              : `총 ${rows.length}호 불러옴`;
+            const shown = rows.slice(0, 4).map((r) => `
               <div class="excel-preview-row">
                 <span><strong>${r.date}</strong> · ${r.name}</span>
                 <span style="color:var(--g500);">${speciesLabel(r.kind)}</span>
               </div>`).join('');
-            const more = rows.length > 8 ? `<div style="text-align:center; color:var(--g500); padding-top:6px;">외 ${rows.length - 8}호</div>` : '';
+            const more = rows.length > 4 ? `<div style="text-align:center; color:var(--g500); padding-top:4px;">외 ${rows.length - 4}호</div>` : '';
             excelPreview.innerHTML = shown + more;
             excelPreview.style.display = 'block';
-            excelApplyBtn.disabled = false;
-            excelApplyBtn.style.opacity = '1';
-            excelApplyBtn.textContent = `${rows.length}호 스케줄 반영하기`;
           } else {
             excelPreview.innerHTML = '<div style="color:var(--red500); text-align:center;">등록할 평일 농가 데이터가 없어요. 열 이름을 확인해 주세요.</div>';
             excelPreview.style.display = 'block';
-            excelApplyBtn.disabled = true;
-            excelApplyBtn.style.opacity = '0.5';
           }
+          renderSchedModalState();
         } catch {
           toast('엑셀 파일을 읽지 못했어요. 파일 형식을 확인해 주세요');
         }
       }
 
+      async function upsertFarmRecords(records, targetDateOverride = null) {
+        const base = location.protocol === 'file:' ? 'https://aegisfarm-kr.aegisfarm-kr.workers.dev' : '';
+        const ids = [];
+        for (let idx = 0; idx < records.length; idx++) {
+          const r = records[idx];
+          const useDate = targetDateOverride || r.date || TODAY_DATE;
+          let lat = r.lat, lng = r.lng, addr = r.addr;
+          if (r._needsGeo) {
+            try {
+              const gr = await fetch(`${base}/api/geocode?q=${encodeURIComponent(r.addr || `충남 홍성군 ${r.name}`)}`).then((res) => res.json());
+              if (gr.found) { lat = gr.lat; lng = gr.lng; if (!r.addr) addr = gr.addr; }
+            } catch {}
+          }
+          const matchedDb = FARM_DB.find((x) => (r.farmNo && x.farmNo === r.farmNo) || x.name === r.name);
+          const farmNo = r.farmNo || matchedDb?.farmNo || String(309000 + FARMS.length + idx);
+          let target = FARMS.find((f) => f.farmNo === farmNo);
+          if (target) {
+            target.date = useDate;
+            target.visited = false;
+            if (r.memo) target.memo = r.memo;
+          } else {
+            const src = matchedDb || r;
+            const kind = src.kind || r.kind || 'cow';
+            target = {
+              id: src.id || (Date.now() + idx),
+              date: useDate,
+              name: r.name || src.name,
+              owner: r.owner || src.owner || '축주',
+              phone: r.phone || src.phone || '010-0000-0000',
+              farmNo,
+              species: r.species || src.species || speciesLabel(kind),
+              kind,
+              sopKey: src.sopKey || (kind === 'pig' ? 'pig_fmd_all' : (kind === 'chicken' ? 'chicken_ai' : 'cow_fmd')),
+              risk: src.risk || r.risk || 'low',
+              addr: addr || src.addr,
+              lat: lat ?? src.lat,
+              lng: lng ?? src.lng,
+              chute: src.chute || (kind === 'pig' ? '일관사육' : (kind === 'chicken' ? '개방형 평사' : '유압 보정틀')),
+              memo: r.memo || src.memo || '',
+              cattle: src.cattle ? src.cattle.map((c) => ({ ...c, checked: false })) : (kind === 'cow' ? makeCattle(6000 + idx * 41, 18) : null),
+              pigGroups: src.pigGroups ? src.pigGroups.map((g) => ({ ...g, done: 0 })) : (kind === 'pig' ? [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }] : (kind === 'chicken' ? [{ label: '인후두·총배설강 스왑', target: 20, done: 0 }] : null)),
+              totalHeads: src.totalHeads || (kind === 'pig' ? 1000 : (kind === 'chicken' ? 10000 : 18)),
+              visited: false,
+            };
+            FARMS.push(target);
+          }
+          ids.push(target.id);
+        }
+        return ids;
+      }
+
       document.getElementById('btn-sched-excel')?.addEventListener('click', () => {
-        resetExcelModal();
+        renderSchedModalState();
         document.getElementById('modal-sched-excel')?.classList.add('open');
       });
+      document.getElementById('btn-sched-pool-reset')?.addEventListener('click', resetToSamplePool);
+      document.querySelectorAll('#sched-sp-grid .sched-sp-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { schedKind = btn.dataset.kind; renderSchedModalState(); });
+      });
+      document.getElementById('sched-cnt-minus')?.addEventListener('click', () => { schedCount = Math.max(1, schedCount - 1); renderSchedModalState(); });
+      document.getElementById('sched-cnt-plus')?.addEventListener('click', () => { schedCount = schedCount + 1; renderSchedModalState(); });
+      cntInput?.addEventListener('input', () => {
+        const v = parseInt(cntInput.value, 10);
+        if (Number.isFinite(v) && v >= 1) { schedCount = v; renderSchedModalState(); }
+      });
+      document.querySelectorAll('#sched-presets .sched-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { schedCount = Number(btn.dataset.n) || 5; renderSchedModalState(); });
+      });
+
+      recApplyBtn?.addEventListener('click', async () => {
+        const plan = schedPlans[schedStrategy];
+        if (!plan || !plan.farms.length) return;
+        recApplyBtn.disabled = true;
+        recApplyBtn.textContent = '동선 반영 중...';
+        FARMS.forEach((f) => { if (f.date === TODAY_DATE) f.date = null; });
+        const ids = await upsertFarmRecords(plan.farms, TODAY_DATE);
+        activeDate = TODAY_DATE;
+        calDate = TODAY_DATE;
+        mode = schedStrategy === 'priority' ? 'biosecurity' : 'shortest';
+        customOrderByDate[TODAY_DATE] = ids;
+        document.querySelectorAll('#mode-seg button').forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
+        document.getElementById('modal-sched-excel')?.classList.remove('open');
+        recApplyBtn.disabled = false;
+        renderRoute(getOrdered(TODAY_DATE));
+        setView('route');
+        toast(`오늘 일정에 추천 ${ids.length}호를 반영했어요`);
+      });
+
       excelInput?.addEventListener('change', (e) => handleExcelFile(e.target.files?.[0]));
       if (excelDrop) {
         excelDrop.addEventListener('dragover', (e) => { e.preventDefault(); excelDrop.classList.add('dragover'); });
@@ -3920,75 +4365,15 @@
         if (!parsedExcelRows.length) return;
         excelApplyBtn.disabled = true;
         excelApplyBtn.textContent = '좌표 확인 및 반영 중...';
-        const replace = !!document.getElementById('sched-excel-replace')?.checked;
         const dates = [...new Set(parsedExcelRows.map((r) => r.date))].sort();
-        if (replace) {
-          FARMS.forEach((f) => { if (dates.includes(f.date)) f.date = null; });
-        }
         dates.forEach((d) => { delete customOrderByDate[d]; });
-
-        const base = location.protocol === 'file:' ? 'https://aegisfarm-kr.aegisfarm-kr.workers.dev' : '';
-        let addedCount = 0;
-        for (const r of parsedExcelRows) {
-          const matchedDb = FARM_DB.find((x) => (r.farmNo && x.farmNo === r.farmNo) || x.name === r.name || x.name.includes(r.name));
-          let geo = null;
-          if (!matchedDb) {
-            const q = r.addr || `충남 홍성군 ${r.name}`;
-            try {
-              const gr = await fetch(`${base}/api/geocode?q=${encodeURIComponent(q)}`).then((res) => res.json());
-              if (gr.found) geo = gr;
-            } catch {}
-          }
-          const farmNo = r.farmNo || (matchedDb ? matchedDb.farmNo : String(309000 + FARMS.length + addedCount));
-          let target = FARMS.find((f) => f.farmNo === farmNo);
-          if (target) {
-            target.date = r.date;
-            target.visited = false;
-            if (r.memo) target.memo = r.memo;
-          } else if (matchedDb) {
-            target = {
-              ...matchedDb,
-              date: r.date,
-              visited: false,
-              memo: r.memo || matchedDb.memo,
-              cattle: matchedDb.cattle ? matchedDb.cattle.map((c) => ({ ...c, checked: false })) : null,
-              pigGroups: matchedDb.pigGroups ? matchedDb.pigGroups.map((g) => ({ ...g, done: 0 })) : null,
-            };
-            FARMS.push(target);
-          } else {
-            const town = HS_TOWNS[FARMS.length % HS_TOWNS.length];
-            const kind = r.kind;
-            target = {
-              id: Date.now() + addedCount,
-              date: r.date,
-              name: r.name,
-              owner: r.owner || '축주',
-              phone: r.phone || '010-0000-0000',
-              farmNo,
-              species: r.species,
-              kind,
-              sopKey: kind === 'pig' ? 'pig_fmd_all' : (kind === 'chicken' ? 'chicken_ai' : 'cow_fmd'),
-              risk: kind === 'pig' ? 'high' : 'low',
-              addr: r.addr || (geo ? geo.addr : `충남 홍성군 ${town.name}`),
-              lat: geo ? geo.lat : town.lat,
-              lng: geo ? geo.lng : town.lng,
-              chute: kind === 'pig' ? '일관사육' : (kind === 'chicken' ? '개방형 평사' : '유압 보정틀'),
-              memo: r.memo || '엑셀 스케줄 등록 농가',
-              cattle: kind === 'cow' ? makeCattle(6000 + addedCount * 41, 18) : null,
-              pigGroups: kind === 'pig' ? [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }] : (kind === 'chicken' ? [{ label: '인후두·총배설강 스왑', target: 20, done: 0 }] : null),
-              totalHeads: kind === 'pig' ? 1000 : (kind === 'chicken' ? 10000 : 18),
-            };
-            FARMS.push(target);
-          }
-          addedCount++;
-        }
-        const firstDate = dates[0];
-        if (firstDate) { activeDate = firstDate; calDate = firstDate; }
+        const ids = await upsertFarmRecords(parsedExcelRows, null);
+        if (dates[0]) { activeDate = dates[0]; calDate = dates[0]; }
         document.getElementById('modal-sched-excel')?.classList.remove('open');
-        resetExcelModal();
+        excelApplyBtn.disabled = false;
         render();
         setView('route');
-        toast(`엑셀에서 ${addedCount}호 스케줄을 반영했어요`);
+        toast(`엑셀에서 ${ids.length}호 스케줄을 반영했어요`);
       });
 
       setView('cal');
