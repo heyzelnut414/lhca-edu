@@ -984,6 +984,7 @@
     /* Calendar */
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
     .cal-dow { font-size: 11px; font-weight: 600; color: var(--g500); padding: 4px 0 8px; }
+    .cal-dow.weekend { color: var(--g300); }
     .cal-day {
       height: 40px;
       border-radius: 10px;
@@ -1002,6 +1003,7 @@
     .cal-day.selected { background: var(--g900); color: #fff; font-weight: 700; }
     .cal-day.selected .dot { background: #fff; }
     .cal-day.empty { pointer-events: none; }
+    .cal-day.weekend { color: var(--g300); pointer-events: none; cursor: default; }
     .dots { display: flex; gap: 3px; }
     .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--primary); }
     .dot.pig { background: var(--red500); }
@@ -1499,12 +1501,12 @@
       { id: 4, date: '2026-12-18', name: '광천 대풍양돈', owner: '강민혁', phone: '010-3456-7890', farmNo: '301004', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_all', risk: 'high', addr: '충남 홍성군 광천읍 신진리 45', lat: 36.515530, lng: 126.631017, chute: '일관사육', memo: '방역복·장화 2중 교체 필수', pigGroups: [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }], totalHeads: 1450 },
       { id: 5, date: '2026-12-18', name: '은하 돼지영농', owner: '최정호', phone: '010-5678-9012', farmNo: '301005', species: '돼지', kind: 'pig', sopKey: 'pig_asf', risk: 'high', addr: '충남 홍성군 은하면 대천리', lat: 36.531833, lng: 126.591829, chute: '일관사육', memo: 'ASF 정기예찰 — 폐사체·고열축 우선 채취', pigGroups: [{ label: '모돈', target: 5, done: 0 }, { label: '비육돈', target: 5, done: 0 }], totalHeads: 980 },
 
-      // --- 2026-12-19 (내일: 소 3, 돼지 2) ---
-      { id: 6, date: '2026-12-19', name: '홍북 청정축산', owner: '조은별', phone: '010-8234-5671', farmNo: '301006', species: '육우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 홍북읍 상하리', lat: 36.633862, lng: 126.654214, chute: '유압 보정틀', memo: '신축 축사, 자동 소독기 가동 중', cattle: makeCattle(5109, rand10to50()) },
-      { id: 7, date: '2026-12-19', name: '갈산 솔밭한우', owner: '서동현', phone: '010-9345-6782', farmNo: '301007', species: '한우', kind: 'cow', sopKey: 'cow_brucella', risk: 'medium', addr: '충남 홍성군 갈산면 상촌리 39', lat: 36.605478, lng: 126.554078, chute: '수동 보정틀', memo: '출하 예정 개체 거래전 검사', cattle: makeCattle(6642, rand10to50()) },
-      { id: 8, date: '2026-12-19', name: '결성 들녘농장', owner: '임태준', phone: '010-4456-7893', farmNo: '301008', species: '한우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 결성면 교항리', lat: 36.584582, lng: 126.536723, chute: '유압 보정틀', memo: '진입로 완만, 주차 공간 여유', cattle: makeCattle(7901, rand10to50()) },
-      { id: 9, date: '2026-12-19', name: '장곡 산마루돈사', owner: '정수진', phone: '010-6789-0123', farmNo: '301009', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_fin', risk: 'high', addr: '충남 홍성군 장곡면 도산리 61', lat: 36.511799, lng: 126.704245, chute: '비육전문', memo: '오후 1시 이후 방문 선호', pigGroups: [{ label: '비육돈', target: 16, done: 0 }], totalHeads: 1120 },
-      { id: 10, date: '2026-12-19', name: '서부 하늘양돈', owner: '배지훈', phone: '010-5567-8904', farmNo: '301010', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_all', risk: 'high', addr: '충남 홍성군 서부면 이호리', lat: 36.577296, lng: 126.506690, chute: '일관사육', memo: '대규모 농장 — 소독 철저', pigGroups: [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }], totalHeads: 2100 },
+      // --- 2026-12-22 (화: 소 3, 돼지 2) ---
+      { id: 6, date: '2026-12-22', name: '홍북 청정축산', owner: '조은별', phone: '010-8234-5671', farmNo: '301006', species: '육우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 홍북읍 상하리', lat: 36.633862, lng: 126.654214, chute: '유압 보정틀', memo: '신축 축사, 자동 소독기 가동 중', cattle: makeCattle(5109, rand10to50()) },
+      { id: 7, date: '2026-12-22', name: '갈산 솔밭한우', owner: '서동현', phone: '010-9345-6782', farmNo: '301007', species: '한우', kind: 'cow', sopKey: 'cow_brucella', risk: 'medium', addr: '충남 홍성군 갈산면 상촌리 39', lat: 36.605478, lng: 126.554078, chute: '수동 보정틀', memo: '출하 예정 개체 거래전 검사', cattle: makeCattle(6642, rand10to50()) },
+      { id: 8, date: '2026-12-22', name: '결성 들녘농장', owner: '임태준', phone: '010-4456-7893', farmNo: '301008', species: '한우', kind: 'cow', sopKey: 'cow_fmd', risk: 'low', addr: '충남 홍성군 결성면 교항리', lat: 36.584582, lng: 126.536723, chute: '유압 보정틀', memo: '진입로 완만, 주차 공간 여유', cattle: makeCattle(7901, rand10to50()) },
+      { id: 9, date: '2026-12-22', name: '장곡 산마루돈사', owner: '정수진', phone: '010-6789-0123', farmNo: '301009', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_fin', risk: 'high', addr: '충남 홍성군 장곡면 도산리 61', lat: 36.511799, lng: 126.704245, chute: '비육전문', memo: '오후 1시 이후 방문 선호', pigGroups: [{ label: '비육돈', target: 16, done: 0 }], totalHeads: 1120 },
+      { id: 10, date: '2026-12-22', name: '서부 하늘양돈', owner: '배지훈', phone: '010-5567-8904', farmNo: '301010', species: '돼지', kind: 'pig', sopKey: 'pig_fmd_all', risk: 'high', addr: '충남 홍성군 서부면 이호리', lat: 36.577296, lng: 126.506690, chute: '일관사육', memo: '대규모 농장 — 소독 철저', pigGroups: [{ label: '비육돈', target: 16, done: 0 }, { label: '모돈·종돈', target: 3, done: 0 }], totalHeads: 2100 },
 
       // --- 2026-12-21 (월: 닭 1, 소 1, 돼지 1) ---
       { id: 51, date: '2026-12-21', name: '홍성 황금빛양계', owner: '윤미영', phone: '010-6112-3344', farmNo: '301051', species: '닭', kind: 'chicken', sopKey: 'chicken_ai', risk: 'medium', addr: '충남 홍성군 홍성읍 남장리', lat: 36.584298, lng: 126.661099, chute: '개방형 평사', memo: 'AI 정기예찰 — 인후두·총배설강 스왑', pigGroups: [{ label: '인후두·총배설강 스왑', target: 20, done: 0 }, { label: '혈청', target: 20, done: 0 }], totalHeads: 12000 },
@@ -1574,7 +1576,12 @@
     let selectedId = 1;
     let tagQuery = '';
     let showAllCattle = false;
-    let calDate = '2026-12-19';
+    let calDate = '2026-12-21';
+    function isWeekendDate(ds) {
+      if (!ds) return false;
+      const dow = new Date(ds + 'T00:00:00').getDay();
+      return dow === 0 || dow === 6;
+    }
     let alertCfg = { enabled: true, ch: 'kakao', prev: true, t30: true, t10: true };
     let map = null;
     let roadOverlays = [];
@@ -1897,6 +1904,33 @@
       } else {
         panWithOffset();
       }
+    }
+
+    function fitLegBounds(segIdx, fallbackLat, fallbackLng) {
+      if (!map || !window.kakao) return;
+      if (focusTimer) { clearTimeout(focusTimer); focusTimer = null; }
+      const totalSegs = currentWaypoints.length - 1;
+      const idx = (segIdx >= 0 && segIdx < totalSegs) ? segIdx : (segIdx === totalSegs && totalSegs > 0 ? totalSegs - 1 : -1);
+      const a = currentWaypoints[idx];
+      const b = currentWaypoints[idx + 1];
+      if (!a || !b) {
+        if (fallbackLat != null && fallbackLng != null) focusPoint(fallbackLat, fallbackLng, 4);
+        return;
+      }
+      const bounds = new kakao.maps.LatLngBounds();
+      const seg = lastRouteSegments?.[idx];
+      if (Array.isArray(seg?.coords) && seg.coords.length >= 2) {
+        seg.coords.forEach(([lat, lng]) => bounds.extend(new kakao.maps.LatLng(lat, lng)));
+      }
+      bounds.extend(new kakao.maps.LatLng(a.lat, a.lng));
+      bounds.extend(new kakao.maps.LatLng(b.lat, b.lng));
+      const mapNode = map.getNode?.();
+      const mapW = mapNode?.clientWidth || window.innerWidth;
+      const mapH = mapNode?.clientHeight || window.innerHeight;
+      const isWide = mapW >= 900;
+      const padRight = isWide ? (document.querySelector('.rail')?.getBoundingClientRect().width || 348) + 64 : 52;
+      const padBottom = isWide ? 84 : Math.round(mapH * 0.48) + 28;
+      map.setBounds(bounds, 180, padRight, padBottom, 84);
     }
 
     function updateMyLocation(silent = false) {
@@ -2259,7 +2293,12 @@
       startEl.onmouseleave = hideTip;
       startEl.onclick = (e) => {
         e.stopPropagation();
-        focusPoint(MY_POS.lat, MY_POS.lng, 4);
+        if (currentWaypoints.length >= 2) {
+          drawStraightRoute(currentWaypoints, currentHasDsnf, 0);
+          fitLegBounds(0, MY_POS.lat, MY_POS.lng);
+        } else {
+          focusPoint(MY_POS.lat, MY_POS.lng, 4);
+        }
       };
       pinOverlays.push(new kakao.maps.CustomOverlay({
         map, position: new kakao.maps.LatLng(MY_POS.lat, MY_POS.lng),
@@ -2295,7 +2334,7 @@
           const nextSegIdx = hasDsnf ? activeIdx + 2 : activeIdx + 1;
           drawStraightRoute(currentWaypoints, currentHasDsnf, nextSegIdx);
           openPopup(f.lat, f.lng, buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf));
-          focusPoint(f.lat, f.lng, 4);
+          fitLegBounds(nextSegIdx, f.lat, f.lng);
         };
         const ov = new kakao.maps.CustomOverlay({
           map, position: new kakao.maps.LatLng(f.lat, f.lng),
@@ -2462,7 +2501,6 @@
           if (willExpand) {
             const f = FARMS.find((x) => x.id === id);
             if (f) {
-              focusPoint(f.lat, f.lng, 4);
               const activeFarms = ordered.filter((x) => !getFarmProgress(x).isDone);
               const activeIdx = activeFarms.findIndex((x) => x.id === id);
               if (activeIdx >= 0) {
@@ -2470,6 +2508,9 @@
                 const nextSegIdx = hasDsnf ? activeIdx + 2 : activeIdx + 1;
                 drawStraightRoute(currentWaypoints, currentHasDsnf, nextSegIdx);
                 openPopup(f.lat, f.lng, buildFarmPopupHtml(f, `${origIdx + 1}. `, activeIdx, activeFarms, hasDsnf));
+                fitLegBounds(nextSegIdx, f.lat, f.lng);
+              } else {
+                focusPoint(f.lat, f.lng, 4);
               }
             }
           }
@@ -2644,7 +2685,8 @@
       for (let i = 0; i < first; i++) cells += '<div class="cal-day empty"></div>';
       for (let d = 1; d <= days; d++) {
         const ds = `2026-12-${String(d).padStart(2, '0')}`;
-        const dayFarms = FARMS.filter((f) => f.date === ds);
+        const weekend = isWeekendDate(ds);
+        const dayFarms = weekend ? [] : FARMS.filter((f) => f.date === ds);
         const hasCow = dayFarms.some((f) => f.kind === 'cow');
         const hasPig = dayFarms.some((f) => f.kind === 'pig');
         const hasChicken = dayFarms.some((f) => f.kind === 'chicken');
@@ -2653,7 +2695,7 @@
           hasPig ? '<span class="dot pig"></span>' : '',
           hasChicken ? '<span class="dot chicken"></span>' : '',
         ].join('');
-        cells += `<div class="cal-day ${ds === TODAY_DATE ? 'today' : ''} ${ds === calDate ? 'selected' : ''}" data-d="${ds}"><span>${d}</span><div class="dots">${dots}</div></div>`;
+        cells += `<div class="cal-day ${weekend ? 'weekend' : ''} ${ds === TODAY_DATE ? 'today' : ''} ${!weekend && ds === calDate ? 'selected' : ''}" ${weekend ? 'aria-disabled="true"' : `data-d="${ds}"`}><span>${d}</span><div class="dots">${dots}</div></div>`;
       }
 
       const dayFarms = getOrdered(calDate);
@@ -2667,7 +2709,7 @@
             <button id="btn-new-sc" class="act-btn primary" type="button" style="height:28px;">일정 추가</button>
           </div>
           <div class="cal-grid">
-            ${dows.map((w) => `<div class="cal-dow">${w}</div>`).join('')}
+            ${dows.map((w, i) => `<div class="cal-dow ${i === 0 || i === 6 ? 'weekend' : ''}">${w}</div>`).join('')}
             ${cells}
           </div>
           <div style="display:flex; justify-content:center; gap:12px; margin-top:10px; font-size:10.5px; color:var(--ink-3);">
@@ -3054,6 +3096,7 @@
         const farm = document.getElementById('sc-farm').value.trim();
         if (!farm) return toast('농가명을 입력하세요');
         const date = document.getElementById('sc-date').value;
+        if (isWeekendDate(date)) return toast('주말에는 일정을 등록할 수 없어요');
         const species = document.getElementById('sc-species').value;
         const kind = species === '돼지' ? 'pig' : species === '닭' ? 'chicken' : 'cow';
         const sopKey = document.getElementById('sc-sop').value;
