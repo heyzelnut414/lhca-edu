@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>가축위생방역지원본부 — 현장 채혈 동선</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>팜스플러스 — 가축위생방역지원본부</title>
   <link rel="icon" type="image/png" href="/lhca-official-logo.png" />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
@@ -79,6 +81,7 @@
     .stage {
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -98,8 +101,9 @@
       background: #E4E3DD;
     }
     body.preview-tab11 .app-shell {
-      width: min(1280px, calc(100vw - 48px));
-      height: min(800px, calc(100vh - 48px));
+      width: min(1280px, calc(100vw - 48px), calc((100dvh - 48px) * 1.6));
+      max-height: min(800px, calc(100dvh - 48px));
+      height: auto;
       aspect-ratio: 16 / 10;
       border-radius: 26px;
       border: 10px solid #1C1C1E;
@@ -1143,15 +1147,16 @@
       .map-fab-group { bottom: calc(44% + 22px); right: 12px; }
     }
 
-    /* Full-Screen Login & AI Briefing Overlays */
+    /* Full-Screen Login & AI Briefing Overlays (scoped inside app-shell for tablet frame) */
     .login-screen {
-      position: fixed;
+      position: absolute;
       inset: 0;
       z-index: 9000;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      overflow-y: auto;
       background:
         linear-gradient(180deg, rgba(240, 246, 242, 0.36) 0%, rgba(20, 38, 28, 0.34) 100%),
         url('/login-bg.jpg') center / cover no-repeat,
@@ -1203,13 +1208,13 @@
     }
     .login-input {
       width: 100%;
-      height: 46px;
-      border-radius: 13px;
+      height: 50px;
+      border-radius: 14px;
       border: 1.5px solid var(--g200);
       background: #fff;
-      padding: 0 14px;
+      padding: 0 16px;
       font-family: inherit;
-      font-size: 15px;
+      font-size: 16px;
       color: var(--g900);
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -1228,16 +1233,17 @@
     }
     .login-btn {
       width: 100%;
-      height: 48px;
+      height: 52px;
       border: none;
       border-radius: 14px;
       background: var(--primary);
       color: #fff;
       font-family: inherit;
-      font-size: 15.5px;
+      font-size: 16px;
       font-weight: 700;
       letter-spacing: -0.01em;
       cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
       transition: background-color 0.15s ease, transform 0.12s ease;
     }
     .login-btn:hover { background: var(--primary-hover); }
@@ -1249,13 +1255,14 @@
     }
 
     .briefing-screen {
-      position: fixed;
+      position: absolute;
       inset: 0;
       z-index: 8900;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      overflow-y: auto;
       background: rgba(15, 23, 42, 0.18);
       backdrop-filter: blur(18px) saturate(1.25);
       -webkit-backdrop-filter: blur(18px) saturate(1.25);
@@ -1431,56 +1438,56 @@
   </style>
 </head>
 <body>
-  <!-- Full-Screen Login Overlay -->
-  <div class="login-screen" id="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-heading">
-    <div class="login-card">
-      <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" class="login-logo" />
-      <p class="login-sub" id="login-heading">팜스플러스</p>
-      <form id="login-form" novalidate>
-        <div class="login-field">
-          <label for="login-id">ID</label>
-          <input type="text" id="login-id" class="login-input" placeholder="아이디 입력" autocomplete="username" autofocus />
-        </div>
-        <div class="login-field">
-          <label for="login-pw">PW</label>
-          <input type="password" id="login-pw" class="login-input" placeholder="비밀번호 입력" autocomplete="current-password" />
-        </div>
-        <div class="login-err" id="login-err" role="alert"></div>
-        <button type="submit" class="login-btn">로그인</button>
-      </form>
-      <div class="login-foot">가축위생방역지원본부 · 현장 방역사 전용</div>
-    </div>
-  </div>
-
-  <!-- AI Assistant Welcome & Daily Briefing Overlay -->
-  <div class="briefing-screen" id="briefing-screen" role="dialog" aria-modal="true" aria-labelledby="brief-greeting">
-    <div class="briefing-card">
-      <div class="brief-top">
-        <div class="brief-agent">
-          <span class="brief-orb" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3v18"/>
-              <path d="M8 8v8"/>
-              <path d="M16 8v8"/>
-              <path d="M4 11v2"/>
-              <path d="M20 11v2"/>
-            </svg>
-          </span>
-          <span class="brief-agent-name">AI 방역 비서</span>
-        </div>
-        <button type="button" class="brief-tts-btn" id="btn-brief-tts" aria-pressed="false">음성 듣기</button>
-      </div>
-      <h2 class="brief-greeting" id="brief-greeting">안녕하세요, 방역사님</h2>
-      <p class="brief-date" id="brief-date"></p>
-      <div class="brief-chips" id="brief-chips"></div>
-      <div class="brief-body" id="brief-body"></div>
-      <button type="button" class="login-btn" id="btn-brief-start">지도로 시작하기</button>
-    </div>
-  </div>
-
   <div class="stage">
     <div class="app-shell" id="app-shell">
       <div id="field-map"></div>
+
+      <!-- Full-Screen Login Overlay -->
+      <div class="login-screen" id="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-heading">
+        <div class="login-card">
+          <img src="/lhca-official-logo.png" alt="가축위생방역지원본부" class="login-logo" />
+          <p class="login-sub" id="login-heading">팜스플러스</p>
+          <form id="login-form" novalidate>
+            <div class="login-field">
+              <label for="login-id">ID</label>
+              <input type="text" id="login-id" class="login-input" placeholder="아이디 입력" autocomplete="username" enterkeyhint="next" autofocus />
+            </div>
+            <div class="login-field">
+              <label for="login-pw">PW</label>
+              <input type="password" id="login-pw" class="login-input" placeholder="비밀번호 입력" autocomplete="current-password" enterkeyhint="done" />
+            </div>
+            <div class="login-err" id="login-err" role="alert"></div>
+            <button type="submit" class="login-btn">로그인</button>
+          </form>
+          <div class="login-foot">가축위생방역지원본부 · 현장 방역사 전용</div>
+        </div>
+      </div>
+
+      <!-- AI Assistant Welcome & Daily Briefing Overlay -->
+      <div class="briefing-screen" id="briefing-screen" role="dialog" aria-modal="true" aria-labelledby="brief-greeting">
+        <div class="briefing-card">
+          <div class="brief-top">
+            <div class="brief-agent">
+              <span class="brief-orb" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3v18"/>
+                  <path d="M8 8v8"/>
+                  <path d="M16 8v8"/>
+                  <path d="M4 11v2"/>
+                  <path d="M20 11v2"/>
+                </svg>
+              </span>
+              <span class="brief-agent-name">AI 방역 비서</span>
+            </div>
+            <button type="button" class="brief-tts-btn" id="btn-brief-tts" aria-pressed="false">음성 듣기</button>
+          </div>
+          <h2 class="brief-greeting" id="brief-greeting">안녕하세요, 방역사님</h2>
+          <p class="brief-date" id="brief-date"></p>
+          <div class="brief-chips" id="brief-chips"></div>
+          <div class="brief-body" id="brief-body"></div>
+          <button type="button" class="login-btn" id="btn-brief-start">지도로 시작하기</button>
+        </div>
+      </div>
 
       <!-- Top-Left Official LHCA Logo Only -->
       <a href="/field" class="logo-float" aria-label="가축위생방역지원본부 홈">
@@ -3584,10 +3591,23 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      // PC/데스크톱에서는 첫 로그인 화면부터 갤럭시탭 11인치(16:10) 패드 프레임으로 기본 표시
+      const isDesktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches && window.innerWidth >= 1024;
+      if (isDesktop) {
+        document.body.classList.add('preview-tab11');
+        document.getElementById('btn-tab-preview')?.classList.add('active');
+      }
+
       const loginForm = document.getElementById('login-form');
       const loginId = document.getElementById('login-id');
       const loginPw = document.getElementById('login-pw');
       const loginErr = document.getElementById('login-err');
+      loginId?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !loginPw.value) {
+          e.preventDefault();
+          loginPw.focus();
+        }
+      });
       if (loginForm) {
         loginForm.onsubmit = (e) => {
           e.preventDefault();
